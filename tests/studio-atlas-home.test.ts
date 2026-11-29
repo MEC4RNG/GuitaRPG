@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { chooseHomeAction, pickHomeCodexEntry, readHomeOverview } from "@/lib/ux/home-overview";
+import { learningDirection } from "@/lib/ux/learning-home";
+import { withLearningPreference, type LearningFocus } from "@/lib/onboarding/learning-preferences";
 import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
 import { generateQuickQuest } from "@/lib/quest/generator";
 import { dailyChallengeSeed } from "@/lib/quest/generator/daily-preview";
@@ -101,5 +103,35 @@ describe("F2-R1 discovery modules", () => {
     expect(a.execution.required_techniques).toEqual([]);
     expect(a.execution.estimated_minutes).toBe(10);
     expect(a.purpose.generation_mode).toBe("QUICK");
+  });
+});
+
+describe("learning Home starting points", () => {
+  const profile = (experienceBackground: string, focus: LearningFocus | null, interest = "") => ({
+    experienceBackground,
+    goals: withLearningPreference([], focus, interest),
+  });
+
+  it("uses the player's own experience and explicit focus", () => {
+    expect(learningDirection(profile("NEW_TO_GUITAR", null)).href).toBe("/learn/first-notes");
+    expect(learningDirection(profile("SOME_EXPERIENCE", null)).href).toBe("/skills");
+    expect(learningDirection(profile("EXPERIENCED", null)).href).toBe("/training");
+    expect(learningDirection(profile("UNSPECIFIED", null)).href).toBe(
+      "/profile#profile-learning-title",
+    );
+    expect(learningDirection(profile("NEW_TO_GUITAR", "songs", "blues")).href).toContain(
+      "part=melody",
+    );
+    expect(learningDirection(profile("EXPERIENCED", "songs")).href).toBe(
+      "/codex/skills/triad_construction",
+    );
+    for (const experience of ["NEW_TO_GUITAR", "UNSPECIFIED", "EXPERIENCED"]) {
+      expect(learningDirection(profile(experience, "quests")).href).toBe("/generate");
+    }
+    expect(learningDirection(profile("EXPERIENCED", "writing")).href).toBe("/workbooks");
+    for (const focus of ["fretboard", "songs", "foundations"] as const) {
+      const route = learningDirection(profile("EXPERIENCED", focus)).href;
+      expect(CODEX_ENTRIES.some((entry) => entry.href === route)).toBe(true);
+    }
   });
 });

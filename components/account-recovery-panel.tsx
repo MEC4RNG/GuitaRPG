@@ -43,14 +43,22 @@ const identityClient = () => {
     },
   };
 };
-const confirmationRedirect = () => `${window.location.origin}/auth/confirm?next=/profile`;
+const confirmationRedirect = (next: string) => {
+  const url = new URL("/auth/confirm", window.location.origin);
+  url.searchParams.set("next", next);
+  return url.toString();
+};
 
 export function AccountRecoveryPanel({
   onboarding = false,
+  confirmationNext = "/profile",
+  offerContinue = true,
   continueHref = "/",
   continueLabel = "Continue as guest",
 }: {
   onboarding?: boolean;
+  confirmationNext?: string;
+  offerContinue?: boolean;
   continueHref?: string;
   continueLabel?: string;
 }) {
@@ -72,7 +80,7 @@ export function AccountRecoveryPanel({
     setError("");
     setMessage("");
     try {
-      await beginGuestEmailLink(identityClient(), email, confirmationRedirect());
+      await beginGuestEmailLink(identityClient(), email, confirmationRedirect(confirmationNext));
       setMessage("Check your inbox to finish protecting this guest Player.");
     } catch {
       setError(safeErrorMessage("AUTH"));
@@ -85,7 +93,11 @@ export function AccountRecoveryPanel({
     setPending(true);
     setError("");
     try {
-      await sendReturningSignInLink(identityClient(), email, confirmationRedirect());
+      await sendReturningSignInLink(
+        identityClient(),
+        email,
+        confirmationRedirect(confirmationNext),
+      );
       setMessage("If a linked Sound Uncharted account exists for that email, check your inbox.");
     } catch {
       setMessage("If a linked Sound Uncharted account exists for that email, check your inbox.");
@@ -186,14 +198,14 @@ export function AccountRecoveryPanel({
         >
           Protect your progress
         </button>
-        {onboarding ? (
+        {onboarding && offerContinue ? (
           <Link className="action-button action-button--secondary" href={continueHref}>
             {continueLabel}
           </Link>
         ) : null}
         {message ? <p role="status">{message}</p> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <AccountDataControls recoverable={false} />
+        {offerContinue || !onboarding ? <AccountDataControls recoverable={false} /> : null}
       </section>
     );
 
@@ -218,13 +230,13 @@ export function AccountRecoveryPanel({
       >
         Sign out
       </button>
-      {onboarding ? (
+      {onboarding && offerContinue ? (
         <Link className="action-button action-button--primary" href={continueHref}>
           {continueLabel === "Continue as guest" ? "Enter the app" : continueLabel}
         </Link>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <AccountDataControls recoverable />
+      {offerContinue || !onboarding ? <AccountDataControls recoverable /> : null}
     </section>
   );
 }

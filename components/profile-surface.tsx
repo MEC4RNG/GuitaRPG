@@ -1,9 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "./page-header";
+import { LearningPreferenceFields } from "./learning-preference-fields";
+import {
+  isLearningPreference,
+  readLearningFocus,
+  readLearningInterest,
+  withLearningPreference,
+  type LearningFocus,
+} from "@/lib/onboarding/learning-preferences";
 import {
   readProfileSnapshot,
   saveProfileSnapshot,
@@ -37,28 +45,38 @@ const profileClient = () => {
 };
 const newGoal = (): ProfileGoal => ({ id: null, kind: "SKILL", targetId: null, objective: "" });
 
-export function ProfileSurface() {
+export function ProfileSurface({ learningFirst = false }: { learningFirst?: boolean }) {
+  const [focus, setFocus] = useState<LearningFocus | null>(null);
+  const [interest, setInterest] = useState("");
+  const confirmationNext = learningFirst ? "/" : "/profile";
   const [profile, setProfile] = useState<ProfileSnapshot | null>(null);
   const [pending, setPending] = useState<"LOADING" | "SAVING" | null>("LOADING");
   const [message, setMessage] = useState("");
+  const [saveLocation, setSaveLocation] = useState<"profile" | "learning">("profile");
   const [error, setError] = useState("");
 
-  async function load() {
+  const showSnapshot = useCallback((next: ProfileSnapshot) => {
+    setProfile(next);
+    setFocus(readLearningFocus(next.goals));
+    setInterest(readLearningInterest(next.goals) ?? "");
+  }, []);
+
+  const load = useCallback(async () => {
     setPending("LOADING");
     setError("");
     try {
-      setProfile(await readProfileSnapshot(profileClient()));
+      showSnapshot(await readProfileSnapshot(profileClient()));
     } catch {
       setError(safeErrorMessage("PROFILE_READ"));
     } finally {
       setPending(null);
     }
-  }
+  }, [showSnapshot]);
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(initialLoad);
-  }, []);
+  }, [load]);
 
   function update(values: Partial<ProfileSnapshot>) {
     setProfile((current) => (current ? { ...current, ...values } : current));
@@ -73,15 +91,25 @@ export function ProfileSurface() {
     update({ goals });
   }
 
-  async function save() {
+  async function save(location: "profile" | "learning" = "profile") {
     if (!profile || pending) return;
+    setSaveLocation(location);
     setPending("SAVING");
     setError("");
     setMessage("");
     try {
-      await saveProfileSnapshot(profileClient(), profile);
-      setProfile(await readProfileSnapshot(profileClient()));
-      setMessage("Profile saved. Future Training reads will use these preferences.");
+      await saveProfileSnapshot(
+        profileClient(),
+        learningFirst
+          ? { ...profile, goals: withLearningPreference(profile.goals, focus, interest) }
+          : profile,
+      );
+      showSnapshot(await readProfileSnapshot(profileClient()));
+      setMessage(
+        learningFirst
+          ? "Saved. Your dashboard will use these preferences."
+          : "Profile saved. Future Training reads will use these preferences.",
+      );
     } catch {
       setError(safeErrorMessage("PROFILE_SAVE"));
     } finally {
@@ -116,7 +144,7 @@ export function ProfileSurface() {
           title="Access your Player."
           description="Sign in to an existing protected Player or start a new guest Player."
         />
-        <AccountRecoveryPanel />
+        <AccountRecoveryPanel confirmationNext={confirmationNext} />
       </div>
     );
   if (profile.onboardingStatus !== "COMPLETE")
@@ -132,7 +160,7 @@ export function ProfileSurface() {
             Continue setup
           </Link>
         </section>
-        <AccountRecoveryPanel />
+        <AccountRecoveryPanel confirmationNext={confirmationNext} />
       </div>
     );
 
@@ -144,7 +172,40 @@ export function ProfileSurface() {
         description="Review the Player-owned inputs that shape future Training without changing earned progression."
       />
 
-      <AccountRecoveryPanel />
+      {learningFirst ? (
+        <section className="panel profile-form" aria-labelledby="profile-learning-title">
+          <div>
+            <h2 id="profile-learning-title">Your starting point</h2>
+            <p>Choose what you want to see first on your dashboard.</p>
+          </div>
+          <LearningPreferenceFields
+            experience={profile.experienceBackground}
+            onExperience={(experienceBackground) => update({ experienceBackground })}
+            focus={focus}
+            onFocus={(next) => {
+              setFocus(next);
+              setMessage("");
+            }}
+            interest={interest}
+            onInterest={(next) => {
+              setInterest(next);
+              setMessage("");
+            }}
+          />
+          <button
+            className="action-button action-button--primary"
+            disabled={pending !== null}
+            onClick={() => void save("learning")}
+            type="button"
+          >
+            Save preferences
+          </button>
+          {message && saveLocation === "learning" ? <p role="status">{message}</p> : null}
+          {error && saveLocation === "learning" ? <p role="alert">{error}</p> : null}
+        </section>
+      ) : null}
+
+      <AccountRecoveryPanel confirmationNext={confirmationNext} />
 
       <section className="panel profile-form" aria-labelledby="profile-preferences-title">
         <div>
@@ -158,19 +219,23 @@ export function ProfileSurface() {
             onChange={(event) => update({ displayName: event.target.value })}
           />
         </label>
-        <label>
-          Experience background
-          <select
-            value={profile.experienceBackground}
-            onChange={(event) => update({ experienceBackground: event.target.value })}
-          >
-            <option value="UNSPECIFIED">Prefer not to say</option>
-            <option value="NEW_TO_GUITAR">New to guitar</option>
-            <option value="SOME_EXPERIENCE">Some experience</option>
-            <option value="EXPERIENCED">Experienced</option>
-          </select>
-          <small>Changing this does not award progress or directly change Skill proficiency.</small>
-        </label>
+        {!learningFirst ? (
+          <label>
+            Experience background
+            <select
+              value={profile.experienceBackground}
+              onChange={(event) => update({ experienceBackground: event.target.value })}
+            >
+              <option value="UNSPECIFIED">Prefer not to say</option>
+              <option value="NEW_TO_GUITAR">New to guitar</option>
+              <option value="SOME_EXPERIENCE">Some experience</option>
+              <option value="EXPERIENCED">Experienced</option>
+            </select>
+            <small>
+              Changing this does not award progress or directly change Skill proficiency.
+            </small>
+          </label>
+        ) : null}
         <label>
           Typical session length (minutes)
           <input
@@ -228,65 +293,71 @@ export function ProfileSurface() {
           <h2 id="profile-goals-title">What matters to you</h2>
           <p>Structured Skill and Domain goals inform current Training signals.</p>
         </div>
-        {profile.goals.map((goal, index) => (
-          <fieldset className="profile-goal" key={goal.id ?? `new-${index}`}>
-            <legend>Goal {index + 1}</legend>
-            <label>
-              Goal type
-              <select
-                value={goal.kind}
-                onChange={(event) =>
-                  updateGoal(index, {
-                    kind: event.target.value as ProfileGoalKind,
-                    targetId: null,
-                    objective: "",
-                  })
-                }
-              >
-                <option value="SKILL">Skill</option>
-                <option value="DOMAIN">Domain</option>
-                <option value="OBJECTIVE">Practice note</option>
-              </select>
-            </label>
-            {goal.kind === "OBJECTIVE" ? (
+        {profile.goals.map((goal, index) =>
+          learningFirst && isLearningPreference(goal) ? null : (
+            <fieldset className="profile-goal" key={goal.id ?? `new-${index}`}>
+              <legend>Goal {index + 1}</legend>
               <label>
-                Practice note
-                <input
-                  value={goal.objective}
-                  onChange={(event) => updateGoal(index, { objective: event.target.value })}
-                />
-                <small>
-                  Practice notes are saved but do not affect Training priority until mapped to a
-                  structured Skill or Domain.
-                </small>
-              </label>
-            ) : (
-              <label>
-                {goal.kind === "SKILL" ? "Skill" : "Domain"}
+                Goal type
                 <select
-                  value={goal.targetId ?? ""}
-                  onChange={(event) => updateGoal(index, { targetId: event.target.value || null })}
+                  value={goal.kind}
+                  onChange={(event) =>
+                    updateGoal(index, {
+                      kind: event.target.value as ProfileGoalKind,
+                      targetId: null,
+                      objective: "",
+                    })
+                  }
                 >
-                  <option value="">Choose {goal.kind === "SKILL" ? "a Skill" : "a Domain"}</option>
-                  {(goal.kind === "SKILL" ? profile.skills : profile.domains).map((entity) => (
-                    <option key={entity.id} value={entity.id}>
-                      {entity.name}
-                    </option>
-                  ))}
+                  <option value="SKILL">Skill</option>
+                  <option value="DOMAIN">Domain</option>
+                  <option value="OBJECTIVE">Practice note</option>
                 </select>
               </label>
-            )}
-            <button
-              className="action-button action-button--secondary"
-              type="button"
-              onClick={() =>
-                update({ goals: profile.goals.filter((_, current) => current !== index) })
-              }
-            >
-              Remove goal
-            </button>
-          </fieldset>
-        ))}
+              {goal.kind === "OBJECTIVE" ? (
+                <label>
+                  Practice note
+                  <input
+                    value={goal.objective}
+                    onChange={(event) => updateGoal(index, { objective: event.target.value })}
+                  />
+                  <small>
+                    Practice notes are saved but do not affect Training priority until mapped to a
+                    structured Skill or Domain.
+                  </small>
+                </label>
+              ) : (
+                <label>
+                  {goal.kind === "SKILL" ? "Skill" : "Domain"}
+                  <select
+                    value={goal.targetId ?? ""}
+                    onChange={(event) =>
+                      updateGoal(index, { targetId: event.target.value || null })
+                    }
+                  >
+                    <option value="">
+                      Choose {goal.kind === "SKILL" ? "a Skill" : "a Domain"}
+                    </option>
+                    {(goal.kind === "SKILL" ? profile.skills : profile.domains).map((entity) => (
+                      <option key={entity.id} value={entity.id}>
+                        {entity.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                className="action-button action-button--secondary"
+                type="button"
+                onClick={() =>
+                  update({ goals: profile.goals.filter((_, current) => current !== index) })
+                }
+              >
+                Remove goal
+              </button>
+            </fieldset>
+          ),
+        )}
         <button
           className="action-button action-button--secondary"
           type="button"
@@ -308,12 +379,12 @@ export function ProfileSurface() {
         </p>
       </section>
 
-      {error ? (
+      {saveLocation === "profile" && error ? (
         <p className="session-notice training-error" role="alert">
           {error}
         </p>
       ) : null}
-      {message ? (
+      {saveLocation === "profile" && message ? (
         <p className="session-notice" role="status">
           {message}
         </p>

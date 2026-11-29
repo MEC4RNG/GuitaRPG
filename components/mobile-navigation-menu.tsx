@@ -3,18 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { NAVIGATION_GROUPS, isRouteActive } from "@/lib/navigation";
+import type { NavigationGroup } from "@/lib/navigation";
 
 import { NavigationIcon } from "./navigation-icon";
 
 export function MobileNavigationMenu({
-  pathname,
-  atlas = false,
-  atlasHome = "/",
+  groups,
+  activeHref,
 }: {
-  pathname: string;
-  atlas?: boolean;
-  atlasHome?: string;
+  groups: NavigationGroup[];
+  activeHref?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -72,24 +70,22 @@ export function MobileNavigationMenu({
             </button>
           </div>
           <nav aria-label="All navigation">
-            {NAVIGATION_GROUPS.map((group) => (
-              <section className="mobile-menu-group" key={group.label}>
-                <h2>{group.label}</h2>
+            {groups.map((group) => (
+              <div
+                className="mobile-menu-group"
+                key={group.label ?? "home"}
+                role={group.label ? "group" : undefined}
+                aria-labelledby={group.label ? `menu-${group.label}` : undefined}
+              >
+                {group.label ? <h2 id={`menu-${group.label}`}>{group.label}</h2> : null}
                 <div>
                   {group.items.map((item) => {
-                    const href = atlas && item.href === "/" ? atlasHome : item.href;
-                    const active =
-                      isRouteActive(pathname, href) ||
-                      (atlas && item.href === "/" && pathname === "/prototype/studio-atlas/home") ||
-                      (atlas && item.href === "/quests" && pathname.startsWith("/quest/")) ||
-                      (item.href === "/codex" &&
-                        (pathname === "/prototype/codex-v2" ||
-                          pathname.startsWith("/prototype/codex-v2/")));
+                    const active = item.href === activeHref;
                     return (
                       <Link
                         className={`mobile-menu-link${active ? " mobile-menu-link--active" : ""}`}
                         key={item.href}
-                        href={href}
+                        href={item.href}
                         aria-current={active ? "page" : undefined}
                         onClick={closeMenu}
                       >
@@ -98,19 +94,8 @@ export function MobileNavigationMenu({
                       </Link>
                     );
                   })}
-                  {atlas && group.label === "Learn" ? (
-                    <Link
-                      className={`mobile-menu-link${pathname === "/workbooks" ? " mobile-menu-link--active" : ""}`}
-                      href="/workbooks"
-                      aria-current={pathname === "/workbooks" ? "page" : undefined}
-                      onClick={closeMenu}
-                    >
-                      <NavigationIcon icon="quests" />
-                      <span>Workbooks</span>
-                    </Link>
-                  ) : null}
                 </div>
-              </section>
+              </div>
             ))}
           </nav>
         </div>

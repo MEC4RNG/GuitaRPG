@@ -180,6 +180,16 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
   await completeGuestOnboarding(page);
   await page.goto("/prototype/studio-atlas/home");
   const home = page.locator(".sa-home");
+  await expect(home.getByRole("heading", { name: "Build on a skill you know" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(home.getByRole("link", { name: "Explore your Skills" })).toHaveAttribute(
+    "href",
+    "/skills",
+  );
+  await expect(home.getByRole("heading", { name: "Your progress" })).toHaveCount(0);
+  await expectAccessible(page, "New learner Home");
+  await home.getByRole("button", { name: "Show full dashboard" }).click();
   await expect(home.getByRole("heading", { name: "Your progress" })).toBeVisible({
     timeout: 20_000,
   });
@@ -363,4 +373,31 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
+});
+
+test("First notes lets a new guitarist hear and follow a phrase without starting a Session", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/rest/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/learn/first-notes");
+  await expect(page.getByRole("heading", { name: "Play your first note" })).toBeVisible();
+  await page.getByRole("link", { name: "Try a fretted note" }).click();
+  await expect(page.getByRole("heading", { name: "Make the note go higher" })).toBeVisible();
+  await page.getByRole("link", { name: "Try a short melody" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Play the opening of Frère Jacques" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "First melody" })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  await expect(page.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "One-string melody");
+  expect(writes).toEqual([]);
 });

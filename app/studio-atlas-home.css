@@ -337,3 +337,28 @@
       linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
   }
 }
+
+.sa-home .sa-learning-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  border-left: 3px solid var(--sa-discovery);
+}
+.sa-learning-preferences > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sa-learning-preferences p {
+  color: var(--sa-muted);
+}
+.sa-learning-preferences .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sa-touch);
+  color: var(--sa-brand);
+}
+.sa-home .sa-dashboard-toggle {
+  justify-self: start;
+}

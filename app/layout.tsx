@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { canAccessCodexV2DraftPreview } from "@/lib/codex/v2/preview-access";
 import { AppShell } from "@/components/app-shell";
 import {
   canAccessStudioAtlasPreview,
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en">
       <body>
         <AppShell
+          arpeggioBuilder={canAccessCodexV2DraftPreview()}
           atlasAvailable={canAccessStudioAtlasPreview()}
           atlasDefault={useStudioAtlasShellPreview()}
         >
