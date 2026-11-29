@@ -309,6 +309,14 @@ export function CodexV2Entry({
                 <h3>Important distinction</h3>
                 <p>{entry.key_distinction}</p>
               </div>
+              {preview && entry.slug === "arpeggio_sequencing" ? (
+                <div className="cv2-builder-links">
+                  <Link href="/prototype/codex-v2/advanced-arpeggio-builder">
+                    Advanced Arpeggio Builder
+                  </Link>
+                  <span>Map a shape or build a sweep one fret at a time.</span>
+                </div>
+              ) : null}
               <button type="button" onClick={() => setSection("lessons")}>
                 Explore lessons →
               </button>

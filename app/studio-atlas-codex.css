@@ -203,3 +203,19 @@
     height: calc(100dvh - 0.5rem);
   }
 }
+
+.cv2-builder-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  color: var(--codex-muted);
+}
+.cv2-builder-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--codex-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
