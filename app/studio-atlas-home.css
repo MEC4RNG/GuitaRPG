@@ -195,16 +195,14 @@
 .sa-home-quest-card[data-stage="Craft"] .sa-home-quest-art {
   background-image: url("/images/studio-atlas/quests/craft.webp");
 }
-.sa-home-quest-stage {
+.sa-home-quest-banner .atlas-stage-marker {
   margin: 0.65rem;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid rgb(214 175 112 / 55%);
-  border-radius: 0.2rem;
-  color: #efd196;
-  background: #122224;
-  font: 600 0.75rem/1.4 var(--sa-font-data);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+}
+.sa-home-quest-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 .sa-home-quest-caption {
   display: flex;

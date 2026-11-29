@@ -18,7 +18,8 @@ import {
 } from "@/lib/quest/start-journey-practice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AtlasQuestIdentity } from "./studio-atlas-quest-elements";
-import { AtlasStatus, type AtlasStatusKind } from "./studio-atlas-primitives";
+import { AtlasStageMarker, AtlasStatus, type AtlasStatusKind } from "./studio-atlas-primitives";
+import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import {
   filterLoadedQuests,
   questDomains,
@@ -78,7 +79,13 @@ function QuestCard({
       <dl className="quest-library-meta">
         <div>
           <dt>Stage</dt>
-          <dd>{item.journey.currentStage[0] + item.journey.currentStage.slice(1).toLowerCase()}</dd>
+          <dd>
+            {atlas ? (
+              <AtlasStageMarker stage={item.journey.currentStage} />
+            ) : (
+              journeyStageContent[item.journey.currentStage].label
+            )}
+          </dd>
         </div>
         <div>
           <dt>Primary Skill</dt>

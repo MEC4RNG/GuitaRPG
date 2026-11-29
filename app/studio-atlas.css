@@ -92,6 +92,26 @@
 .sa-eyebrow {
   color: var(--sa-brand);
 }
+.atlas-stage-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.45rem;
+  border: 1px solid #bd9c62;
+  border-radius: 0.3rem;
+  color: #ffe0a3;
+  background: #122224;
+  font: 650 0.8rem/1.25 var(--sa-font-data);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.atlas-stage-icon {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
 .sa-hero {
   position: relative;
   display: grid;

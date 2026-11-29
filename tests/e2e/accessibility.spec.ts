@@ -280,6 +280,11 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(card).toHaveCount(1);
   await expect(card.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
   await expect(card).toHaveAttribute("data-lifecycle", "SAVED");
+  const mapMarker = card.locator(".atlas-stage-marker[data-stage='MAP']");
+  await expect(mapMarker).toHaveText("Map");
+  await expect(
+    mapMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
+  ).toBeVisible();
   await expectAccessible(page, "F3B narrow Quest library");
   await expectNoHorizontalOverflow(page);
   await library.getByLabel("Search loaded Quests").fill("zz-unmatched-musical-title");

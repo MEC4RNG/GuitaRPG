@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 
 import { readHomeOverview, type HomeOverview } from "@/lib/ux/home-overview";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import {
   AtlasBrand,
   AtlasDomainIcon,
+  AtlasStageMarker,
   AtlasStatus,
   type AtlasDomain,
 } from "./studio-atlas-primitives";
@@ -182,7 +184,14 @@ export function StudioAtlasHome() {
                     : "Explore"}
               </p>
               <h2>{overview.action.title}</h2>
-              <p>{overview.action.detail}</p>
+              {overview.action.kind === "quest" ? (
+                <p className="sa-home-quest-detail">
+                  <span>{overview.action.detail}</span>
+                  <AtlasStageMarker stage={overview.action.stage} />
+                </p>
+              ) : (
+                <p>{overview.action.detail}</p>
+              )}
               <div className="sa-actions">
                 <Link className="sa-button sa-button--primary" href={overview.action.href}>
                   {overview.action.label}
@@ -359,12 +368,12 @@ export function StudioAtlasHome() {
                   <li key={quest.id}>
                     <Link
                       className="sa-home-quest-card"
-                      data-stage={quest.stage}
+                      data-stage={journeyStageContent[quest.stage].label}
                       href={`/quest/${quest.id}`}
                     >
                       <span className="sa-home-quest-banner">
                         <span className="sa-home-quest-art" aria-hidden="true" />
-                        <span className="sa-home-quest-stage">{quest.stage}</span>
+                        <AtlasStageMarker stage={quest.stage} />
                       </span>
                       <span className="sa-home-quest-caption">
                         <strong>{quest.title}</strong>

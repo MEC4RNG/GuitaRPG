@@ -215,7 +215,11 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
     .getByRole("link")
     .filter({ hasText: title });
   await expect(recentQuest).toHaveAttribute("href", `/quest/${questId}`);
-  await expect(recentQuest).toContainText("Craft");
+  const craftMarker = recentQuest.locator(".atlas-stage-marker[data-stage='CRAFT']");
+  await expect(craftMarker).toHaveText("Craft");
+  await expect(
+    craftMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
+  ).toBeVisible();
   await expect(recentQuest.locator(".sa-home-quest-art")).toHaveCSS(
     "background-image",
     /\/images\/studio-atlas\/quests\/craft\.webp/,

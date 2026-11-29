@@ -19,15 +19,20 @@ import { CODEX_ENTRIES, type CodexEntry } from "@/lib/codex/catalog-v1";
 type Client = ReturnType<typeof createBrowserSupabaseClient>;
 type Identity = { id: string; is_anonymous?: boolean };
 type NextAction = {
-  kind: "session" | "quest" | "quick";
   title: string;
   detail: string;
   label: string;
   href: string;
-};
+} & ({ kind: "quest"; stage: QuestJourneyStage } | { kind: "session" | "quick" });
 type WorkbookSummary = { id: string; title: string; kind: string; updated_at: string };
 type TrainingSummary = ReturnType<typeof trainingPresentationV1>;
-type RecentQuest = { id: string; title: string; skill: string; stage: string; status: string };
+type RecentQuest = {
+  id: string;
+  title: string;
+  skill: string;
+  stage: QuestJourneyStage;
+  status: string;
+};
 type HomeCodexEntry = Pick<CodexEntry, "name" | "definition" | "href" | "kind">;
 
 export function pickHomeCodexEntry(random = Math.random()): HomeCodexEntry {
@@ -76,8 +81,9 @@ export function chooseHomeAction(
   if (quest)
     return {
       kind: "quest",
+      stage: quest.stage,
       title: quest.title,
-      detail: `${quest.skill} · ${journeyStageContent[quest.stage].label}`,
+      detail: quest.skill,
       label: quest.active
         ? `Continue in ${journeyStageContent[quest.stage].label}`
         : "Open saved Quest",
@@ -193,7 +199,7 @@ async function readRecentHomeQuests(client: Client, owner: string): Promise<Rece
       id: row.quest_id,
       title: quest.identity.title,
       skill: quest.execution.primary_skill.name,
-      stage: journeyStageContent[row.current_stage as QuestJourneyStage].label,
+      stage: row.current_stage as QuestJourneyStage,
       status:
         row.lifecycle_status === "ACTIVE"
           ? "In progress"
