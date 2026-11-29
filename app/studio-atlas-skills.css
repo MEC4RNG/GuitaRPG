@@ -87,3 +87,19 @@
 .skill-explainer .action-button {
   justify-self: start;
 }
+
+/* F4E: size filters by available content width, including the desktop rail. */
+.skills-progression .skill-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.skills-progression .skill-filters label,
+.skills-progression .skill-filters input,
+.skills-progression .skill-filters select {
+  min-width: 0;
+}
+.skills-progression .skill-domain > header {
+  flex-wrap: wrap;
+}
+.skills-progression .skill-domain > header h2 {
+  overflow-wrap: anywhere;
+}

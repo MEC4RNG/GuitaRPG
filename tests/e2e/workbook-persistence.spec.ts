@@ -351,7 +351,30 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
   await expect(tab).not.toHaveCSS("border-left-color", activeColor);
   await chord.getByRole("button", { name: "Return to document" }).click();
   await expect(chord).not.toHaveCSS("border-left-color", activeColor);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(shelf).toBeVisible();
-  await expectNoHorizontalOverflow(page);
+  // F4E: the shelf and editor must remain usable at intermediate and narrow widths.
+  const matrix = [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 820, height: 1180 },
+    { width: 740, height: 390 },
+    { width: 390, height: 844 },
+    { width: 320, height: 700 },
+  ];
+  for (const viewport of matrix) {
+    await page.setViewportSize(viewport);
+    await expect(shelf).toBeVisible();
+    await expect(editor).toBeVisible();
+    expect((await shelf.boundingBox())!.y).toBeLessThan((await editor.boundingBox())!.y);
+    await expectNoHorizontalOverflow(page);
+  }
+  await expect(page.locator(".workbook-status")).toContainText("Saved", { timeout: 10_000 });
+  await page.getByRole("button", { name: "Display", exact: true }).click();
+  const display = page.getByRole("article", { name: "Workbook page display" });
+  await expect(display).toBeVisible();
+  for (const viewport of matrix) {
+    await page.setViewportSize(viewport);
+    await expect(shelf).toBeVisible();
+    await expect(display).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
 });

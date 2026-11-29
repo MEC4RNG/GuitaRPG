@@ -150,3 +150,56 @@
   border-top: 1px solid var(--codex-border);
   padding-block-start: 0.75rem;
 }
+
+/* F4E: keep the learning overlay usable in short viewports and bound dictionary browsing. */
+.codex-peek {
+  grid-template-columns: minmax(0, 1fr);
+}
+.codex-peek__header > div,
+.codex-peek__content,
+.codex-peek__footer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.codex-peek__close {
+  flex-shrink: 0;
+}
+.codex-peek__footer .action-button {
+  min-width: 0;
+  white-space: normal;
+}
+.cv2-library--atlas .cv2-filters label,
+.cv2-library--atlas .cv2-term-list,
+.cv2-library--atlas .cv2-term-detail {
+  min-width: 0;
+}
+.cv2-library--atlas .cv2-term-list button,
+.cv2-library--atlas .cv2-term-detail {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.99rem) {
+  .cv2-library--atlas .cv2-term-list {
+    max-height: min(16rem, 38dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
+  }
+}
+@media (max-height: 480px) {
+  .codex-peek__header,
+  .codex-peek__footer {
+    padding: 0.5rem 0.85rem;
+    gap: 0.5rem;
+  }
+  .codex-peek__header h2 {
+    font-size: 1.1rem;
+  }
+  .codex-peek__content {
+    padding: 0.75rem;
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 480px) {
+  .codex-peek {
+    height: calc(100dvh - 0.5rem);
+  }
+}

@@ -1364,7 +1364,19 @@ test("F4B-R1 visitors can browse Skills and Character without invented ratings",
   await expect(cards.first()).toHaveAttribute("open", "");
   await expect(cards.first().getByRole("link", { name: /Read Codex reference/ })).toBeVisible();
   await expect(cards.first().getByText("Start your journey to track this Skill.")).toBeVisible();
-  await expectNoHorizontalOverflow(page);
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 820, height: 1180 },
+    { width: 740, height: 390 },
+    { width: 390, height: 844 },
+    { width: 320, height: 700 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toHaveAttribute("open", "");
+    await expectNoHorizontalOverflow(page);
+  }
   await expectAccessible(page, "Visitor Skills");
   await page.goto("/character");
   await expect(page.getByRole("heading", { name: "Develop your musical character" })).toBeVisible();
@@ -1454,7 +1466,50 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
   await expect(peek.getByRole("heading", { name: "Hear the other degrees" })).toBeVisible();
   await expect(peek).toContainText("Self-check:");
-  await expectNoHorizontalOverflow(page);
+  // F4E: preserve the selected lesson through desktop, tablet and phone reflow.
+  const originalViewport = page.viewportSize()!;
+  const matrix = [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 820, height: 1180 },
+    { width: 740, height: 390 },
+    { width: 390, height: 844 },
+    { width: 320, height: 700 },
+  ];
+  for (const viewport of matrix) {
+    await page.setViewportSize(viewport);
+    await expect(peek.getByLabel("Learning activity")).toHaveValue("sdr.aural.i1");
+    const bounds = (await peek.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+    const content = peek.locator(".codex-peek__content");
+    const geometry = await content.evaluate((node) => ({
+      width: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      height: node.clientHeight,
+    }));
+    expect(geometry.height).toBeGreaterThan(80);
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width + 2);
+    await expectNoHorizontalOverflow(page);
+  }
+  const close = peek.getByRole("button", { name: "Close Codex Peek" });
+  const full = peek.getByRole("link", { name: "Open Full Codex Entry" });
+  await expect(peek).toHaveAttribute("aria-modal", "true");
+  await close.focus();
+  await close.press("Shift+Tab");
+  await expect(full).toBeFocused();
+  await full.press("Tab");
+  await expect(close).toBeFocused();
+  const learningToggle = peek.getByRole("button", { name: "How to Explore" });
+  await learningToggle.focus();
+  await learningToggle.press("Escape");
+  await expect(peek).toHaveCount(0);
+  await expect(page.locator("#map-topic-title").getByRole("button")).toBeFocused();
+  await openMapPeek();
+  await peek.getByLabel("Learning level").selectOption("intermediate");
+  await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
+  await page.setViewportSize(originalViewport);
   await peek.getByRole("button", { name: "Open activity in Explore" }).click();
   await expect(peek).toHaveCount(0);
   await expect(
@@ -1487,4 +1542,30 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
+});
+
+test("F4E dictionary keeps the selected definition reachable at phone widths", async ({ page }) => {
+  await page.goto("/prototype/codex-v2?dictionary=1");
+  const list = page.getByRole("list", { name: "Dictionary entries" });
+  await list.getByRole("button", { name: "Tonic", exact: true }).click();
+  const detail = page.locator(".cv2-term-detail");
+  await expect(detail.getByRole("heading", { name: "Tonic" })).toBeVisible();
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 820, height: 1180 },
+    { width: 740, height: 390 },
+    { width: 390, height: 844 },
+    { width: 320, height: 700 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(detail.getByRole("heading", { name: "Tonic" })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    if (viewport.width < 768) {
+      expect((await list.boundingBox())!.height).toBeLessThanOrEqual(viewport.height * 0.38 + 2);
+    }
+  }
+  await page.getByLabel("Find a term").fill("tonic");
+  await expect(list.getByRole("button", { name: "Tonic", exact: true })).toBeVisible();
+  await expectAccessible(page, "F4E narrow dictionary");
 });

@@ -189,3 +189,19 @@
 .workbook-library--redesign .workbook-library__search {
   max-width: 32rem;
 }
+
+/* F4E: long notebook titles and action groups reflow without shrinking the editor. */
+.workbook-library--redesign .workbook-library__header {
+  flex-wrap: wrap;
+}
+.workbook-library--redesign .workbook-library__header > div,
+.workbook-library--redesign .workbook-library__actions,
+.workbook-library--redesign .workbook-shelf-cards > article {
+  min-width: 0;
+  max-width: 100%;
+}
+.workbook-library--redesign .workbook-library__actions button,
+.workbook-library--redesign .workbook-shelf-cards button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

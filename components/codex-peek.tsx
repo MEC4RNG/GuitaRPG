@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   createContext,
-  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -90,24 +89,37 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  function trapMobileFocus(event: KeyboardEvent<HTMLElement>) {
-    if (!mobile || event.key !== "Tab") return;
-    const focusable = Array.from(
-      panelRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
-      ) ?? [],
-    ).filter((element) => element.getClientRects().length > 0 && element.tabIndex >= 0);
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+  // The learning controls are rendered through a React portal owned by the Journey.
+  // Listen on the physical dialog so Escape and Tab also cover those controls.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!reference || !panel) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (!mobile || event.key !== "Tab") return;
+      const focusable = Array.from(
+        panel?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => element.getClientRects().length > 0 && element.tabIndex >= 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
-  }
+    panel.addEventListener("keydown", handleKeyDown);
+    return () => panel.removeEventListener("keydown", handleKeyDown);
+  }, [reference, mobile, close]);
 
   const entry = reference ? findCodexPeekEntry(reference) : null;
 
@@ -122,7 +134,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
             className="codex-peek-backdrop"
             type="button"
             aria-label="Close Codex Peek"
-            tabIndex={mobile ? 0 : -1}
+            tabIndex={-1}
             onClick={close}
           />
           <aside
@@ -131,10 +143,6 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal={mobile || undefined}
             aria-labelledby="codex-peek-title"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") close();
-              else trapMobileFocus(event);
-            }}
           >
             <header className="codex-peek__header">
               <div>
