@@ -12,8 +12,15 @@ import {
   type CodexV2Entry as Entry,
   type CodexV2Inline,
   type CodexV2Term,
+  type CodexV2ReferenceBlock,
   type LearningLevel,
 } from "@/lib/codex/v2/content";
+
+// Compact examples can accompany the explanation; larger tools need the reading width.
+const compactReferenceKinds = new Set<CodexV2ReferenceBlock["kind"]>([
+  "SCALE_DEGREES",
+  "TRIAD_FRETBOARD",
+]);
 
 const levels: LearningLevel[] = ["foundational", "intermediate", "advanced"];
 type Section = "overview" | "lessons" | "explore" | "applications" | "connections";
@@ -154,6 +161,13 @@ export function CodexV2Entry({
     (item) => !hasLessonAtLevel(item.id, level),
   ).length;
   const isDraftContent = preview || entry.editorial_status === "DRAFT_REVIEW";
+  const compactReferences = preview
+    ? entry.reference_blocks.filter((block) => compactReferenceKinds.has(block.kind))
+    : entry.reference_blocks;
+  const wideReferences = preview
+    ? entry.reference_blocks.filter((block) => !compactReferenceKinds.has(block.kind))
+    : [];
+  const fullWidthOverview = preview && compactReferences.length === 0;
   const hasProposedConnections = entry.relationships.some(
     (relationship) => relationship.review_status === "PROPOSED",
   );
@@ -284,7 +298,7 @@ export function CodexV2Entry({
       <div className="cv2-section-frame">
         {section === "overview" ? (
           <div
-            className={`cv2-overview-grid${entry.slug === "arpeggio_sequencing" ? " cv2-overview-grid--arpeggio" : ""}`}
+            className={`cv2-overview-grid${entry.slug === "arpeggio_sequencing" ? " cv2-overview-grid--arpeggio" : ""}${fullWidthOverview ? " cv2-overview-grid--full" : ""}`}
           >
             <section className="cv2-reading-panel" aria-label="Skill overview">
               <span className="cv2-eyebrow">The musical idea</span>
@@ -299,7 +313,14 @@ export function CodexV2Entry({
                 Explore lessons →
               </button>
             </section>
-            <CodexV2Reference blocks={entry.reference_blocks} includeFullTriad={false} />
+            {compactReferences.length ? (
+              <CodexV2Reference blocks={compactReferences} includeFullTriad={false} />
+            ) : null}
+            {wideReferences.length ? (
+              <div className="cv2-wide-references">
+                <CodexV2Reference blocks={wideReferences} includeFullTriad={false} />
+              </div>
+            ) : null}
             {entry.reference_blocks.some((block) => block.kind === "TRIAD_FRETBOARD") ? (
               <div className="cv2-full-triad-explorer">
                 <CodexV2ChordVoicings mode="inversions" />

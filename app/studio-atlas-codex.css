@@ -80,3 +80,19 @@
     margin-inline-start: 0;
   }
 }
+
+/* F4C: reserve the full reading width for fretboards, rhythm grids and composition tools. */
+.cv2-library--atlas .cv2-overview-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cv2-library--atlas .cv2-overview-grid--full > .cv2-reading-panel {
+  min-height: 0;
+}
+.cv2-library--atlas .cv2-wide-references {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+.cv2-library--atlas .cv2-wide-references .cv2-reference-stack > div {
+  min-width: 0;
+}

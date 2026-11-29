@@ -1370,3 +1370,56 @@ test("F4B-R1 visitors can browse Skills and Character without invented ratings",
   await expect(page.getByRole("heading", { name: "Develop your musical character" })).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveCount(0);
 });
+
+test("F4C places every wide musical tool below the explanation across viewport sizes", async ({
+  page,
+}) => {
+  const wideSkills = [
+    ["subdivision_control", ".cv2-beat-grid"],
+    ["note_location", ".cv2-fretboard-interactive"],
+    ["scale_mapping", ".cv2-fretboard-interactive"],
+    ["interval_recognition", ".cv2-fretboard-interactive"],
+    ["chord_inversion_navigation", ".cv2-chord-engine"],
+    ["voice_leading", ".cv2-chord-engine"],
+    ["arpeggio_sequencing", ".cv2-arpeggio-engine"],
+  ];
+  for (const [slug, selector] of wideSkills) {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/prototype/codex-v2?skill=${slug}`);
+    const overview = page.locator(".cv2-overview-grid");
+    const reading = overview.getByRole("region", { name: "Skill overview" });
+    const reference = overview.locator(".cv2-wide-references");
+    await expect(reference.locator(selector)).toBeVisible();
+    await expect(overview.locator(selector)).toHaveCount(1);
+    for (const viewport of [
+      { width: 1440, height: 1000 },
+      { width: 740, height: 390 },
+      { width: 320, height: 720 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const frame = (await overview.boundingBox())!;
+      const text = (await reading.boundingBox())!;
+      const tool = (await reference.boundingBox())!;
+      expect(Math.abs(text.width - frame.width)).toBeLessThan(2);
+      expect(Math.abs(tool.width - frame.width)).toBeLessThan(2);
+      expect(tool.y).toBeGreaterThanOrEqual(text.y + text.height);
+      await expectNoHorizontalOverflow(page);
+    }
+  }
+});
+
+test("F4C retains the compact scale-degree reference beside its desktop explanation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/prototype/codex-v2?skill=scale_degree_recognition");
+  const overview = page.locator(".cv2-overview-grid");
+  const reading = overview.getByRole("region", { name: "Skill overview" });
+  const reference = overview.locator(".cv2-reference-stack");
+  await expect(reference.getByRole("group", { name: "C major scale degrees" })).toBeVisible();
+  const text = (await reading.boundingBox())!;
+  const tool = (await reference.boundingBox())!;
+  expect(Math.abs(tool.y - text.y)).toBeLessThan(2);
+  expect(tool.x).toBeGreaterThan(text.x);
+  await expectNoHorizontalOverflow(page);
+});
