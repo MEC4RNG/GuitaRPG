@@ -1457,7 +1457,9 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expectNoHorizontalOverflow(page);
   await peek.getByRole("button", { name: "Open activity in Explore" }).click();
   await expect(peek).toHaveCount(0);
-  await expect(page.locator(".atlas-lesson").getByRole("heading", { name: "Hear the other degrees" })).toBeVisible();
+  await expect(
+    page.locator(".atlas-lesson").getByRole("heading", { name: "Hear the other degrees" }),
+  ).toBeVisible();
   await expect(page.locator(".explore-module__disclosure").first()).toContainText("0 linked pages");
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await openMapPeek();
@@ -1466,7 +1468,9 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await peek.getByRole("button", { name: "Save lesson to Workbook" }).click();
   await expect(peek).toHaveCount(0);
   await expect(page.getByLabel("Page title")).toHaveValue("Hear the other degrees");
-  const fullEditor = page.locator(".explore-editor").getByRole("link", { name: "Open Full Editor" });
+  const fullEditor = page
+    .locator(".explore-editor")
+    .getByRole("link", { name: "Open Full Editor" });
   const savedHref = await fullEditor.getAttribute("href");
   expect(savedHref).toBeTruthy();
   await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
@@ -1480,5 +1484,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expect(fullEditor).toHaveAttribute("href", savedHref!);
   await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
   await expect(page).toHaveURL(questUrl);
-  await expect(page.getByText("No Sessions yet. This is activity history, not a measure of ability.")).toBeVisible();
+  await expect(
+    page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
+  ).toBeVisible();
 });

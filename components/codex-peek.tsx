@@ -84,8 +84,9 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
     activeReferenceRef.current = null;
     setReference(null);
     requestAnimationFrame(() => {
-      (document.getElementById("atlas-quest-canvas") ??
-        document.getElementById("main-content"))?.focus();
+      (
+        document.getElementById("atlas-quest-canvas") ?? document.getElementById("main-content")
+      )?.focus();
     });
   }
 
@@ -111,7 +112,9 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   const entry = reference ? findCodexPeekEntry(reference) : null;
 
   return (
-    <PeekContext.Provider value={{ openPeek, activeReference: reference, learningSlot, completePeek }}>
+    <PeekContext.Provider
+      value={{ openPeek, activeReference: reference, learningSlot, completePeek }}
+    >
       {children}
       {reference && entry ? (
         <div className="codex-peek-layer" data-mobile={mobile || undefined}>

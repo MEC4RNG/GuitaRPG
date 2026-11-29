@@ -66,7 +66,9 @@ export function CodexPeekLearning({
       </button>
       {expanded ? (
         <>
-          <p>Browse this Quest ingredient without leaving the panel. Draft lesson · preview only.</p>
+          <p>
+            Browse this Quest ingredient without leaving the panel. Draft lesson · preview only.
+          </p>
           <label>
             Learning level
             <select
@@ -123,7 +125,9 @@ export function CodexPeekLearning({
                         <li key={stepIndex}>{step}</li>
                       ))}
                     </ol>
-                    <p><strong>Self-check:</strong> {exercise.selfCheck}</p>
+                    <p>
+                      <strong>Self-check:</strong> {exercise.selfCheck}
+                    </p>
                     <p>Suggested exploration: {exercise.suggestedMinutes} min</p>
                   </section>
                 ))}
@@ -140,13 +144,17 @@ export function CodexPeekLearning({
                   >
                     <option value="">Create a new Workbook</option>
                     {workbooks.map((book) => (
-                      <option key={book.id} value={book.id}>{book.title}</option>
+                      <option key={book.id} value={book.id}>
+                        {book.title}
+                      </option>
                     ))}
                   </select>
                   {locked ? <small>Retry uses the same destination.</small> : null}
                 </label>
               )}
-              <p>Opening an activity creates no page. Saving creates no automatic practice evidence.</p>
+              <p>
+                Opening an activity creates no page. Saving creates no automatic practice evidence.
+              </p>
               {blockedReason ? <p role="status">{blockedReason}</p> : null}
               {message ? <p role="alert">{message}</p> : null}
               <button

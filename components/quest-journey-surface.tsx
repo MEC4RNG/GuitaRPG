@@ -685,7 +685,9 @@ export function QuestJourneySurface({
         ? createPortal(
             <CodexPeekLearning
               key={`${questId}:${peekTopic.key}`}
-              lessons={peekLearning.modules.flatMap((module) => (module.source ? [module.source] : []))}
+              lessons={peekLearning.modules.flatMap((module) =>
+                module.source ? [module.source] : [],
+              )}
               initialLevel={selectedTopic?.key === peekTopic.key ? mapLevel : "foundational"}
               disabled={pending || editorPending || archived}
               blockedReason={
@@ -1314,7 +1316,10 @@ export function QuestJourneySurface({
                           <p>
                             Codex:{" "}
                             <CodexReferenceLink
-                              reference={withLearning({ ...reference, fullHref: fullCodexHref(module.slug) })}
+                              reference={withLearning({
+                                ...reference,
+                                fullHref: fullCodexHref(module.slug),
+                              })}
                             />
                           </p>
                         ) : null}
@@ -1546,7 +1551,9 @@ export function QuestJourneySurface({
                   <div>
                     <dt>Supporting</dt>
                     <dd>
-                      <CodexReferenceList references={references.secondarySkills.map(withLearning)} />
+                      <CodexReferenceList
+                        references={references.secondarySkills.map(withLearning)}
+                      />
                     </dd>
                   </div>
                 ) : null}
@@ -1554,7 +1561,9 @@ export function QuestJourneySurface({
                   <div>
                     <dt>Techniques</dt>
                     <dd>
-                      <CodexReferenceList references={references.requiredTechniques.map(withLearning)} />
+                      <CodexReferenceList
+                        references={references.requiredTechniques.map(withLearning)}
+                      />
                     </dd>
                   </div>
                 ) : null}
