@@ -1,0 +1,29 @@
+.save {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.save form {
+  display: grid;
+  gap: 0.8rem;
+}
+.save input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.55rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.55rem;
+  background: var(--codex-raised);
+  color: var(--codex-text);
+  font: inherit;
+}
+.save p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.save a {
+  color: var(--codex-gold);
+  text-decoration: underline;
+}

@@ -1,0 +1,31 @@
+.phrase {
+  min-width: 0;
+  margin: 0;
+}
+
+:global(.workbook-display) .phrase {
+  --surface-raised: var(--surface-panel);
+  --surface-border: #c7cbd0;
+}
+
+.tab {
+  border-collapse: collapse;
+  font-family: var(--font-data);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab th,
+.tab td {
+  min-width: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--surface-border);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tab th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface-raised);
+}

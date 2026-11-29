@@ -4,12 +4,13 @@ import {
   type WorkbookDocumentV1,
 } from "./document-v1";
 
-type ErrorValue = { message: string; code?: string } | null;
+type ErrorValue = { message: string; code?: string; name?: string } | null;
 type Result<T> = PromiseLike<{ data: T | null; error: ErrorValue }>;
 type Query<T> = Result<T> & {
   select(columns: string): Query<T>;
   eq(column: string, value: string | boolean): Query<T>;
   order(column: string, options?: { ascending?: boolean }): Query<T>;
+  maybeSingle(): Result<T>;
 };
 
 export type WorkbookClient = {
@@ -55,6 +56,27 @@ export type WorkbookRevisionRow = {
   created_at: string;
 };
 
+export type WorkbookContextStage = "MAP" | "EXPLORE" | "CRAFT";
+export type WorkbookContextRelationship = "REFERENCE" | "CREATED_DURING" | "APPLIES_TO";
+export type WorkbookContextLinkRow = {
+  id: string;
+  player_id: string;
+  page_id: string;
+  quest_id: string;
+  stage: WorkbookContextStage | null;
+  relationship: WorkbookContextRelationship;
+  session_id: string | null;
+  module_key: string | null;
+  created_at: string;
+};
+
+export type ExploreModuleOrderRow = {
+  player_id: string;
+  quest_id: string;
+  module_keys: string[];
+  updated_at: string;
+};
+
 export type WorkbookSnapshot = {
   authenticated: boolean;
   anonymous: boolean;
@@ -63,13 +85,19 @@ export type WorkbookSnapshot = {
 };
 
 function fail(error: ErrorValue, message: string) {
-  if (error) throw new Error(`${message}: ${error.message}`);
+  if (error) throw Object.assign(new Error(`${message}: ${error.message}`), { code: error.code });
+}
+
+export async function readWorkbookUser(client: WorkbookClient) {
+  const { data, error } = await client.auth.getUser();
+  if (error?.name === "AuthSessionMissingError") return null;
+  if (error) throw new Error("We couldn't prepare your Player session. Please try again.");
+  return data.user;
 }
 
 export async function readWorkbookSnapshot(client: WorkbookClient): Promise<WorkbookSnapshot> {
-  const auth = await client.auth.getUser();
-  if (auth.error) throw new Error("We couldn't prepare your Player session. Please try again.");
-  if (!auth.data.user) return { authenticated: false, anonymous: false, workbooks: [], pages: [] };
+  const user = await readWorkbookUser(client);
+  if (!user) return { authenticated: false, anonymous: false, workbooks: [], pages: [] };
   const [workbooks, pages] = await Promise.all([
     client
       .from<WorkbookRow[]>("player_workbooks")
@@ -81,7 +109,7 @@ export async function readWorkbookSnapshot(client: WorkbookClient): Promise<Work
   fail(pages.error, "Workbook pages could not be loaded");
   return {
     authenticated: true,
-    anonymous: Boolean(auth.data.user.is_anonymous),
+    anonymous: Boolean(user.is_anonymous),
     workbooks: workbooks.data ?? [],
     pages: (pages.data ?? []).map((page) => ({
       ...page,
@@ -90,13 +118,17 @@ export async function readWorkbookSnapshot(client: WorkbookClient): Promise<Work
   };
 }
 
-export async function createWorkbook(client: WorkbookClient, title: string) {
+export async function createWorkbook(
+  client: WorkbookClient,
+  title: string,
+  options: { document?: WorkbookDocumentV1; requestId?: string } = {},
+) {
   const result = await client.rpc("create_player_workbook_v1", {
     p_title: title,
     p_description: null,
     p_kind: "WORKBOOK",
-    p_document: starterWorkbookDocument(),
-    p_request_id: crypto.randomUUID(),
+    p_document: parseWorkbookDocument(options.document ?? starterWorkbookDocument()),
+    p_request_id: options.requestId ?? crypto.randomUUID(),
   });
   fail(result.error, "Workbook could not be created");
   return result.data as { workbook: WorkbookRow; page: WorkbookPageRow };
@@ -133,12 +165,13 @@ export async function createPage(
   workbookId: string,
   title: string,
   document: WorkbookDocumentV1,
+  requestId: string = crypto.randomUUID(),
 ) {
   const result = await client.rpc("create_player_workbook_page_v1", {
     p_workbook_id: workbookId,
     p_title: title,
     p_document: parseWorkbookDocument(document),
-    p_request_id: crypto.randomUUID(),
+    p_request_id: requestId,
   });
   fail(result.error, "Page could not be created");
   return result.data as WorkbookPageRow;
@@ -215,4 +248,115 @@ export async function restoreRevision(
     revision: number;
     page: WorkbookPageRow;
   };
+}
+
+export async function readPageWorkbookLinks(client: WorkbookClient, pageId: string) {
+  const result = await client
+    .from<WorkbookContextLinkRow[]>("player_workbook_context_links")
+    .select("*")
+    .eq("page_id", pageId)
+    .order("created_at");
+  fail(result.error, "Workbook page links could not be loaded");
+  return result.data ?? [];
+}
+
+export async function readQuestWorkbookLinks(client: WorkbookClient, questId: string) {
+  const result = await client
+    .from<WorkbookContextLinkRow[]>("player_workbook_context_links")
+    .select("*")
+    .eq("quest_id", questId)
+    .order("created_at");
+  fail(result.error, "Quest Workbook links could not be loaded");
+  return result.data ?? [];
+}
+
+export async function readOwnedQuestWorkbookContext(client: WorkbookClient, questId: string) {
+  const result = await client
+    .from<{ resolved_snapshot: { identity?: { title?: string } } }>("quests")
+    .select("resolved_snapshot")
+    .eq("id", questId)
+    .maybeSingle();
+  fail(result.error, "Quest context could not be loaded");
+  if (!result.data) return null;
+  return {
+    title: result.data.resolved_snapshot.identity?.title?.trim() || "Quest Journey",
+  };
+}
+
+export async function readExploreModuleOrder(client: WorkbookClient, questId: string) {
+  const result = await client
+    .from<ExploreModuleOrderRow>("player_quest_explore_module_orders")
+    .select("*")
+    .eq("quest_id", questId)
+    .maybeSingle();
+  fail(result.error, "Explore module order could not be loaded");
+  return result.data?.module_keys ?? null;
+}
+
+export async function saveExploreModuleOrder(
+  client: WorkbookClient,
+  questId: string,
+  moduleKeys: string[],
+) {
+  const result = await client.rpc("save_player_quest_explore_module_order_v1", {
+    p_quest_id: questId,
+    p_module_keys: moduleKeys,
+  });
+  fail(result.error, "Explore module order could not be saved");
+  return result.data as string[];
+}
+
+export async function attachExploreModulePage(
+  client: WorkbookClient,
+  pageId: string,
+  questId: string,
+  moduleKey: string,
+) {
+  const result = await client.rpc("attach_player_workbook_explore_module_v1", {
+    p_page_id: pageId,
+    p_quest_id: questId,
+    p_module_key: moduleKey,
+  });
+  fail(result.error, "Workbook page could not be assigned to this Explore module");
+  return result.data as WorkbookContextLinkRow;
+}
+
+export async function assignExploreModulePage(
+  client: WorkbookClient,
+  linkId: string,
+  moduleKey: string,
+) {
+  const result = await client.rpc("assign_player_workbook_explore_module_v1", {
+    p_link_id: linkId,
+    p_module_key: moduleKey,
+  });
+  fail(result.error, "Explore page assignment could not be saved");
+  return result.data as WorkbookContextLinkRow;
+}
+
+export async function attachWorkbookContext(
+  client: WorkbookClient,
+  context: {
+    pageId: string;
+    questId: string;
+    stage: WorkbookContextStage;
+    relationship: WorkbookContextRelationship;
+    sessionId?: string | null;
+  },
+) {
+  const result = await client.rpc("attach_player_workbook_context_v1", {
+    p_page_id: context.pageId,
+    p_quest_id: context.questId,
+    p_stage: context.stage,
+    p_relationship: context.relationship,
+    p_session_id: context.sessionId ?? null,
+  });
+  fail(result.error, "Workbook page could not be linked");
+  return result.data as WorkbookContextLinkRow;
+}
+
+export async function detachWorkbookContext(client: WorkbookClient, linkId: string) {
+  const result = await client.rpc("detach_player_workbook_context_v1", { p_link_id: linkId });
+  fail(result.error, "Workbook page could not be unlinked");
+  return Boolean(result.data);
 }
