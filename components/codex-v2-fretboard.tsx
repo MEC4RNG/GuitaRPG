@@ -1,5 +1,7 @@
 "use client";
 
+import { CodexActivitySave } from "@/components/codex-activity-save";
+import type { FretboardActivity } from "@/lib/workbook/fretboard-activity";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   CHROMATIC_ROOTS,
@@ -21,7 +23,7 @@ import {
   type FretboardTuning,
 } from "@/lib/codex/v2/fretboard-engine";
 
-export type FretboardLearningMode = "note_location" | "scale_mapping" | "interval_recognition";
+export type FretboardLearningMode = FretboardActivity["kind"];
 const strings = [1, 2, 3, 4, 5, 6] as const;
 const frets = Array.from({ length: 13 }, (_, fret) => fret);
 const titles: Record<FretboardLearningMode, string> = {
@@ -63,15 +65,31 @@ function locationText(position: FretboardPosition) {
   return `string ${position.stringNumber}, ${position.fret === 0 ? "open" : `fret ${position.fret}`}`;
 }
 
-export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
-  const [tuning, setTuning] = useState<FretboardTuning>("standard");
-  const [root, setRoot] = useState<FretboardRoot>("C");
-  const [scale, setScale] = useState<FretboardScale>("major");
-  const [interval, setInterval] = useState<FretboardInterval>("M3");
-  const [anchorId, setAnchorId] = useState<string | null>(null);
-  const [selectedDegree, setSelectedDegree] = useState<number | null>(1);
-  const [inspected, setInspected] = useState<FretboardPosition | null>(null);
-  const [focusCell, setFocusCell] = useState("s2-f1");
+export function CodexV2Fretboard({
+  mode,
+  initialActivity,
+}: {
+  mode: FretboardLearningMode;
+  initialActivity?: FretboardActivity;
+}) {
+  const saved = initialActivity?.kind === mode ? initialActivity : undefined;
+  const savedInterval = saved?.kind === "interval_recognition" ? saved.state : undefined;
+  const savedScale = saved?.kind === "scale_mapping" ? saved.state : undefined;
+  const [tuning, setTuning] = useState<FretboardTuning>(saved?.state.tuning ?? "standard");
+  const [root, setRoot] = useState<FretboardRoot>(saved?.state.root ?? "C");
+  const [scale, setScale] = useState<FretboardScale>(savedScale?.scale ?? "major");
+  const [interval, setInterval] = useState<FretboardInterval>(savedInterval?.interval ?? "M3");
+  const [anchorId, setAnchorId] = useState<string | null>(savedInterval?.anchorId ?? null);
+  const [destinationId, setDestinationId] = useState<string | null>(
+    savedInterval?.destinationId ?? null,
+  );
+  const [selectedDegree, setSelectedDegree] = useState<number | null>(
+    savedScale ? savedScale.selectedDegree : 1,
+  );
+  const [inspectedId, setInspectedId] = useState<string | null>(
+    saved && saved.kind !== "interval_recognition" ? saved.state.inspectedId : null,
+  );
+  const [focusCell, setFocusCell] = useState(inspectedId ?? destinationId ?? anchorId ?? "s2-f1");
   const audioRef = useRef<AudioContext | null>(null);
   useEffect(
     () => () => {
@@ -85,6 +103,7 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
     () => new Map(positions.map((position) => [position.id, position])),
     [positions],
   );
+  const inspected = inspectedId ? (lookup.get(inspectedId) ?? null) : null;
   const notesInScale = useMemo(() => scaleDegrees(root, scale), [root, scale]);
   const scaleByPitchClass = useMemo(
     () => new Map(notesInScale.map((degree) => [degree.pitchClass, degree])),
@@ -105,7 +124,26 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
       ? []
       : positions.filter((position) => position.midi === destinationMidi);
   const destinationIds = new Set(destinations.map((position) => position.id));
+  const chosenDestination = destinations.find((pos) => pos.id === destinationId);
   const rootCount = rootPositions.length;
+
+  const activity: FretboardActivity | null =
+    mode === "scale_mapping"
+      ? { kind: mode, state: { root, tuning, scale, selectedDegree, inspectedId } }
+      : mode === "note_location"
+        ? { kind: mode, state: { root, tuning, inspectedId } }
+        : anchor
+          ? {
+              kind: mode,
+              state: {
+                root,
+                tuning,
+                interval,
+                anchorId: anchor.id,
+                destinationId: chosenDestination?.id ?? null,
+              },
+            }
+          : null;
 
   const selectedNoteName =
     inspected && mode !== "interval_recognition"
@@ -125,8 +163,9 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
   function updateRoot(next: FretboardRoot) {
     setRoot(next);
     setAnchorId(null);
+    setDestinationId(null);
     setSelectedDegree(1);
-    setInspected(null);
+    setInspectedId(null);
   }
 
   function choose(position: FretboardPosition) {
@@ -135,7 +174,10 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
     if (mode === "interval_recognition") {
       if (position.pitchClass === rootPitchClass(root)) {
         setAnchorId(position.id);
-      } else if (!destinationIds.has(position.id)) {
+        setDestinationId(null);
+      } else if (destinationIds.has(position.id)) {
+        setDestinationId(position.id);
+      } else {
         updateRoot(rootForPitchClass(position.pitchClass));
         setAnchorId(position.id);
       }
@@ -147,7 +189,7 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
     if (mode === "scale_mapping") {
       setSelectedDegree(scaleByPitchClass.get(position.pitchClass)?.degree ?? null);
     }
-    setInspected(position);
+    setInspectedId(position.id);
   }
 
   function handleGridKeyDown(event: KeyboardEvent<HTMLButtonElement>, position: FretboardPosition) {
@@ -268,7 +310,8 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
             onChange={(event) => {
               setTuning(event.target.value as FretboardTuning);
               setAnchorId(null);
-              setInspected(null);
+              setDestinationId(null);
+              setInspectedId(null);
             }}
           >
             {(Object.keys(TUNINGS) as FretboardTuning[]).map((id) => (
@@ -287,7 +330,7 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
               onChange={(event) => {
                 setScale(event.target.value as FretboardScale);
                 setSelectedDegree(1);
-                setInspected(null);
+                setInspectedId(null);
               }}
             >
               {(Object.keys(SCALE_PATTERNS) as FretboardScale[]).map((id) => (
@@ -307,6 +350,7 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
               onChange={(event) => {
                 setInterval(event.target.value as FretboardInterval);
                 setAnchorId(null);
+                setDestinationId(null);
               }}
             >
               {INTERVALS.map((item) => (
@@ -442,10 +486,18 @@ export function CodexV2Fretboard({ mode }: { mode: FretboardLearningMode }) {
           </p>
         )}
       </div>
+      {mode === "interval_recognition" && chosenDestination && (
+        <p>
+          Selected destination ·{" "}
+          {formatSoundingPitch(chosenDestination.midi, currentInterval.targetName)} at{" "}
+          {locationText(chosenDestination)}.
+        </p>
+      )}
       <p className="cv2-fretboard-note">
         Reference only: a highlighted fret is a sounding pitch, not prescribed fingering or
         automatic practice evidence. Audio starts only when you select a position.
       </p>
+      {activity && <CodexActivitySave activity={activity} />}
     </div>
   );
 }

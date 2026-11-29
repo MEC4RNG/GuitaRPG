@@ -1,3 +1,5 @@
+import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { readActivityBlock } from "@/lib/workbook/codex-activity";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
 import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
 import { Fragment } from "react";
@@ -164,6 +166,16 @@ export function WorkbookDisplay({
           case "chord_diagram":
             return <DisplayChord key={block.id} block={block} />;
           case "unsupported": {
+            const activity = readActivityBlock(block.original);
+            if (activity)
+              return (
+                <div key={block.id}>
+                  <WorkbookActivitySummary activity={activity} />
+                  {pageId && (
+                    <WorkbookActivityLink activity={activity} pageId={pageId} blockId={block.id} />
+                  )}
+                </div>
+              );
             const phrase = readArpeggioBlock(block.original);
             if (phrase) return <WorkbookArpeggioTab key={block.id} phrase={phrase} />;
             return (

@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import {
+  referenceScaleDegrees,
+  referenceTriadVoicings,
+  referenceSubdivisions,
+} from "@/lib/codex/v2/compact-references";
+import type { ReferenceActivity } from "@/lib/workbook/reference-activity";
+import { CodexActivitySave } from "@/components/codex-activity-save";
 import type { CodexV2ReferenceBlock } from "@/lib/codex/v2/content";
 import { CodexV2Fretboard } from "./codex-v2-fretboard";
 import { CodexV2ChordVoicings } from "./codex-v2-chord-voicings";
@@ -30,18 +37,16 @@ function playReferenceTone(ref: AudioContextRef, midi: number) {
   }
 }
 
-const degrees = [
-  { pitch: "C", degree: 1, role: "Tonic — home", midi: 60 },
-  { pitch: "D", degree: 2, role: "Supertonic", midi: 62 },
-  { pitch: "E", degree: 3, role: "Mediant", midi: 64 },
-  { pitch: "F", degree: 4, role: "Subdominant", midi: 65 },
-  { pitch: "G", degree: 5, role: "Dominant", midi: 67 },
-  { pitch: "A", degree: 6, role: "Submediant", midi: 69 },
-  { pitch: "B", degree: 7, role: "Leading tone", midi: 71 },
-] as const;
-
-function ScaleDegreesReference() {
-  const [selected, setSelected] = useState(0);
+export function ScaleDegreesReference({
+  initialActivity,
+}: {
+  initialActivity?: ReferenceActivity;
+}) {
+  const [selected, setSelected] = useState(
+    initialActivity?.kind === "scale_degrees"
+      ? initialActivity.state.degree
+      : referenceScaleDegrees[0].degree,
+  );
   const audioRef = useRef<AudioContext | null>(null);
   useEffect(
     () => () => {
@@ -49,20 +54,20 @@ function ScaleDegreesReference() {
     },
     [],
   );
-  const active = degrees[selected];
+  const active = referenceScaleDegrees[selected - 1];
   return (
     <div className="cv2-interactive">
       <span className="cv2-eyebrow">Interactive music reference</span>
       <h3>C major · scale degrees 1–7</h3>
       <p>Select a note to hear its pitch and see its relationship to the tonic.</p>
       <div className="cv2-degree-list" role="group" aria-label="C major scale degrees">
-        {degrees.map((note, index) => (
+        {referenceScaleDegrees.map((note) => (
           <button
             key={note.pitch}
             type="button"
-            aria-pressed={index === selected}
+            aria-pressed={note.degree === selected}
             onClick={() => {
-              setSelected(index);
+              setSelected(note.degree);
               playReferenceTone(audioRef, note.midi);
             }}
           >
@@ -81,6 +86,7 @@ function ScaleDegreesReference() {
           relate to that tonal center, not which finger to use.
         </p>
       </div>
+      <CodexActivitySave activity={{ kind: "scale_degrees", state: { degree: selected } }} />
       <p className="cv2-related-reference">
         What am I looking at? Start with the{" "}
         <Link href="/codex/concepts/major_scale" target="_blank" rel="noopener noreferrer">
@@ -96,53 +102,22 @@ function ScaleDegreesReference() {
   );
 }
 
-type Voicing = {
-  id: string;
-  label: string;
-  quality: string;
-  inversion: string;
-  frets: readonly [number, number, number];
-  notes: readonly [string, string, string];
-  degrees: readonly [string, string, string];
-  explanation: string;
-};
-const voicings: readonly Voicing[] = [
-  {
-    id: "c-major",
-    label: "C major",
-    quality: "Major",
-    inversion: "Root position",
-    frets: [5, 5, 3],
-    notes: ["C4", "E4", "G4"],
-    degrees: ["1", "3", "5"],
-    explanation: "C–E–G. The major third is E, four semitones above C.",
-  },
-  {
-    id: "c-minor",
-    label: "C minor",
-    quality: "Minor",
-    inversion: "Root position",
-    frets: [5, 4, 3],
-    notes: ["C4", "E♭4", "G4"],
-    degrees: ["1", "♭3", "5"],
-    explanation: "C–E♭–G. Only the third moves down a semitone; C and G stay.",
-  },
-  {
-    id: "f-first",
-    label: "F major",
-    quality: "Major",
-    inversion: "First inversion",
-    frets: [2, 1, 1],
-    notes: ["A3", "C4", "F4"],
-    degrees: ["3", "5", "1"],
-    explanation: "A–C–F is F major in first inversion: the third, A, is the lowest note.",
-  },
-];
-
-function TriadFretboardReference({ includeFullTriad }: { includeFullTriad: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const [selection, setSelection] = useState(voicings[0].id);
-  const voicing = voicings.find((candidate) => candidate.id === selection) ?? voicings[0];
+export function TriadFretboardReference({
+  includeFullTriad = false,
+  initialActivity,
+}: {
+  includeFullTriad?: boolean;
+  initialActivity?: ReferenceActivity;
+}) {
+  const [openedExplorer, setOpenedExplorer] = useState(false);
+  const [selection, setSelection] = useState(
+    initialActivity?.kind === "triad_reference"
+      ? initialActivity.state.voicing
+      : referenceTriadVoicings[0].id,
+  );
+  const voicing =
+    referenceTriadVoicings.find((candidate) => candidate.id === selection) ??
+    referenceTriadVoicings[0];
   const strings = [
     { no: 3, tuning: "G3", x: 78 },
     { no: 2, tuning: "B3", x: 191 },
@@ -159,7 +134,7 @@ function TriadFretboardReference({ includeFullTriad }: { includeFullTriad: boole
         fret, not a suggested fingering.
       </p>
       <div className="cv2-voicing-select" role="group" aria-label="Choose a triad voicing">
-        {voicings.map((item) => (
+        {referenceTriadVoicings.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -248,6 +223,7 @@ function TriadFretboardReference({ includeFullTriad }: { includeFullTriad: boole
         <span>{voicing.notes.join(" · ")} (low to high)</span>
         <p>{voicing.explanation}</p>
       </div>
+      <CodexActivitySave activity={{ kind: "triad_reference", state: { voicing: selection } }} />
       <p className="cv2-related-reference">
         Why does order matter? Read about{" "}
         <Link href="/codex/concepts/chord_inversion" target="_blank" rel="noopener noreferrer">
@@ -262,23 +238,17 @@ function TriadFretboardReference({ includeFullTriad }: { includeFullTriad: boole
       {includeFullTriad ? (
         <details
           className="cv2-triad-expanded"
-          onToggle={(event) => setExpanded(event.currentTarget.open)}
+          onToggle={(event) => {
+            if (event.currentTarget.open) setOpenedExplorer(true);
+          }}
         >
           <summary>Explore more triad voicings</summary>
-          {expanded ? <CodexV2ChordVoicings mode="inversions" /> : null}
+          {openedExplorer ? <CodexV2ChordVoicings mode="inversions" /> : null}
         </details>
       ) : null}
     </div>
   );
 }
-
-type Subdivision = { id: string; label: string; count: number; spoken: readonly string[] };
-const subdivisions: readonly Subdivision[] = [
-  { id: "quarter", label: "Quarter", count: 1, spoken: ["1"] },
-  { id: "eighth", label: "Eighth", count: 2, spoken: ["1", "&"] },
-  { id: "triplet", label: "Triplet", count: 3, spoken: ["1", "trip", "let"] },
-  { id: "sixteenth", label: "Sixteenth", count: 4, spoken: ["1", "e", "&", "a"] },
-];
 
 type Playback = {
   context: AudioContext;
@@ -301,13 +271,15 @@ function scheduleClick(context: AudioContext, at: number, accented: boolean) {
   oscillator.start(at);
   oscillator.stop(at + 0.07);
 }
-function RhythmGridReference() {
-  const [bpm, setBpm] = useState(80);
-  const [divisionId, setDivisionId] = useState("eighth");
+export function RhythmGridReference({ initialActivity }: { initialActivity?: ReferenceActivity }) {
+  const initial = initialActivity?.kind === "rhythm_grid" ? initialActivity.state : undefined;
+  const [bpm, setBpm] = useState(initial?.bpm ?? 80);
+  const [divisionId, setDivisionId] = useState(initial?.subdivision ?? "eighth");
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState(-1);
   const playbackRef = useRef<Playback | null>(null);
-  const choice = subdivisions.find((item) => item.id === divisionId) ?? subdivisions[1];
+  const choice =
+    referenceSubdivisions.find((item) => item.id === divisionId) ?? referenceSubdivisions[1];
 
   function stop() {
     const playback = playbackRef.current;
@@ -400,7 +372,7 @@ function RhythmGridReference() {
         />
       </div>
       <div className="cv2-voicing-select" role="group" aria-label="Subdivision">
-        {subdivisions.map((item) => (
+        {referenceSubdivisions.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -451,6 +423,9 @@ function RhythmGridReference() {
             : "Stopped · audio starts only when you press Play"}
         </span>
       </div>
+      <CodexActivitySave
+        activity={{ kind: "rhythm_grid", state: { bpm, subdivision: divisionId } }}
+      />
       <p className="cv2-related-reference">
         What am I counting? Read{" "}
         <Link

@@ -14,6 +14,8 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin } from "@tiptap/pm/state";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
+import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { readActivityBlock, workbookActivities } from "@/lib/workbook/codex-activity";
 import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
 import { ChordFretboardSvg, TabStringGuideSvg } from "@/components/workbook-musical-svg";
@@ -963,6 +965,13 @@ function ChordDiagramView({
 
 function UnsupportedView({ node }: NodeViewProps) {
   const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
+  const activity = useMemo(() => readActivityBlock(node.attrs.original), [node.attrs.original]);
+  if (activity)
+    return (
+      <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
+        <WorkbookActivitySummary activity={activity} />
+      </NodeViewWrapper>
+    );
   if (phrase)
     return (
       <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
@@ -1076,6 +1085,10 @@ export function WorkbookEditorPrototype({
   const statusRef = useRef<HTMLParagraphElement>(null);
   const pagesRef = useRef(pages);
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
+  const activities = useMemo(
+    () => (persistent && activePage ? workbookActivities(activePage.document) : []),
+    [persistent, activePage],
+  );
   const activeArpeggio = useMemo(
     () => (persistent && activePage ? readWorkbookArpeggio(activePage.document) : null),
     [persistent, activePage],
@@ -1557,6 +1570,16 @@ export function WorkbookEditorPrototype({
               }}
             />
           </label>
+          {activities.length > 0 &&
+            (dirtyPageIds.size > 0 ? (
+              <p>Saving your edits…</p>
+            ) : (
+              activities.map(({ activity, id }) => (
+                <p key={id}>
+                  <WorkbookActivityLink activity={activity} pageId={activePageId} blockId={id} />
+                </p>
+              ))
+            ))}
           {activeArpeggio && (
             <p>
               {dirtyPageIds.size === 0 ? (

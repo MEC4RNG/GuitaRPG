@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
-import { arpeggioWorkbookDocument, type WorkbookArpeggioPhrase } from "./arpeggio-phrase";
+import type { WorkbookDocumentV1 } from "./document-v1";
 import {
   createPage,
   createWorkbook,
@@ -16,7 +16,7 @@ import {
 type Destination = Pick<WorkbookRow, "id" | "title" | "archived_at">;
 
 /** Bind identity verification and every write in this save to the same session, even across a tab switch. */
-export async function getArpeggioSaveClient(): Promise<WorkbookClient | null> {
+export async function getWorkbookSaveClient(): Promise<WorkbookClient | null> {
   const { auth } = createBrowserSupabaseClient();
   const { data, error } = await auth.getSession();
   if (error) throw new Error("Player session unavailable");
@@ -31,7 +31,7 @@ export async function getArpeggioSaveClient(): Promise<WorkbookClient | null> {
   } as unknown as WorkbookClient;
 }
 
-export async function arpeggioWorkbookChoices(client: WorkbookClient) {
+export async function workbookSaveChoices(client: WorkbookClient) {
   const user = await readWorkbookUser(client);
   if (!user) return null;
   const books = await client
@@ -47,17 +47,17 @@ export async function arpeggioWorkbookChoices(client: WorkbookClient) {
   };
 }
 
-export type ArpeggioPageIntent = {
+export type WorkbookPageIntent = {
   ownerId: string;
   workbookId: string | null;
   workbookTitle: string;
   pageTitle: string;
-  phrase: WorkbookArpeggioPhrase;
+  document: WorkbookDocumentV1;
   requestId: string;
 };
 
-export async function createArpeggioPage(client: WorkbookClient, intent: ArpeggioPageIntent) {
-  const document = arpeggioWorkbookDocument(intent.phrase);
+export async function createWorkbookSavePage(client: WorkbookClient, intent: WorkbookPageIntent) {
+  const { document } = intent;
   return intent.workbookId
     ? createPage(client, intent.workbookId, intent.pageTitle, document, intent.requestId)
     : (
@@ -69,7 +69,7 @@ export async function createArpeggioPage(client: WorkbookClient, intent: Arpeggi
 }
 
 /** The creation RPCs record the request on revision one; reissuing them could create a second page. */
-export async function findArpeggioSave(client: WorkbookClient, intent: ArpeggioPageIntent) {
+export async function findWorkbookSave(client: WorkbookClient, intent: WorkbookPageIntent) {
   const revision = await client
     .from<{ page_id: string }>("player_workbook_page_revisions")
     .select("page_id")
@@ -88,9 +88,9 @@ export async function findArpeggioSave(client: WorkbookClient, intent: ArpeggioP
   return page.data;
 }
 
-export async function finishArpeggioSave(
+export async function finishWorkbookSave(
   client: WorkbookClient,
-  intent: ArpeggioPageIntent,
+  intent: WorkbookPageIntent,
   page: WorkbookPageRow,
 ) {
   // A new Workbook is created atomically with its document under the title “First page”.

@@ -1,5 +1,7 @@
 "use client";
 
+import { CodexActivitySave } from "@/components/codex-activity-save";
+import { ARPEGGIO_FRET_RANGES, type ChordBarActivity } from "@/lib/workbook/chord-bar-activity";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ARPEGGIO_PRESETS,
@@ -39,7 +41,6 @@ const inversions = ["root", "first", "second", "third"];
 const inversionLabels = ["Root position", "First inversion", "Second inversion", "Third inversion"];
 const subdivisionOptions = Object.keys(ARPEGGIO_SUBDIVISIONS) as ArpeggioSubdivision[];
 const presetOptions = Object.keys(ARPEGGIO_PRESETS) as ArpeggioPreset[];
-const ranges = ["0-12", "0-5", "5-9", "9-15", "12-17", "12-24", "0-24"];
 
 type AudioRun = {
   context: AudioContext;
@@ -51,22 +52,27 @@ type AudioRun = {
   timer: number;
 };
 
-/** One-bar chord-tone sequence editor, independent of Quest and Player persistence. */
-export function CodexV2ArpeggioSequencer() {
-  const [root, setRoot] = useState<FretboardRoot>("C");
-  const [quality, setQuality] = useState<ArpeggioQuality>("major");
-  const [tuning, setTuning] = useState<FretboardTuning>("standard");
-  const [mode, setMode] = useState<"voicing" | "fretboard">("voicing");
-  const [strings, setStrings] = useState<number[]>(groups["1-3"]);
-  const [range, setRange] = useState("0-12");
-  const [inversion, setInversion] = useState(0);
-  const [voicingId, setVoicingId] = useState<string | null>(null);
-  const [subdivision, setSubdivision] = useState<ArpeggioSubdivision>("quarter");
-  const [preset, setPreset] = useState<ArpeggioPreset | "custom">("arch");
-  const [custom, setCustom] = useState<string[]>([]);
-  const [targetStep, setTargetStep] = useState(0);
-  const [bpm, setBpm] = useState(80);
-  const [bpmDraft, setBpmDraft] = useState("80");
+/** One-bar chord-tone sequence editor. */
+export function CodexV2ArpeggioSequencer({
+  initialActivity,
+}: { initialActivity?: ChordBarActivity } = {}) {
+  const saved = initialActivity?.kind === "arpeggio_sequencer" ? initialActivity.state : undefined;
+  const [root, setRoot] = useState<FretboardRoot>(saved?.root ?? "C");
+  const [quality, setQuality] = useState<ArpeggioQuality>(saved?.quality ?? "major");
+  const [tuning, setTuning] = useState<FretboardTuning>(saved?.tuning ?? "standard");
+  const [mode, setMode] = useState<"voicing" | "fretboard">(saved?.mode ?? "voicing");
+  const [strings, setStrings] = useState<number[]>(saved?.strings ?? groups["1-3"]);
+  const [range, setRange] = useState(saved?.range ?? "0-12");
+  const [inversion, setInversion] = useState(saved?.inversion ?? 0);
+  const [voicingId, setVoicingId] = useState<string | null>(saved?.voicingId ?? null);
+  const [subdivision, setSubdivision] = useState<ArpeggioSubdivision>(
+    saved?.subdivision ?? "quarter",
+  );
+  const [preset, setPreset] = useState<ArpeggioPreset | "custom">(saved?.preset ?? "arch");
+  const [custom, setCustom] = useState<string[]>(saved?.pattern ?? []);
+  const [targetStep, setTargetStep] = useState(saved?.targetStep ?? 0);
+  const [bpm, setBpm] = useState(saved?.bpm ?? 80);
+  const [bpmDraft, setBpmDraft] = useState(String(saved?.bpm ?? 80));
   const tempoHelpId = useId();
   const stepHelpId = useId();
   const draftBpmNumber = Number(bpmDraft);
@@ -75,7 +81,7 @@ export function CodexV2ArpeggioSequencer() {
     Number.isInteger(draftBpmNumber) &&
     draftBpmNumber >= 40 &&
     draftBpmNumber <= 200;
-  const [loop, setLoop] = useState(false);
+  const [loop, setLoop] = useState(saved?.loop ?? false);
   const [playing, setPlaying] = useState(false);
   const [activeStep, setActiveStep] = useState<number | null>(null);
   const [audioStatus, setAudioStatus] = useState(
@@ -359,9 +365,9 @@ export function CodexV2ArpeggioSequencer() {
           <select
             aria-label="Arpeggio fret range"
             value={range}
-            onChange={(event) => resetChord(() => setRange(event.target.value))}
+            onChange={(event) => resetChord(() => setRange(event.target.value as typeof range))}
           >
-            {ranges.map((item) => (
+            {ARPEGGIO_FRET_RANGES.map((item) => (
               <option key={item} value={item}>
                 Frets {item}
               </option>
@@ -763,6 +769,32 @@ export function CodexV2ArpeggioSequencer() {
           Repeat bar until stopped
         </label>
       </div>
+      <CodexActivitySave
+        noun="arpeggio pattern"
+        activity={
+          validBpmDraft && soundingEvents > 0
+            ? {
+                kind: "arpeggio_sequencer",
+                state: {
+                  root,
+                  quality,
+                  tuning,
+                  mode,
+                  strings,
+                  range,
+                  inversion: activeInversion ?? 0,
+                  voicingId: selectedVoicing?.id ?? null,
+                  subdivision,
+                  preset,
+                  pattern,
+                  targetStep,
+                  bpm,
+                  loop,
+                },
+              }
+            : null
+        }
+      />
       <div className="cv2-reference-detail cv2-arpeggio-status" role="status" aria-live="polite">
         <strong>
           {soundingEvents} sounding attacks, {(bar?.events.length ?? 0) - soundingEvents} rests

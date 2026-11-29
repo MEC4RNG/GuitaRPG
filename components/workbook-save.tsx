@@ -3,25 +3,33 @@
 import Link from "next/link";
 import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 
-import { ARPEGGIO_CHORDS } from "@/lib/codex/v2/expanded-arpeggios";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import type { WorkbookArpeggioPhrase } from "@/lib/workbook/arpeggio-phrase";
+import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 import {
-  arpeggioWorkbookChoices,
-  createArpeggioPage,
-  findArpeggioSave,
-  getArpeggioSaveClient,
-  finishArpeggioSave,
-  type ArpeggioPageIntent,
-} from "@/lib/workbook/arpeggio-save";
+  workbookSaveChoices,
+  createWorkbookSavePage,
+  findWorkbookSave,
+  getWorkbookSaveClient,
+  finishWorkbookSave,
+  type WorkbookPageIntent,
+} from "@/lib/workbook/save-page";
 import type { WorkbookClient } from "@/lib/workbook/repository";
-import styles from "./arpeggio-workbook-save.module.css";
+import styles from "./workbook-save.module.css";
 
-type Choices = Awaited<ReturnType<typeof arpeggioWorkbookChoices>>;
-type SavedPage = Awaited<ReturnType<typeof finishArpeggioSave>> & { workbookTitle: string };
+type Choices = Awaited<ReturnType<typeof workbookSaveChoices>>;
+type SavedPage = Awaited<ReturnType<typeof finishWorkbookSave>> & { workbookTitle: string };
 const getClient = () => createBrowserSupabaseClient() as unknown as WorkbookClient;
 
-export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhrase | null }) {
+export function WorkbookSave({
+  noun,
+  defaultTitle,
+  createDocument,
+}: {
+  noun: string;
+  defaultTitle: string;
+  createDocument: (() => WorkbookDocumentV1) | null;
+}) {
+  const [document, setDocument] = useState<WorkbookDocumentV1 | null>(null);
   const panelId = useId();
   const lock = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -34,7 +42,7 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
   const [newBookName, setNewBookName] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [unconfirmed, setUnconfirmed] = useState<ArpeggioPageIntent | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<WorkbookPageIntent | null>(null);
   const [noReceipt, setNoReceipt] = useState(false);
   const [saved, setSaved] = useState<SavedPage | null>(null);
 
@@ -48,19 +56,25 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
     lock.current = true;
     setBusy(true);
     setMessage("");
-    if (!open) {
-      setOpen(true);
-      setSaved(null);
-      setChoices(undefined);
-      setNewBookName("");
-      setPageTitle(
-        phrase
-          ? `${phrase.root} ${ARPEGGIO_CHORDS[phrase.quality].label.toLowerCase()} arpeggio`
-          : "",
-      );
-    }
     try {
-      setDestinations(await arpeggioWorkbookChoices(getClient()));
+      if (!open) {
+        setOpen(true);
+        setSaved(null);
+        setChoices(undefined);
+        setNewBookName("");
+        setPageTitle(defaultTitle);
+        // The player may keep editing the tool while choosing a destination.
+        setDocument(null);
+        try {
+          setDocument(createDocument?.() ?? null);
+        } catch {
+          setMessage(
+            "These exercise settings could not be saved. Cancel and check the selections.",
+          );
+          return;
+        }
+      }
+      setDestinations(await workbookSaveChoices(getClient()));
     } catch {
       setChoices(undefined);
       setMessage("Your workbooks could not be loaded. Try again.");
@@ -72,32 +86,32 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (lock.current || !choices || (!phrase && !unconfirmed)) return;
+    if (lock.current || !choices || (!document && !unconfirmed)) return;
     lock.current = true;
     setBusy(true);
     setMessage("");
     try {
-      const client = await getArpeggioSaveClient();
-      const current = client ? await arpeggioWorkbookChoices(client) : null;
+      const client = await getWorkbookSaveClient();
+      const current = client ? await workbookSaveChoices(client) : null;
       if (!client || !current || current.ownerId !== choices.ownerId) {
         setDestinations(current);
         setUnconfirmed(null);
         setNoReceipt(false);
-        setMessage("Your Player session changed. Choose where to save this arpeggio.");
+        setMessage("Your Player session changed. Choose where to save this page.");
         return;
       }
-      let intent: ArpeggioPageIntent;
+      let intent: WorkbookPageIntent;
       let page;
       if (unconfirmed) {
         intent = unconfirmed;
-        page = await findArpeggioSave(client, intent);
+        page = await findWorkbookSave(client, intent);
         if (!page) {
           setNoReceipt(true);
           setMessage("No saved page was found. Check again or start a new save.");
           return;
         }
       } else {
-        if (!phrase || !pageTitle.trim()) return;
+        if (!document || !pageTitle.trim()) return;
         const workbookTitle = targetId
           ? current.books.find((book) => book.id === targetId)?.title
           : newBookName.trim();
@@ -111,11 +125,11 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
           workbookId: targetId || null,
           workbookTitle,
           pageTitle: pageTitle.trim(),
-          phrase,
+          document,
           requestId: crypto.randomUUID(),
         };
         try {
-          page = await createArpeggioPage(client, intent);
+          page = await createWorkbookSavePage(client, intent);
         } catch (error) {
           // An explicit PostgreSQL rejection rolled back. A lost HTTP response is ambiguous.
           if (
@@ -137,7 +151,7 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
           return;
         }
       }
-      const accepted = await finishArpeggioSave(client, intent, page);
+      const accepted = await finishWorkbookSave(client, intent, page);
       setSaved({ ...accepted, workbookTitle: intent.workbookTitle });
       setOpen(false);
       setUnconfirmed(null);
@@ -163,16 +177,16 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
             ref={trigger}
             aria-expanded={false}
             aria-controls={panelId}
-            disabled={!phrase}
+            disabled={!createDocument}
             onClick={loadPicker}
           >
-            Save this arpeggio to a workbook
+            Save this {noun} to a workbook
           </button>
         </div>
       )}
       {open && (
         <form
-          aria-label="Save arpeggio to a workbook"
+          aria-label={`Save ${noun} to a workbook`}
           ref={focusPicker}
           tabIndex={-1}
           id={panelId}
@@ -245,13 +259,14 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
                 disabled={
                   busy ||
                   (!unconfirmed &&
-                    (!phrase || !pageTitle.trim() || (!targetId && !newBookName.trim())))
+                    (!document || !pageTitle.trim() || (!targetId && !newBookName.trim())))
                 }
               >
                 {unconfirmed ? "Check saved page" : "Save as new page"}
               </button>
             ) : (
-              !busy && (
+              !busy &&
+              document && (
                 <button type="button" onClick={loadPicker}>
                   Load workbooks
                 </button>
@@ -279,7 +294,7 @@ export function ArpeggioWorkbookSave({ phrase }: { phrase: WorkbookArpeggioPhras
       )}
       {saved && (
         <p role="status">
-          {saved.warning ? "Arpeggio saved" : `“${saved.title}” saved`} to{" "}
+          {saved.warning ? "Page saved" : `“${saved.title}” saved`} to{" "}
           <strong>{saved.workbookTitle}</strong>. {saved.warning}{" "}
           <Link ref={focusSavedLink} href={`/workbooks?page=${encodeURIComponent(saved.pageId)}`}>
             Open saved page

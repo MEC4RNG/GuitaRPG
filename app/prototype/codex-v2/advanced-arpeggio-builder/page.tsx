@@ -3,34 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CodexV2AdvancedArpeggioBuilder } from "@/components/codex-v2-advanced-arpeggio-builder";
 import { canAccessCodexV2DraftPreview } from "@/lib/codex/v2/preview-access";
-import { getOptionalSupabasePublicEnv } from "@/lib/supabase/env";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
+import { loadOwnedWorkbookDocument } from "@/lib/workbook/load-document";
 import { parseWorkbookPageId } from "@/lib/workbook/context";
-import { parseWorkbookDocument } from "@/lib/workbook/document-v1";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Advanced Arpeggio Builder" };
-
-async function loadSavedPhrase(pageId: string) {
-  if (!getOptionalSupabasePublicEnv()) throw new Error("Workbooks are unavailable");
-  const client = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await client.auth.getUser();
-  if (authError && authError.name !== "AuthSessionMissingError") throw authError;
-  if (!user) return null;
-  const { data, error } = await client
-    .from("player_workbook_pages")
-    .select("document, player_workbooks!inner(archived_at)")
-    .eq("id", pageId)
-    .eq("player_id", user.id)
-    .is("player_workbooks.archived_at", null)
-    .maybeSingle();
-  if (error) throw new Error("The Workbook page could not be loaded. Please try again.");
-  return data ? readWorkbookArpeggio(parseWorkbookDocument(data.document)) : null;
-}
 
 export default async function AdvancedArpeggioBuilderPage({
   searchParams,
@@ -45,7 +23,8 @@ export default async function AdvancedArpeggioBuilderPage({
   let loadFailed = false;
   if (pageId) {
     try {
-      phrase = await loadSavedPhrase(pageId);
+      const document = await loadOwnedWorkbookDocument(pageId);
+      phrase = document && readWorkbookArpeggio(document);
     } catch {
       loadFailed = true;
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { CodexActivitySave } from "@/components/codex-activity-save";
+import type { ChordBarActivity } from "@/lib/workbook/chord-bar-activity";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CHROMATIC_ROOTS,
@@ -216,16 +218,31 @@ function VoicingCard({
 }
 
 /** One voice/voicing renderer shared by the Inversion and Voice Leading Codex Skills. */
-export function CodexV2ChordVoicings({ mode }: { mode: Mode }) {
-  const [tuning, setTuning] = useState<FretboardTuning>("standard");
-  const [group, setGroup] = useState<TriadStringGroup>("1-3");
-  const [root, setRoot] = useState<FretboardRoot>("C");
-  const [quality, setQuality] = useState<TriadQuality>("major");
-  const [inversion, setInversion] = useState<TriadInversion>("root");
-  const [voicingId, setVoicingId] = useState<string | null>(null);
-  const [progressionId, setProgressionId] = useState<ProgressionId>("c_am_f_g");
-  const [optimized, setOptimized] = useState(false);
-  const [overrides, setOverrides] = useState<Record<number, string>>({});
+export function CodexV2ChordVoicings({
+  mode,
+  initialActivity,
+}: {
+  mode: Mode;
+  initialActivity?: ChordBarActivity;
+}) {
+  const savedChord =
+    mode === "inversions" && initialActivity?.kind === mode ? initialActivity.state : undefined;
+  const savedPath =
+    mode === "voice_leading" && initialActivity?.kind === mode ? initialActivity.state : undefined;
+  const saved = savedChord ?? savedPath;
+  const [tuning, setTuning] = useState<FretboardTuning>(saved?.tuning ?? "standard");
+  const [group, setGroup] = useState<TriadStringGroup>(saved?.group ?? "1-3");
+  const [root, setRoot] = useState<FretboardRoot>(savedChord?.root ?? "C");
+  const [quality, setQuality] = useState<TriadQuality>(savedChord?.quality ?? "major");
+  const [inversion, setInversion] = useState<TriadInversion>(savedChord?.inversion ?? "root");
+  const [voicingId, setVoicingId] = useState<string | null>(savedChord?.voicingId ?? null);
+  const [progressionId, setProgressionId] = useState<ProgressionId>(
+    savedPath?.progressionId ?? "c_am_f_g",
+  );
+  const [optimized, setOptimized] = useState(savedPath?.optimized ?? false);
+  const [overrides, setOverrides] = useState<Record<number, string>>(() =>
+    Object.fromEntries((savedPath?.voicingIds ?? []).entries()),
+  );
   const [audioMessage, setAudioMessage] = useState("Audio is optional and user-initiated.");
   const audioRef = useRef<AudioContext | null>(null);
   useEffect(
@@ -593,6 +610,37 @@ export function CodexV2ChordVoicings({ mode }: { mode: Mode }) {
           )}
         </>
       )}
+      <CodexActivitySave
+        noun={mode === "inversions" ? "chord voicing" : "voice-leading progression"}
+        activity={
+          mode === "inversions"
+            ? selectedVoicing
+              ? {
+                  kind: mode,
+                  state: {
+                    root,
+                    quality,
+                    tuning,
+                    group,
+                    inversion: selectedVoicing.inversion,
+                    voicingId: selectedVoicing.id,
+                  },
+                }
+              : null
+            : hasCompletePath
+              ? {
+                  kind: mode,
+                  state: {
+                    tuning,
+                    group,
+                    progressionId,
+                    optimized,
+                    voicingIds: displayedPath.map((v) => v.id),
+                  },
+                }
+              : null
+        }
+      />
       <p className="cv2-chord-audio-status" role="status">
         {audioMessage}
       </p>

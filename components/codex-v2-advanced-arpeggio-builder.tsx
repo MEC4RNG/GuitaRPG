@@ -25,8 +25,9 @@ import {
   type FretboardTuning,
 } from "@/lib/codex/v2/fretboard-engine";
 import { useArpeggioBuilderPlayback } from "./use-arpeggio-builder-playback";
-import { ArpeggioWorkbookSave } from "./arpeggio-workbook-save";
+import { WorkbookSave } from "./workbook-save";
 import {
+  arpeggioWorkbookDocument,
   MAX_WORKBOOK_ARPEGGIO_STEPS,
   type WorkbookArpeggioPhrase,
 } from "@/lib/workbook/arpeggio-phrase";
@@ -652,7 +653,11 @@ export function CodexV2AdvancedArpeggioBuilder({
         </div>
       )}
       <div hidden={mode !== "sequence"}>
-        <ArpeggioWorkbookSave phrase={phrase} />
+        <WorkbookSave
+          noun="arpeggio"
+          defaultTitle={`${root} ${ARPEGGIO_CHORDS[quality].label.toLowerCase()} arpeggio`}
+          createDocument={phrase ? () => arpeggioWorkbookDocument(phrase) : null}
+        />
         {sequence.length > MAX_WORKBOOK_ARPEGGIO_STEPS && (
           <p role="status">
             A workbook arpeggio can hold up to {MAX_WORKBOOK_ARPEGGIO_STEPS} steps.

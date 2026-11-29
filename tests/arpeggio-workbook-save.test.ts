@@ -1,37 +1,39 @@
 import { describe, expect, it, vi } from "vitest";
 import { arpeggioWorkbookDocument, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
 import {
-  arpeggioWorkbookChoices,
-  createArpeggioPage,
-  findArpeggioSave,
-  finishArpeggioSave,
-  type ArpeggioPageIntent,
-} from "@/lib/workbook/arpeggio-save";
+  workbookSaveChoices,
+  createWorkbookSavePage,
+  findWorkbookSave,
+  finishWorkbookSave,
+  type WorkbookPageIntent,
+} from "@/lib/workbook/save-page";
 import {
   readWorkbookSnapshot,
   type WorkbookClient,
   type WorkbookPageRow,
 } from "@/lib/workbook/repository";
 
-const intent: ArpeggioPageIntent = {
+const phrase: Parameters<typeof arpeggioWorkbookDocument>[0] = {
+  root: "C",
+  quality: "major",
+  tuning: "drop_d",
+  subdivision: "eighth",
+  loop: true,
+  bpm: 96,
+  steps: [
+    { stringNumber: 5, fret: 15 },
+    { stringNumber: 4, fret: 14 },
+    { stringNumber: 5, fret: 15 },
+  ],
+};
+
+const intent: WorkbookPageIntent = {
   ownerId: "player",
   requestId: "a403ecc3-75f5-4e56-9c87-0334ac80a242",
   pageTitle: "Opening sweep",
   workbookId: "workbook",
   workbookTitle: "Practice",
-  phrase: {
-    root: "C",
-    quality: "major",
-    tuning: "drop_d",
-    subdivision: "eighth",
-    loop: true,
-    bpm: 96,
-    steps: [
-      { stringNumber: 5, fret: 15 },
-      { stringNumber: 4, fret: 14 },
-      { stringNumber: 5, fret: 15 },
-    ],
-  },
+  document: arpeggioWorkbookDocument(phrase),
 };
 
 const page: WorkbookPageRow = {
@@ -42,7 +44,7 @@ const page: WorkbookPageRow = {
   revision: 1,
   created_at: "",
   updated_at: "",
-  document: arpeggioWorkbookDocument(intent.phrase),
+  document: intent.document,
 };
 
 function mockClient(
@@ -102,7 +104,7 @@ describe("saving an arpeggio in the Player's workbooks", () => {
         ],
       },
     });
-    expect(await arpeggioWorkbookChoices(client)).toEqual({ ownerId: "player", books: [book] });
+    expect(await workbookSaveChoices(client)).toEqual({ ownerId: "player", books: [book] });
     expect(from).toHaveBeenCalledExactlyOnceWith("player_workbooks");
   });
 
@@ -110,7 +112,7 @@ describe("saving an arpeggio in the Player's workbooks", () => {
     const { client, from } = mockClient({
       authError: { name: "AuthSessionMissingError", message: "missing" },
     });
-    await expect(arpeggioWorkbookChoices(client)).resolves.toBeNull();
+    await expect(workbookSaveChoices(client)).resolves.toBeNull();
     await expect(readWorkbookSnapshot(client)).resolves.toEqual({
       authenticated: false,
       anonymous: false,
@@ -121,14 +123,14 @@ describe("saving an arpeggio in the Player's workbooks", () => {
     const unavailable = mockClient({
       authError: { name: "AuthRetryableFetchError", message: "offline" },
     });
-    await expect(arpeggioWorkbookChoices(unavailable.client)).rejects.toThrow(
+    await expect(workbookSaveChoices(unavailable.client)).rejects.toThrow(
       "prepare your Player session",
     );
   });
 
   it("appends a page to the selected workbook and preserves the exact fingering", async () => {
     const { client, rpc } = mockClient({ rpc: () => ({ data: page, error: null }) });
-    const created = await createArpeggioPage(client, intent);
+    const created = await createWorkbookSavePage(client, intent);
     expect(created).toEqual(page);
     expect(rpc).toHaveBeenCalledExactlyOnceWith(
       "create_player_workbook_page_v1",
@@ -140,8 +142,8 @@ describe("saving an arpeggio in the Player's workbooks", () => {
     );
     expect(
       readWorkbookArpeggio(rpc.mock.calls[0][1].p_document as WorkbookPageRow["document"]),
-    ).toEqual(intent.phrase);
-    await finishArpeggioSave(client, intent, page);
+    ).toEqual(phrase);
+    await finishWorkbookSave(client, intent, page);
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
@@ -157,8 +159,8 @@ describe("saving an arpeggio in the Player's workbooks", () => {
         error: null,
       }),
     });
-    const created = await createArpeggioPage(client, fresh);
-    const completed = await finishArpeggioSave(client, fresh, created);
+    const created = await createWorkbookSavePage(client, fresh);
+    const completed = await finishWorkbookSave(client, fresh, created);
     expect(rpc).toHaveBeenNthCalledWith(
       1,
       "create_player_workbook_v1",
@@ -166,7 +168,7 @@ describe("saving an arpeggio in the Player's workbooks", () => {
     );
     expect(
       readWorkbookArpeggio(rpc.mock.calls[0][1].p_document as WorkbookPageRow["document"]),
-    ).toEqual(intent.phrase);
+    ).toEqual(phrase);
     expect(rpc).toHaveBeenNthCalledWith(
       2,
       "save_player_workbook_page_v1",
@@ -177,7 +179,7 @@ describe("saving an arpeggio in the Player's workbooks", () => {
       }),
     );
     expect(completed).toEqual({ pageId: page.id, title: intent.pageTitle, warning: "" });
-    await finishArpeggioSave(client, fresh, { ...first, title: "Player edit", revision: 2 });
+    await finishWorkbookSave(client, fresh, { ...first, title: "Player edit", revision: 2 });
     expect(rpc).toHaveBeenCalledTimes(2);
   });
 
@@ -191,8 +193,8 @@ describe("saving an arpeggio in the Player's workbooks", () => {
         player_workbook_pages: [{ ...page, player_id: "player" }],
       },
     });
-    expect(await findArpeggioSave(client, intent)).toMatchObject({ id: page.id });
-    expect(await findArpeggioSave(client, { ...intent, requestId: "missing" })).toBeNull();
+    expect(await findWorkbookSave(client, intent)).toMatchObject({ id: page.id });
+    expect(await findWorkbookSave(client, { ...intent, requestId: "missing" })).toBeNull();
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -203,7 +205,7 @@ describe("saving an arpeggio in the Player's workbooks", () => {
     ]) {
       const { client, rpc } = mockClient({ rpc: () => response });
       expect(
-        await finishArpeggioSave(
+        await finishWorkbookSave(
           client,
           { ...intent, workbookId: null },
           { ...page, title: "First page" },

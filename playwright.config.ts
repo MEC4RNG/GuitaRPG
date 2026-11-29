@@ -75,6 +75,7 @@ export default defineConfig({
       name: "mobile-webkit",
       testMatch: [
         "**/advanced-arpeggio-builder.spec.ts",
+        "**/codex-workbook-activities.spec.ts",
         "**/responsive.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
         "**/quest-journey.spec.ts",
