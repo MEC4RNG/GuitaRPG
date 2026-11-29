@@ -14,7 +14,8 @@ export default async function WorkbooksPage({
 }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const params = await searchParams;
-  const { parseWorkbookPageId, parseWorkbookRouteContext } = await import("@/lib/workbook/context");
+  const { parseStandaloneWorkbookTarget, parseWorkbookRouteContext } =
+    await import("@/lib/workbook/context");
   const requestedModule = params.codex_module;
   let lessonSource: CodexLessonWorkbookSource | null = null;
 
@@ -62,12 +63,19 @@ export default async function WorkbooksPage({
     };
   }
 
-  const standalonePageId = params.quest === undefined ? parseWorkbookPageId(params.page) : null;
+  const standaloneTarget = parseStandaloneWorkbookTarget(params);
+  if (
+    params.workbook !== undefined &&
+    params.quest === undefined &&
+    !lessonSource &&
+    !standaloneTarget
+  )
+    notFound();
 
   return (
     <WorkbookPersistenceSurface
-      key={standalonePageId}
-      standalonePageId={standalonePageId}
+      key={standaloneTarget && `${standaloneTarget.kind}:${standaloneTarget.id}`}
+      standaloneTarget={standaloneTarget}
       context={parseWorkbookRouteContext(params)}
       lessonSource={lessonSource}
     />

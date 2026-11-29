@@ -40,13 +40,17 @@ import {
   type WorkbookRevisionRow,
   type WorkbookRow,
 } from "@/lib/workbook/repository";
-import { workbookContextHref, type WorkbookRouteContext } from "@/lib/workbook/context";
+import {
+  workbookContextHref,
+  type StandaloneWorkbookTarget,
+  type WorkbookRouteContext,
+} from "@/lib/workbook/context";
 import { craftMaterial, mergeCraftPageOrder } from "@/lib/ux/craft-material";
 import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 
 export function WorkbookPersistenceSurface({
   context,
-  standalonePageId = null,
+  standaloneTarget = null,
   embeddedCraft = false,
   atlasCraft = false,
   craftReadOnly = false,
@@ -58,7 +62,7 @@ export function WorkbookPersistenceSurface({
   onReturnToActivity,
 }: {
   context: WorkbookRouteContext | null;
-  standalonePageId?: string | null;
+  standaloneTarget?: StandaloneWorkbookTarget | null;
   embeddedCraft?: boolean;
   atlasCraft?: boolean;
   craftReadOnly?: boolean;
@@ -134,8 +138,8 @@ export function WorkbookPersistenceSurface({
               pageId: context.pageId,
               sessionId: context.sessionId,
             })
-          : standalonePageId
-            ? `/workbooks?page=${standalonePageId}`
+          : standaloneTarget
+            ? `/workbooks?${standaloneTarget.kind}=${standaloneTarget.id}`
             : "/workbooks";
         const nextPath = lessonSource
           ? `${contextPath}${contextPath.includes("?") ? "&" : "?"}codex_module=${encodeURIComponent(lessonSource.moduleId)}`
@@ -152,6 +156,14 @@ export function WorkbookPersistenceSurface({
       setPages(snapshot.pages);
       setContextLinks(links);
       setQuestContextTitle(questContext?.title ?? null);
+      if (standaloneTarget?.kind === "workbook") {
+        const requested = snapshot.workbooks.find(
+          (book) => book.id === standaloneTarget.id && !book.archived_at,
+        );
+        setSelectedId(requested?.id ?? null);
+        if (!requested) setMessage("This Workbook is unavailable.");
+        return;
+      }
       if (context && !questContext)
         setMessage("This Quest context is unavailable. Your standalone Workbooks are unchanged.");
       const eligibleCraftPages = embeddedCraft
@@ -175,9 +187,9 @@ export function WorkbookPersistenceSurface({
             .filter((page): page is WorkbookPageRow => Boolean(page))
         : [];
       const requestedPage = (embeddedCraft ? eligibleCraftPages : snapshot.pages).find(
-        (item) => item.id === (context?.pageId ?? standalonePageId),
+        (item) => item.id === (context?.pageId ?? standaloneTarget?.id),
       );
-      if (standalonePageId && !requestedPage) {
+      if (standaloneTarget?.kind === "page" && !requestedPage) {
         setMessage("This page is unavailable in your Workbooks.");
       }
       const defaultPage =
@@ -199,7 +211,7 @@ export function WorkbookPersistenceSurface({
     }
   }, [
     context,
-    standalonePageId,
+    standaloneTarget,
     embeddedCraft,
     embeddedExplore,
     getClient,
@@ -1557,8 +1569,12 @@ export function WorkbookPersistenceSurface({
             </>
           ) : (
             <div className="workbook-library__empty">
-              <h2>Choose or create a Workbook</h2>
-              <p>Your pages and accepted revisions will appear here.</p>
+              <h2>{selected?.title ?? "Choose or create a Workbook"}</h2>
+              <p>
+                {selected
+                  ? "This Workbook has no pages."
+                  : "Your pages and accepted revisions will appear here."}
+              </p>
             </div>
           )}
         </div>

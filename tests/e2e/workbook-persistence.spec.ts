@@ -9,6 +9,37 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Workbooks" })).toBeVisible();
 });
 
+test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
+  page,
+}) => {
+  page.once("dialog", (dialog) => dialog.accept("Linked Workbook"));
+  await page.getByRole("button", { name: "New Workbook" }).click();
+  await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept("Other Workbook"));
+  await page.getByRole("button", { name: "New Workbook" }).click();
+  await expect(page.getByRole("heading", { name: "Other Workbook" })).toBeVisible();
+
+  await page.goto("/prototype/studio-atlas/home");
+  const cover = page.getByRole("link", { name: /Linked Workbook/ });
+  await expect(cover).toHaveAttribute("href", /^\/workbooks\?workbook=[0-9a-f-]+$/);
+  await cover.click();
+  await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
+  const book = page.locator(".workbook-shelf-cards article.is-selected");
+  await expect(book.getByRole("button", { name: "Linked Workbook" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await book.locator("summary").click();
+  await book.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.getByText("Archived Workbooks (1)")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("status").filter({ hasText: "This Workbook is unavailable." }),
+  ).toBeVisible();
+  await expect(book).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Other Workbook", exact: true })).toBeVisible();
+});
+
 test("creates, autosaves, reloads, archives, restores, and creates a Quick Note", async ({
   page,
 }) => {

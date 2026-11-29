@@ -13,6 +13,21 @@ export function parseWorkbookPageId(value: string | string[] | undefined): strin
   return typeof value === "string" && uuid.test(value) ? value : null;
 }
 
+export type StandaloneWorkbookTarget = { kind: "workbook" | "page"; id: string };
+
+export function parseStandaloneWorkbookTarget(
+  params: Record<string, string | string[] | undefined>,
+): StandaloneWorkbookTarget | null {
+  if (params.quest !== undefined) return null;
+  const pageId = parseWorkbookPageId(params.page);
+  if (pageId) return { kind: "page", id: pageId.toLowerCase() };
+  if (params.codex_module !== undefined) return null;
+  const id = params.workbook;
+  return typeof id === "string" && uuid.test(id)
+    ? { kind: "workbook", id: id.toLowerCase() }
+    : null;
+}
+
 const stages = new Set<WorkbookContextStage>(["MAP", "EXPLORE", "CRAFT"]);
 const relationships = new Set<WorkbookContextRelationship>([
   "REFERENCE",

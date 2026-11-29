@@ -25,7 +25,7 @@ type NextAction = {
   label: string;
   href: string;
 };
-type WorkbookSummary = { id: string; title: string; kind: string };
+type WorkbookSummary = { id: string; title: string; kind: string; updated_at: string };
 type TrainingSummary = ReturnType<typeof trainingPresentationV1>;
 type RecentQuest = { id: string; title: string; skill: string; stage: string; status: string };
 type HomeCodexEntry = Pick<CodexEntry, "name" | "definition" | "href" | "kind">;
@@ -153,7 +153,7 @@ async function readAction(client: Client, owner: string) {
 async function readWorkbookMetadata(client: Client, owner: string): Promise<WorkbookSummary[]> {
   const response = await client
     .from("player_workbooks")
-    .select("id,title,kind")
+    .select("id,title,kind,updated_at")
     .eq("player_id", owner)
     .is("archived_at", null)
     .order("updated_at", { ascending: false })

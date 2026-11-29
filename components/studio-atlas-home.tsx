@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -12,6 +13,37 @@ import {
   AtlasStatus,
   type AtlasDomain,
 } from "./studio-atlas-primitives";
+
+const workbookCovers = ["fretboard", "waveform", "harmony"] as const;
+const workbookRibbons = ["brass", "teal", "wine", "slate"] as const;
+const workbookDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+function WorkbookCover({ id, kind }: { id: string; kind: string }) {
+  // Workbook UUIDs keep these details stable across edits and changes in recency.
+  const seed = Number.parseInt(id.slice(-8), 16);
+  const quickNotes = kind === "QUICK_NOTES";
+  const cover = quickNotes ? "quill" : workbookCovers[seed % workbookCovers.length];
+  const ribbon = quickNotes
+    ? "brass"
+    : workbookRibbons[Math.floor(seed / workbookCovers.length) % workbookRibbons.length];
+
+  return (
+    <span
+      className="sa-home-workbook-cover"
+      data-cover={cover}
+      data-ribbon={ribbon}
+      aria-hidden="true"
+    >
+      <Image
+        src={`/images/studio-atlas/workbooks/${cover}.webp`}
+        alt=""
+        width={228}
+        height={312}
+        unoptimized
+      />
+    </span>
+  );
+}
 
 const visitorFeatures: Array<{ title: string; text: string; domain: AtlasDomain }> = [
   {
@@ -248,28 +280,34 @@ export function StudioAtlasHome() {
               </Link>
             </section>
           </div>
-          <section className="sa-panel" aria-labelledby="sa-home-workbooks">
-            <h2 id="sa-home-workbooks">Recent Workbooks</h2>
+          <section className="sa-panel sa-home-workbook-panel" aria-labelledby="sa-home-workbooks">
+            <div className="sa-home-workbook-header">
+              <h2 id="sa-home-workbooks">Recent Workbooks</h2>
+              <Link className="sa-button sa-button--secondary" href="/workbooks">
+                Open Workbooks
+              </Link>
+            </div>
             {overview.workbooks === null ? (
               <p>Workbook metadata is unavailable.</p>
             ) : overview.workbooks.length === 0 ? (
               <p>Your musical journal starts here. Capture an idea or save something you learn.</p>
             ) : (
-              <ul className="sa-home-notebooks">
+              <ul className="sa-home-workbook-shelf">
                 {overview.workbooks.map((book) => (
                   <li key={book.id}>
-                    <span className="sa-home-notebook-art" aria-hidden="true">
-                      <AtlasCompass />
-                    </span>
-                    <strong>{book.title}</strong>
-                    <span>{book.kind === "QUICK_NOTES" ? "Quick notes" : "Workbook"}</span>
+                    <Link className="sa-home-workbook-link" href={`/workbooks?workbook=${book.id}`}>
+                      <WorkbookCover id={book.id} kind={book.kind} />
+                      <span className="sa-home-workbook-caption">
+                        <strong>{book.title}</strong>
+                        <time dateTime={book.updated_at}>
+                          Updated {workbookDate.format(new Date(book.updated_at))}
+                        </time>
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
-            <Link className="sa-button sa-button--secondary" href="/workbooks">
-              Open Workbooks
-            </Link>
           </section>
         </>
       )}
