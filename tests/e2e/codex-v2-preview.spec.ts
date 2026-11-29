@@ -1423,3 +1423,62 @@ test("F4C retains the compact scale-degree reference beside its desktop explanat
   expect(tool.x).toBeGreaterThan(text.x);
   await expectNoHorizontalOverflow(page);
 });
+
+test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ page }) => {
+  test.setTimeout(90_000);
+  await completeGuestOnboarding(page);
+  await page.goto("/generate");
+  await page.getByRole("button", { name: "Generate Quest" }).click();
+  await expect(page.locator("#generated-quest-title")).toBeVisible();
+  const fixture = Array.from({ length: 128 }, (_, seed) => generateQuickQuest({ seed })).find(
+    (candidate) => candidate.quest.execution.primary_skill.slug === "scale_degree_recognition",
+  );
+  expect(fixture).toBeDefined();
+  await page.evaluate((quest) => {
+    const key = "guitarpg.quest-draft.v1";
+    const draft = JSON.parse(sessionStorage.getItem(key)!);
+    sessionStorage.setItem(key, JSON.stringify({ ...draft, quest }));
+  }, fixture!.quest);
+  await page.reload();
+  await expect(page.locator("#generated-quest-title")).toHaveText(fixture!.quest.identity.title);
+  await page.getByRole("button", { name: "Start Quest" }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]+$/);
+  const questUrl = page.url();
+  const peek = page.getByRole("dialog");
+  const openMapPeek = async () => {
+    await page.locator("#map-topic-title").getByRole("button").click();
+    await peek.getByRole("button", { name: "How to Explore" }).click();
+  };
+  await openMapPeek();
+  await peek.getByLabel("Learning level").selectOption("intermediate");
+  await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
+  await expect(peek.getByRole("heading", { name: "Hear the other degrees" })).toBeVisible();
+  await expect(peek).toContainText("Self-check:");
+  await expectNoHorizontalOverflow(page);
+  await peek.getByRole("button", { name: "Open activity in Explore" }).click();
+  await expect(peek).toHaveCount(0);
+  await expect(page.locator(".atlas-lesson").getByRole("heading", { name: "Hear the other degrees" })).toBeVisible();
+  await expect(page.locator(".explore-module__disclosure").first()).toContainText("0 linked pages");
+  await page.locator(".mec-stage", { hasText: "Map" }).click();
+  await openMapPeek();
+  await peek.getByLabel("Learning level").selectOption("intermediate");
+  await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
+  await peek.getByRole("button", { name: "Save lesson to Workbook" }).click();
+  await expect(peek).toHaveCount(0);
+  await expect(page.getByLabel("Page title")).toHaveValue("Hear the other degrees");
+  const fullEditor = page.locator(".explore-editor").getByRole("link", { name: "Open Full Editor" });
+  const savedHref = await fullEditor.getAttribute("href");
+  expect(savedHref).toBeTruthy();
+  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await page.getByRole("button", { name: "Return to activity" }).click();
+  await page.locator(".mec-stage", { hasText: "Map" }).click();
+  await openMapPeek();
+  await peek.getByLabel("Learning level").selectOption("intermediate");
+  await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
+  await expect(peek.getByLabel("Save to Workbook")).toHaveCount(0);
+  await peek.getByRole("button", { name: "Open saved lesson page" }).click();
+  await expect(fullEditor).toHaveAttribute("href", savedHref!);
+  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await expect(page).toHaveURL(questUrl);
+  await expect(page.getByText("No Sessions yet. This is activity history, not a measure of ability.")).toBeVisible();
+});

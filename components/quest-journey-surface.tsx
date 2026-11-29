@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
+import { useCodexPeek } from "@/components/codex-peek";
+import { CodexPeekLearning } from "@/components/codex-peek-learning";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex-reference";
@@ -20,7 +23,7 @@ import {
 } from "@/lib/workbook/lesson-template";
 import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 import type { WorkbookRouteContext } from "@/lib/workbook/context";
-import { questCodexReferences } from "@/lib/quest/codex-references";
+import { questCodexReferences, type QuestCodexReference } from "@/lib/quest/codex-references";
 import { questJourneyTopics, topicWorkbookDocument } from "@/lib/quest/journey-topics";
 import {
   ensureQuestJourney,
@@ -95,6 +98,7 @@ export function QuestJourneySurface({
   atlas?: boolean;
 }) {
   const router = useRouter();
+  const { activeReference, learningSlot, completePeek } = useCodexPeek();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -311,23 +315,42 @@ export function QuestJourneySurface({
   const mapLevelLessons = selectedMapCodex?.modules.filter((item) => item.level === mapLevel) ?? [];
   const fullCodexHref = (slug: string) =>
     mapCodexLearning[slug] ? codexQuestPreviewHref(questId, slug) : undefined;
+  const withLearning = (reference: QuestCodexReference): QuestCodexReference => {
+    if (
+      !atlas ||
+      reference.kind !== "SKILL" ||
+      !topics.some((topic) => topic.moduleKey === reference.slug) ||
+      !mapCodexLearning[reference.slug]?.modules.some((module) => module.source)
+    )
+      return reference;
+    return {
+      ...reference,
+      fullHref: fullCodexHref(reference.slug),
+      learningQuestId: questId,
+    };
+  };
+  const peekTopic =
+    activeReference?.learningQuestId === questId && activeReference.kind === "SKILL"
+      ? topics.find((topic) => topic.moduleKey === activeReference.slug)
+      : undefined;
+  const peekLearning = atlas && peekTopic ? mapCodexLearning[peekTopic.slug] : undefined;
   const focusedLesson = learningFocus?.moduleKey
     ? mapCodexLearning[learningFocus.moduleKey]?.modules.find(
         (item) => item.id === learningFocus.lessonId,
       )?.source
     : undefined;
-  const matchingLessonPage = focusedLesson
-    ? linkedLessonPage({
-        questId,
-        playerId: journey.playerId,
-        skillSlug: focusedLesson.skillSlug,
-        moduleId: focusedLesson.moduleId,
-        preferredPageId: savedLessonPages[focusedLesson.moduleId],
-        links: workbookLinks,
-        pages: workbookPages,
-        workbooks,
-      })
-    : null;
+  const matchingPageFor = (lesson: CodexLessonWorkbookSource) =>
+    linkedLessonPage({
+      questId,
+      playerId: journey.playerId,
+      skillSlug: lesson.skillSlug,
+      moduleId: lesson.moduleId,
+      preferredPageId: savedLessonPages[lesson.moduleId],
+      links: workbookLinks,
+      pages: workbookPages,
+      workbooks,
+    });
+  const matchingLessonPage = focusedLesson ? matchingPageFor(focusedLesson) : null;
   const activeLessonWorkbooks = workbooks.filter(
     (book) => !book.archived_at && book.kind === "WORKBOOK" && book.player_id === journey.playerId,
   );
@@ -524,11 +547,16 @@ export function QuestJourneySurface({
   }
 
   async function saveFocusedLesson() {
-    if (!focusedLesson || pending || editorPending || archived) return;
-    const lesson = focusedLesson;
-    if (matchingLessonPage) {
-      setOpenExplorePage({ pageId: matchingLessonPage.id, moduleKey: lesson.skillSlug });
-      return;
+    if (!focusedLesson) return;
+    await saveLesson(focusedLesson);
+  }
+
+  async function saveLesson(lesson: CodexLessonWorkbookSource) {
+    if (pending || editorPending || archived) return false;
+    const existing = matchingPageFor(lesson);
+    if (existing) {
+      setOpenExplorePage({ pageId: existing.id, moduleKey: lesson.skillSlug });
+      return true;
     }
     const target = lessonTargets[lesson.moduleId] ?? "";
     if (
@@ -537,7 +565,7 @@ export function QuestJourneySurface({
       !lessonReceipts.current.has(lesson.moduleId)
     ) {
       setError("Choose an active Workbook before saving the lesson.");
-      return;
+      return false;
     }
     setPending(true);
     setError(null);
@@ -589,13 +617,28 @@ export function QuestJourneySurface({
       lessonReceipts.current.delete(lesson.moduleId);
       setLessonTargetLocks((current) => ({ ...current, [lesson.moduleId]: false }));
       setModuleMessage("Lesson page saved and opened in Explore.");
+      return true;
     } catch {
       setError(
         "Your lesson page may already be safe. Retry Save to Workbook to resume linking the same page.",
       );
+      return false;
     } finally {
       setPending(false);
     }
+  }
+
+  async function usePeekLesson(lessonId: string, save: boolean) {
+    if (!activeReference || !peekTopic || !peekLearning || pending || editorPending || archived)
+      return false;
+    const lesson = peekLearning.modules.find((item) => item.id === lessonId);
+    if (!lesson?.source || lesson.source.skillSlug !== peekTopic.moduleKey) return false;
+    const reference = activeReference;
+    if (journey.currentStage !== "EXPLORE" && !(await chooseStage("EXPLORE"))) return false;
+    selectActivity(peekTopic.key, lesson.level, lesson);
+    if (save && !(await saveLesson(lesson.source))) return false;
+    completePeek(reference);
+    return true;
   }
 
   async function continuePageInCraft(pageId: string) {
@@ -638,6 +681,34 @@ export function QuestJourneySurface({
         }
       }}
     >
+      {learningSlot && peekLearning && peekTopic && activeReference
+        ? createPortal(
+            <CodexPeekLearning
+              key={`${questId}:${peekTopic.key}`}
+              lessons={peekLearning.modules.flatMap((module) => (module.source ? [module.source] : []))}
+              initialLevel={selectedTopic?.key === peekTopic.key ? mapLevel : "foundational"}
+              disabled={pending || editorPending || archived}
+              blockedReason={
+                archived
+                  ? "Restore this Quest before opening an activity."
+                  : editorPending
+                    ? "Wait for your current Workbook to show Saved."
+                    : null
+              }
+              workbooks={activeLessonWorkbooks}
+              savedIds={peekLearning.modules
+                .filter((module) => module.source && matchingPageFor(module.source))
+                .map((module) => module.id)}
+              targets={lessonTargets}
+              lockedTargets={lessonTargetLocks}
+              onTargetChange={(id, target) =>
+                setLessonTargets((current) => ({ ...current, [id]: target }))
+              }
+              onAction={usePeekLesson}
+            />,
+            learningSlot,
+          )
+        : null}
       <Link className="text-link journey-back" href="/quests">
         ← Saved Quests
       </Link>
@@ -784,7 +855,7 @@ export function QuestJourneySurface({
                   <h2 id="map-topic-title">
                     {selectedTopic.codex ? (
                       <CodexReferenceLink
-                        reference={{
+                        reference={withLearning({
                           kind: selectedTopic.codex.kind,
                           slug: selectedTopic.codex.slug,
                           name: selectedTopic.codex.name,
@@ -794,7 +865,7 @@ export function QuestJourneySurface({
                             selectedTopic.kind === "SKILL"
                               ? fullCodexHref(selectedTopic.slug)
                               : undefined,
-                        }}
+                        })}
                       />
                     ) : (
                       selectedTopic.name
@@ -1243,7 +1314,7 @@ export function QuestJourneySurface({
                           <p>
                             Codex:{" "}
                             <CodexReferenceLink
-                              reference={{ ...reference, fullHref: fullCodexHref(module.slug) }}
+                              reference={withLearning({ ...reference, fullHref: fullCodexHref(module.slug) })}
                             />
                           </p>
                         ) : null}
@@ -1468,14 +1539,14 @@ export function QuestJourneySurface({
                 <div>
                   <dt>Primary</dt>
                   <dd>
-                    <CodexReferenceLink reference={references.primarySkill} />
+                    <CodexReferenceLink reference={withLearning(references.primarySkill)} />
                   </dd>
                 </div>
                 {references.secondarySkills.length ? (
                   <div>
                     <dt>Supporting</dt>
                     <dd>
-                      <CodexReferenceList references={references.secondarySkills} />
+                      <CodexReferenceList references={references.secondarySkills.map(withLearning)} />
                     </dd>
                   </div>
                 ) : null}
@@ -1483,7 +1554,7 @@ export function QuestJourneySurface({
                   <div>
                     <dt>Techniques</dt>
                     <dd>
-                      <CodexReferenceList references={references.requiredTechniques} />
+                      <CodexReferenceList references={references.requiredTechniques.map(withLearning)} />
                     </dd>
                   </div>
                 ) : null}

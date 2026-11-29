@@ -96,3 +96,57 @@
 .cv2-library--atlas .cv2-wide-references .cv2-reference-stack > div {
   min-width: 0;
 }
+
+/* F4D: contextual learning remains in the original scrollable Peek panel. */
+.codex-peek__learning-slot:empty {
+  display: none;
+}
+.codex-peek__learning-slot,
+.codex-peek-learning,
+.codex-peek-lesson {
+  min-width: 0;
+}
+.codex-peek .codex-peek-learning {
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.65rem;
+  background: var(--codex-raised);
+  overflow-wrap: anywhere;
+}
+.codex-peek-learning label,
+.codex-peek-lesson {
+  display: grid;
+  gap: 0.5rem;
+}
+.codex-peek-learning label {
+  color: var(--codex-muted);
+}
+.codex-peek-learning select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.4rem;
+  padding: 0.45rem;
+  background: var(--codex-surface);
+  color: var(--codex-text);
+  font: inherit;
+}
+.codex-peek-learning button {
+  min-width: 0;
+  white-space: normal;
+}
+.codex-peek-lesson h4,
+.codex-peek-lesson ol {
+  margin: 0;
+}
+.codex-peek-lesson ul,
+.codex-peek-lesson ol {
+  padding-inline-start: 1.25rem;
+}
+.codex-peek-lesson > section {
+  border-top: 1px solid var(--codex-border);
+  padding-block-start: 0.75rem;
+}

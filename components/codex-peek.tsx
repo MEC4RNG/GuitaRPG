@@ -18,6 +18,9 @@ import type { QuestCodexReference } from "@/lib/quest/codex-references";
 
 type PeekContextValue = {
   openPeek: (reference: QuestCodexReference, trigger: HTMLElement) => void;
+  activeReference: QuestCodexReference | null;
+  learningSlot: HTMLDivElement | null;
+  completePeek: (expected: QuestCodexReference) => void;
 };
 
 const PeekContext = createContext<PeekContextValue | null>(null);
@@ -32,11 +35,14 @@ const kindLabel: Record<CodexKind, string> = {
 export function CodexPeekProvider({ children }: { children: ReactNode }) {
   const [reference, setReference] = useState<QuestCodexReference | null>(null);
   const [mobile, setMobile] = useState(false);
+  const [learningSlot, setLearningSlot] = useState<HTMLDivElement | null>(null);
+  const activeReferenceRef = useRef<QuestCodexReference | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const close = useCallback(() => {
+    activeReferenceRef.current = null;
     setReference(null);
     const trigger = triggerRef.current;
     requestAnimationFrame(() => {
@@ -69,15 +75,28 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
 
   function openPeek(next: QuestCodexReference, trigger: HTMLElement) {
     triggerRef.current = trigger;
+    activeReferenceRef.current = next;
     setReference(next);
+  }
+
+  function completePeek(expected: QuestCodexReference) {
+    if (activeReferenceRef.current !== expected) return;
+    activeReferenceRef.current = null;
+    setReference(null);
+    requestAnimationFrame(() => {
+      (document.getElementById("atlas-quest-canvas") ??
+        document.getElementById("main-content"))?.focus();
+    });
   }
 
   function trapMobileFocus(event: KeyboardEvent<HTMLElement>) {
     if (!mobile || event.key !== "Tab") return;
-    const focusable = panelRef.current?.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-    );
-    if (!focusable?.length) return;
+    const focusable = Array.from(
+      panelRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+      ) ?? [],
+    ).filter((element) => element.getClientRects().length > 0 && element.tabIndex >= 0);
+    if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
@@ -92,7 +111,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   const entry = reference ? findCodexPeekEntry(reference) : null;
 
   return (
-    <PeekContext.Provider value={{ openPeek }}>
+    <PeekContext.Provider value={{ openPeek, activeReference: reference, learningSlot, completePeek }}>
       {children}
       {reference && entry ? (
         <div className="codex-peek-layer" data-mobile={mobile || undefined}>
@@ -152,6 +171,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
                   </dl>
                 ) : null}
               </section>
+              <div className="codex-peek__learning-slot" ref={setLearningSlot} />
               {entry.relationships.length ? (
                 <section>
                   <h3>Related information</h3>
