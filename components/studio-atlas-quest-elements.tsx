@@ -1,18 +1,62 @@
+import Image from "next/image";
 import Link from "next/link";
-import { AtlasCompass, AtlasDomainIcon, type AtlasDomain } from "./studio-atlas-primitives";
+import {
+  AtlasCompass,
+  AtlasDomainIcon,
+  AtlasStageMarker,
+  type AtlasDomain,
+} from "./studio-atlas-primitives";
 import { questDomainIdentity } from "@/lib/ux/quest-discovery";
+import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import type { Quest } from "@/lib/quest/runtime";
 
-export function AtlasQuestIdentity({ quest }: { quest: Quest }) {
+export function AtlasQuestIdentity({
+  quest,
+  savedStage,
+}: {
+  quest: Quest;
+  savedStage?: QuestJourneyStage;
+}) {
   const domain = questDomainIdentity(quest);
+  const name = domain?.name ?? "Domain unavailable";
+  const emblem = (
+    <span className="sa-domain-icon" aria-hidden="true">
+      {domain ? <AtlasDomainIcon domain={domain.slug as AtlasDomain} /> : <AtlasCompass />}
+    </span>
+  );
+
+  if (savedStage) {
+    return (
+      <div className="atlas-quest-identity atlas-library-banner" data-domain={domain?.slug}>
+        {domain ? (
+          <Image
+            src={`/images/studio-atlas/domains/${domain.slug}.webp`}
+            width={720}
+            height={314}
+            alt=""
+            className="atlas-domain-art"
+            unoptimized
+          />
+        ) : null}
+        <span className="atlas-library-domain">
+          {emblem}
+          <span className="sr-only">Musical domain: </span>
+          <strong>{name}</strong>
+        </span>
+        <span className="atlas-library-stage">
+          <span className="sr-only">Saved stage: </span>
+          <AtlasStageMarker stage={savedStage} />
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="atlas-quest-identity" data-domain={domain?.slug}>
-      <span className="sa-domain-icon" aria-hidden="true">
-        {domain ? <AtlasDomainIcon domain={domain.slug as AtlasDomain} /> : <AtlasCompass />}
-      </span>
+      {emblem}
       <div>
         <span className="sa-eyebrow">Musical domain</span>
-        <strong>{domain?.name ?? "Domain unavailable"}</strong>
+        <strong>{name}</strong>
       </div>
     </div>
   );

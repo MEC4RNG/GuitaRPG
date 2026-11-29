@@ -264,7 +264,10 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   const generatedTitle = await title.innerText();
   await expect(reveal.getByRole("heading", { name: "Objective", exact: true })).toBeVisible();
   await expect(reveal.getByRole("heading", { name: "Quest ingredients" })).toBeVisible();
-  await expect(reveal.locator(".atlas-quest-identity")).toBeVisible();
+  const generatedIdentity = reveal.locator(".atlas-quest-identity");
+  await expect(generatedIdentity).toBeVisible();
+  const domainSlug = (await generatedIdentity.getAttribute("data-domain"))!;
+  const domainName = await generatedIdentity.locator("strong").innerText();
   await reveal.getByText(/^Success criteria/).click();
   expect(await reveal.locator(".atlas-quest-criteria li").count()).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Start Practice", exact: true })).toHaveCount(0);
@@ -280,6 +283,17 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(card).toHaveCount(1);
   await expect(card.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
   await expect(card).toHaveAttribute("data-lifecycle", "SAVED");
+  const banner = card.locator(".atlas-quest-identity");
+  await expect(banner).toHaveAttribute("data-domain", domainSlug);
+  await expect(banner.getByText(domainName, { exact: true })).toBeVisible();
+  const artwork = banner.locator("img.atlas-domain-art");
+  await expect(artwork).toHaveAttribute("alt", "");
+  await expect(artwork).toHaveAttribute("src", `/images/studio-atlas/domains/${domainSlug}.webp`);
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(artwork).toBeVisible();
+  await expect
+    .poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
   const mapMarker = card.locator(".atlas-stage-marker[data-stage='MAP']");
   await expect(mapMarker).toHaveText("Map");
   await expect(
@@ -296,9 +310,7 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(card).toHaveCount(0);
   await library.getByLabel("Lifecycle").selectOption("SAVED");
   await expect(card).toHaveCount(1);
-  await library
-    .getByLabel("Musical domain")
-    .selectOption((await card.locator(".atlas-quest-identity").getAttribute("data-domain"))!);
+  await library.getByLabel("Musical domain").selectOption(domainSlug);
   await expect(card).toHaveCount(1);
   await library.getByRole("button", { name: "Clear filters" }).click();
   await card.getByRole("button", { name: /^Archive / }).click();
