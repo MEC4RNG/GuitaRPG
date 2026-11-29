@@ -330,6 +330,24 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(journeyArt).toHaveAttribute("src", domainArtPath);
   await expect(journeyArt).toBeVisible();
 
+  await page.setViewportSize({ width: 320, height: 700 });
+  const topics = journeyHeader.locator(".journey-header__topics");
+  const lastTopic = topics.getByRole("button").last();
+  await lastTopic.focus();
+  await page.keyboard.press("Shift+Tab");
+  await topics.evaluate((strip) => (strip.scrollLeft = 0));
+  await page.keyboard.press("Tab");
+  await expect(lastTopic).toBeFocused();
+  await expect
+    .poll(() =>
+      lastTopic.evaluate((button) => {
+        const strip = button.parentElement!.getBoundingClientRect();
+        const chip = button.getBoundingClientRect();
+        return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
+      }),
+    )
+    .toBe(true);
+
   const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
   for (const name of ["Map", "Explore", "Craft"]) {
     const button = stages.getByRole("button", { name: new RegExp(`\\b${name}\\b`, "i") });

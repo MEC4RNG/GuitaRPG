@@ -747,7 +747,25 @@ export function QuestJourneySurface({
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
         </div>
-        <div className="journey-header__topics" aria-label="Quest challenge items">
+        <div
+          className="journey-header__topics"
+          aria-label="Quest challenge items"
+          onFocus={(event) => {
+            const strip = event.currentTarget;
+            if (
+              atlas &&
+              strip.scrollWidth > strip.clientWidth &&
+              event.target.matches(":focus-visible")
+            ) {
+              const chip = event.target.getBoundingClientRect();
+              const frame = strip.getBoundingClientRect();
+              const focusInset = 4;
+              const overflowLeft = Math.min(0, chip.left - frame.left - focusInset);
+              const overflowRight = Math.max(0, chip.right - frame.right + focusInset);
+              strip.scrollBy({ left: overflowLeft + overflowRight, behavior: "instant" });
+            }
+          }}
+        >
           {topics.map((topic) => (
             <button
               key={topic.key}
