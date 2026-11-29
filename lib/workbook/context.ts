@@ -9,6 +9,10 @@ export type WorkbookRouteContext = {
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function parseWorkbookPageId(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && uuid.test(value) ? value : null;
+}
+
 const stages = new Set<WorkbookContextStage>(["MAP", "EXPLORE", "CRAFT"]);
 const relationships = new Set<WorkbookContextRelationship>([
   "REFERENCE",

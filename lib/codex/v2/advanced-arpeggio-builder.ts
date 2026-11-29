@@ -1,5 +1,6 @@
 import { ARPEGGIO_SUBDIVISIONS, type ArpeggioSubdivision } from "./arpeggio-sequencer";
-import type { ArpeggioPosition } from "./expanded-arpeggios";
+import { arpeggioPositions, type ArpeggioPosition } from "./expanded-arpeggios";
+import type { WorkbookArpeggioPhrase } from "../../workbook/arpeggio-phrase";
 
 type BuilderDraft = {
   shape: readonly ArpeggioPosition[];
@@ -8,6 +9,23 @@ type BuilderDraft = {
 
 export type BuilderState = BuilderDraft & { history: readonly BuilderDraft[] };
 export const initialBuilderState: BuilderState = { shape: [], sequence: [], history: [] };
+
+export function resolveArpeggioSteps(phrase: WorkbookArpeggioPhrase): ArpeggioPosition[] {
+  const positions = arpeggioPositions(
+    phrase.root,
+    phrase.quality,
+    phrase.tuning,
+    [1, 2, 3, 4, 5, 6],
+    0,
+    24,
+  );
+  const byId = new Map(positions.map((position) => [position.id, position]));
+  return phrase.steps.map(({ stringNumber, fret }) => {
+    const position = byId.get(`s${stringNumber}-f${fret}`);
+    if (!position) throw new Error("This string and fret do not match the arpeggio.");
+    return position;
+  });
+}
 
 export type BuilderAction =
   | { type: "toggle" | "append"; position: ArpeggioPosition }

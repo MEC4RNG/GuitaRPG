@@ -4,7 +4,7 @@ import {
   type WorkbookDocumentV1,
 } from "./document-v1";
 
-type ErrorValue = { message: string; code?: string } | null;
+type ErrorValue = { message: string; code?: string; name?: string } | null;
 type Result<T> = PromiseLike<{ data: T | null; error: ErrorValue }>;
 type Query<T> = Result<T> & {
   select(columns: string): Query<T>;
@@ -85,13 +85,19 @@ export type WorkbookSnapshot = {
 };
 
 function fail(error: ErrorValue, message: string) {
-  if (error) throw new Error(`${message}: ${error.message}`);
+  if (error) throw Object.assign(new Error(`${message}: ${error.message}`), { code: error.code });
+}
+
+export async function readWorkbookUser(client: WorkbookClient) {
+  const { data, error } = await client.auth.getUser();
+  if (error?.name === "AuthSessionMissingError") return null;
+  if (error) throw new Error("We couldn't prepare your Player session. Please try again.");
+  return data.user;
 }
 
 export async function readWorkbookSnapshot(client: WorkbookClient): Promise<WorkbookSnapshot> {
-  const auth = await client.auth.getUser();
-  if (auth.error) throw new Error("We couldn't prepare your Player session. Please try again.");
-  if (!auth.data.user) return { authenticated: false, anonymous: false, workbooks: [], pages: [] };
+  const user = await readWorkbookUser(client);
+  if (!user) return { authenticated: false, anonymous: false, workbooks: [], pages: [] };
   const [workbooks, pages] = await Promise.all([
     client
       .from<WorkbookRow[]>("player_workbooks")
@@ -103,7 +109,7 @@ export async function readWorkbookSnapshot(client: WorkbookClient): Promise<Work
   fail(pages.error, "Workbook pages could not be loaded");
   return {
     authenticated: true,
-    anonymous: Boolean(auth.data.user.is_anonymous),
+    anonymous: Boolean(user.is_anonymous),
     workbooks: workbooks.data ?? [],
     pages: (pages.data ?? []).map((page) => ({
       ...page,

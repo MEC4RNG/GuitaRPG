@@ -5,6 +5,7 @@ import {
   builderReducer,
   buildPhrasePlayback,
   initialBuilderState,
+  resolveArpeggioSteps,
   type BuilderAction,
   type BuilderState,
 } from "@/lib/codex/v2/advanced-arpeggio-builder";
@@ -24,10 +25,21 @@ import {
   type FretboardTuning,
 } from "@/lib/codex/v2/fretboard-engine";
 import { useArpeggioBuilderPlayback } from "./use-arpeggio-builder-playback";
+import { ArpeggioWorkbookSave } from "./arpeggio-workbook-save";
+import {
+  MAX_WORKBOOK_ARPEGGIO_STEPS,
+  type WorkbookArpeggioPhrase,
+} from "@/lib/workbook/arpeggio-phrase";
 import styles from "./codex-v2-advanced-arpeggio-builder.module.css";
 
 const strings = [1, 2, 3, 4, 5, 6] as const;
 const ranges = ["0-12", "0-15", "0-17", "0-24", "0-5", "5-9", "9-15", "12-17", "12-24"];
+const rangesBySpan = ranges
+  .map((value) => {
+    const [low, high] = value.split("-").map(Number);
+    return { value, low, high };
+  })
+  .sort((a, b) => a.high - a.low - (b.high - b.low));
 type Mode = "shape" | "sequence";
 
 function location(position: ArpeggioPosition) {
@@ -75,27 +87,48 @@ function navigateBoard(event: KeyboardEvent<HTMLButtonElement>) {
   target?.focus();
 }
 
-export function CodexV2AdvancedArpeggioBuilder() {
-  const [root, setRoot] = useState<FretboardRoot>("C");
-  const [quality, setQuality] = useState<ArpeggioQuality>("major");
-  const [tuning, setTuning] = useState<FretboardTuning>("standard");
+export function CodexV2AdvancedArpeggioBuilder({
+  initialPhrase,
+}: {
+  initialPhrase?: WorkbookArpeggioPhrase;
+}) {
+  const [root, setRoot] = useState<FretboardRoot>(initialPhrase?.root ?? "C");
+  const [quality, setQuality] = useState<ArpeggioQuality>(initialPhrase?.quality ?? "major");
+  const [tuning, setTuning] = useState<FretboardTuning>(initialPhrase?.tuning ?? "standard");
+  const source = [root, quality, tuning].join("/");
   const [mode, setMode] = useState<Mode>("sequence");
-  const [range, setRange] = useState("0-12");
+  const [range, setRange] = useState(() => {
+    if (!initialPhrase) return "0-12";
+    return (
+      rangesBySpan.find(({ low, high }) =>
+        initialPhrase.steps.every(({ fret }) => fret >= low && fret <= high),
+      )?.value ?? "0-24"
+    );
+  });
   const [activeStrings, setActiveStrings] = useState<readonly number[]>(strings);
   const [degree, setDegree] = useState<string | null>(null);
   const [focusCell, setFocusCell] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, BuilderState>>({});
+  const [drafts, setDrafts] = useState<Record<string, BuilderState>>(() => {
+    if (!initialPhrase) return {};
+    return {
+      [source + "/sequence"]: {
+        ...initialBuilderState,
+        sequence: resolveArpeggioSteps(initialPhrase),
+      },
+    };
+  });
   const [selectedStep, setSelectedStep] = useState(0);
-  const [bpm, setBpm] = useState(80);
-  const [tempoText, setTempoText] = useState("80");
-  const [subdivision, setSubdivision] = useState<ArpeggioSubdivision>("eighth");
-  const [loop, setLoop] = useState(false);
+  const [bpm, setBpm] = useState(initialPhrase?.bpm ?? 80);
+  const [tempoText, setTempoText] = useState(String(bpm));
+  const [subdivision, setSubdivision] = useState<ArpeggioSubdivision>(
+    initialPhrase?.subdivision ?? "eighth",
+  );
+  const [loop, setLoop] = useState(initialPhrase?.loop ?? false);
   const playback = useArpeggioBuilderPlayback();
   const boardRef = useRef<HTMLDivElement>(null);
 
   // Keep each instrument/chord draft in memory while the player explores another source.
   // Each mode has its own undo history, so Undo always affects the visible editor.
-  const source = [root, quality, tuning].join("/");
   const key = source + "/" + mode;
   const draft = drafts[key] ?? initialBuilderState;
   const shape = drafts[source + "/shape"]?.shape ?? initialBuilderState.shape;
@@ -126,6 +159,19 @@ export function CodexV2AdvancedArpeggioBuilder() {
   const sounding = playback.activeStep === null ? null : sequence[playback.activeStep]?.id;
   const tempoNumber = Number(tempoText);
   const validTempo = Number.isInteger(tempoNumber) && tempoNumber >= 40 && tempoNumber <= 200;
+  const phrase = useMemo<WorkbookArpeggioPhrase | null>(() => {
+    if (!validTempo || !sequence.length || sequence.length > MAX_WORKBOOK_ARPEGGIO_STEPS)
+      return null;
+    return {
+      root,
+      quality,
+      tuning,
+      subdivision,
+      bpm,
+      loop,
+      steps: sequence.map(({ stringNumber, fret }) => ({ stringNumber, fret })),
+    };
+  }, [validTempo, sequence, root, quality, tuning, subdivision, bpm, loop]);
 
   function edit(action: BuilderAction) {
     setDrafts((all) => ({
@@ -603,6 +649,12 @@ export function CodexV2AdvancedArpeggioBuilder() {
               Loop sequence
             </label>
           </div>
+          <ArpeggioWorkbookSave phrase={phrase} />
+          {sequence.length > MAX_WORKBOOK_ARPEGGIO_STEPS && (
+            <p role="status">
+              A workbook arpeggio can hold up to {MAX_WORKBOOK_ARPEGGIO_STEPS} steps.
+            </p>
+          )}
         </div>
       )}
       <span role="status" className={styles.status}>

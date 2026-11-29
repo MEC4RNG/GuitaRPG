@@ -3,8 +3,10 @@ import {
   builderReducer,
   buildPhrasePlayback,
   initialBuilderState,
+  resolveArpeggioSteps,
 } from "../lib/codex/v2/advanced-arpeggio-builder";
 import { arpeggioPositions } from "../lib/codex/v2/expanded-arpeggios";
+import type { WorkbookArpeggioPhrase } from "../lib/workbook/arpeggio-phrase";
 
 const positions = arpeggioPositions("C", "major", "standard", [6, 5, 4, 3, 2, 1], 0, 24);
 
@@ -19,6 +21,35 @@ const ascending = [at(5, 15), at(4, 14), at(3, 12), at(2, 13), at(1, 12), at(1, 
 const sweep = [...ascending, ...ascending.slice(0, -1).reverse()];
 
 describe("Advanced Arpeggio Builder", () => {
+  it("restores a Workbook phrase for playback with its DADGAD unisons and repeated positions", () => {
+    const phrase: WorkbookArpeggioPhrase = {
+      root: "D",
+      quality: "minor7",
+      tuning: "dadgad",
+      bpm: 120,
+      subdivision: "sixteenth",
+      loop: true,
+      steps: [
+        { stringNumber: 1, fret: 0 },
+        { stringNumber: 2, fret: 5 },
+        { stringNumber: 2, fret: 5 },
+        { stringNumber: 1, fret: 3 },
+      ],
+    };
+    const sequence = resolveArpeggioSteps(phrase);
+    const plan = buildPhrasePlayback(sequence, phrase.subdivision, phrase.bpm);
+    expect(plan.events.map(({ id, note, midi }) => [id, note, midi])).toEqual([
+      ["s1-f0", "D4", 62],
+      ["s2-f5", "D4", 62],
+      ["s2-f5", "D4", 62],
+      ["s1-f3", "F4", 65],
+    ]);
+    expect(plan.durationSeconds).toBe(0.5);
+    expect(() =>
+      resolveArpeggioSteps({ ...phrase, steps: [{ stringNumber: 1, fret: 1 }] }),
+    ).toThrow();
+  });
+
   it("keeps both fingerings of a unison and toggles only the selected physical position", () => {
     const c = at(5, 15);
     const unison = at(4, 10);

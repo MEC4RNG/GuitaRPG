@@ -14,6 +14,8 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin } from "@tiptap/pm/state";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
+import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
+import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
 import { ChordFretboardSvg, TabStringGuideSvg } from "@/components/workbook-musical-svg";
 
 import {
@@ -960,6 +962,13 @@ function ChordDiagramView({
 }
 
 function UnsupportedView({ node }: NodeViewProps) {
+  const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
+  if (phrase)
+    return (
+      <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
+        <WorkbookArpeggioTab phrase={phrase} />
+      </NodeViewWrapper>
+    );
   return (
     <NodeViewWrapper className="workbook-unsupported" role="note" contentEditable={false}>
       <strong>Unsupported block preserved</strong>
@@ -1067,6 +1076,10 @@ export function WorkbookEditorPrototype({
   const statusRef = useRef<HTMLParagraphElement>(null);
   const pagesRef = useRef(pages);
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
+  const activeArpeggio = useMemo(
+    () => (persistent && activePage ? readWorkbookArpeggio(activePage.document) : null),
+    [persistent, activePage],
+  );
   const activeIndex = Math.max(
     0,
     pages.findIndex((page) => page.id === activePageId),
@@ -1544,6 +1557,15 @@ export function WorkbookEditorPrototype({
               }}
             />
           </label>
+          {activeArpeggio && (
+            <p>
+              {dirtyPageIds.size === 0 ? (
+                <WorkbookArpeggioLink pageId={activePageId} />
+              ) : (
+                "Save pending · the builder link will be available when your edits are saved."
+              )}
+            </p>
+          )}
           <div className="workbook-toolbar" role="toolbar" aria-label="Workbook editing tools">
             <button
               type="button"

@@ -1,3 +1,5 @@
+import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
+import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
 import { Fragment } from "react";
 import type { WorkbookBlockV1, WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 import { ChordFretboardSvg } from "./workbook-musical-svg";
@@ -118,9 +120,16 @@ function DisplayChord({ block }: { block: Extract<WorkbookBlockV1, { type: "chor
 }
 
 /** Pure presentation of the existing document. No editor, mutation or playback side effects. */
-export function WorkbookDisplay({ document }: { document: WorkbookDocumentV1 }) {
+export function WorkbookDisplay({
+  document,
+  pageId,
+}: {
+  document: WorkbookDocumentV1;
+  pageId?: string;
+}) {
   return (
     <article className="workbook-display" aria-label="Workbook page display">
+      {pageId && readWorkbookArpeggio(document) && <WorkbookArpeggioLink pageId={pageId} />}
       {document.blocks.map((block) => {
         switch (block.type) {
           case "paragraph":
@@ -154,12 +163,15 @@ export function WorkbookDisplay({ document }: { document: WorkbookDocumentV1 }) 
             return <DisplayTab key={block.id} block={block} />;
           case "chord_diagram":
             return <DisplayChord key={block.id} block={block} />;
-          case "unsupported":
+          case "unsupported": {
+            const phrase = readArpeggioBlock(block.original);
+            if (phrase) return <WorkbookArpeggioTab key={block.id} phrase={phrase} />;
             return (
               <p key={block.id} role="note">
                 This block requires a newer editor. Its original data is preserved.
               </p>
             );
+          }
         }
       })}
     </article>

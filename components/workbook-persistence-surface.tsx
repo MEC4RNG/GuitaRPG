@@ -46,6 +46,7 @@ import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 
 export function WorkbookPersistenceSurface({
   context,
+  standalonePageId = null,
   embeddedCraft = false,
   atlasCraft = false,
   craftReadOnly = false,
@@ -57,6 +58,7 @@ export function WorkbookPersistenceSurface({
   onReturnToActivity,
 }: {
   context: WorkbookRouteContext | null;
+  standalonePageId?: string | null;
   embeddedCraft?: boolean;
   atlasCraft?: boolean;
   craftReadOnly?: boolean;
@@ -132,7 +134,9 @@ export function WorkbookPersistenceSurface({
               pageId: context.pageId,
               sessionId: context.sessionId,
             })
-          : "/workbooks";
+          : standalonePageId
+            ? `/workbooks?page=${standalonePageId}`
+            : "/workbooks";
         const nextPath = lessonSource
           ? `${contextPath}${contextPath.includes("?") ? "&" : "?"}codex_module=${encodeURIComponent(lessonSource.moduleId)}`
           : contextPath;
@@ -171,8 +175,11 @@ export function WorkbookPersistenceSurface({
             .filter((page): page is WorkbookPageRow => Boolean(page))
         : [];
       const requestedPage = (embeddedCraft ? eligibleCraftPages : snapshot.pages).find(
-        (item) => item.id === context?.pageId,
+        (item) => item.id === (context?.pageId ?? standalonePageId),
       );
+      if (standalonePageId && !requestedPage) {
+        setMessage("This page is unavailable in your Workbooks.");
+      }
       const defaultPage =
         requestedPage ??
         eligibleExplorePages.find((item) => item.id === embeddedExplore?.pageId) ??
@@ -190,7 +197,16 @@ export function WorkbookPersistenceSurface({
     } finally {
       setLoading(false);
     }
-  }, [context, embeddedCraft, embeddedExplore, getClient, lessonSource, router, atlasCraft]);
+  }, [
+    context,
+    standalonePageId,
+    embeddedCraft,
+    embeddedExplore,
+    getClient,
+    lessonSource,
+    router,
+    atlasCraft,
+  ]);
 
   useEffect(() => {
     // Initial owner-scoped hydration is intentionally driven by the browser Auth client.
@@ -1006,7 +1022,7 @@ export function WorkbookPersistenceSurface({
                 </select>
               </label>
             ) : null}
-            <WorkbookDisplay document={currentCraftPage.document} />
+            <WorkbookDisplay document={currentCraftPage.document} pageId={currentCraftPage.id} />
           </section>
         ) : null}
         {selected &&
@@ -1423,7 +1439,7 @@ export function WorkbookPersistenceSurface({
                       ))}
                     </nav>
                   ) : null}
-                  <WorkbookDisplay document={acceptedPage.document} />
+                  <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
                 </section>
               ) : null}
               <div
