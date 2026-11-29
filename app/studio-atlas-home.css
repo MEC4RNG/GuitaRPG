@@ -2,6 +2,30 @@
   font: 400 clamp(1.75rem, 3vw, 2.5rem)/1.2 var(--sa-font-display);
   overflow-wrap: anywhere;
 }
+.sa-home-welcome {
+  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 12%, rgb(16 21 24 / 76%) 46%, rgb(16 21 24 / 50%)),
+    url("/images/studio-atlas/home-ridgeline.webp") right 22% / max(62%, 23rem) auto no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-hero {
+  --sa-home-photo: url("/images/studio-atlas/guitar-horizon.webp");
+  min-height: clamp(20rem, 32vw, 27rem);
+  border-color: color-mix(in srgb, var(--sa-brand) 48%, var(--sa-panel));
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 0%, rgb(16 21 24 / 94%) 48%, transparent 78%),
+    var(--sa-home-photo) right center / cover no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-home-hero--player {
+  --sa-home-photo: url("/images/studio-atlas/home-guitar-wide.webp");
+  min-height: 16rem;
+}
+.sa-home .sa-hero-copy {
+  min-width: 0;
+}
 .sa-home .sa-hero h2 {
   margin: 0;
   font: 400 clamp(1.75rem, 3.5vw, 3rem)/1.15 var(--sa-font-display);
@@ -106,6 +130,30 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 48rem) {
+  .sa-home .sa-hero {
+    --sa-home-photo: url("/images/studio-atlas/guitar-horizon-small.webp");
+    min-height: 0;
+    background: var(--sa-canvas);
+  }
+  .sa-home .sa-hero::before {
+    content: "";
+    height: clamp(7rem, 28vw, 12rem);
+    background:
+      linear-gradient(0deg, var(--sa-canvas), transparent 30%),
+      var(--sa-home-photo) right center / cover no-repeat;
+  }
+  .sa-home .sa-home-hero--player {
+    --sa-home-photo: url("/images/studio-atlas/home-guitar-compact.webp");
+  }
+  .sa-home .sa-home-hero--player::before {
+    order: 1;
+    height: clamp(4.5rem, 18vw, 7rem);
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
+    background-position:
+      center,
+      right 67%;
+  }
   .sa-home-module-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -114,5 +162,12 @@
   }
   .sa-home-notebooks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 22.5rem) {
+  .sa-home .sa-hero::before {
+    order: 1;
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
   }
 }

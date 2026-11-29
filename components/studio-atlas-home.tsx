@@ -99,7 +99,7 @@ export function StudioAtlasHome() {
         </Link>
       </header>
       {overview?.kind === "player" ? (
-        <h1 id="sa-home-title">
+        <h1 className="sa-home-welcome" id="sa-home-title">
           {overview.name ? `Welcome, ${overview.name}` : "Your musical journey"}
         </h1>
       ) : (
@@ -138,24 +138,10 @@ export function StudioAtlasHome() {
               </Link>
             </div>
           </div>
-          <div className="sa-hero-art" aria-hidden="true">
-            <AtlasCompass className="sa-hero-compass" />
-          </div>
         </section>
       ) : (
         <>
-          {overview.anonymous ? (
-            <div className="sa-panel sa-home-guest">
-              <p>
-                You are practicing as a guest. Protect your progress to recover it on another
-                device.
-              </p>
-              <Link className="sa-button sa-button--secondary" href="/profile">
-                Protect your progress
-              </Link>
-            </div>
-          ) : null}
-          <section className="sa-hero">
+          <section className="sa-hero sa-home-hero--player">
             <div className="sa-hero-copy">
               <p className="sa-eyebrow">
                 {overview.action.kind === "session"
@@ -177,10 +163,18 @@ export function StudioAtlasHome() {
                 ) : null}
               </div>
             </div>
-            <div className="sa-hero-art" aria-hidden="true">
-              <AtlasCompass className="sa-hero-compass" />
-            </div>
           </section>
+          {overview.anonymous ? (
+            <div className="sa-panel sa-home-guest">
+              <p>
+                You are practicing as a guest. Protect your progress to recover it on another
+                device.
+              </p>
+              <Link className="sa-button sa-button--secondary" href="/profile">
+                Protect your progress
+              </Link>
+            </div>
+          ) : null}
           <div className="sa-component-grid">
             <section className="sa-panel" aria-labelledby="sa-home-training">
               <p className="sa-eyebrow">Next practice</p>
