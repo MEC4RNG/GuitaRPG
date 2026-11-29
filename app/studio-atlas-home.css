@@ -1,0 +1,339 @@
+.sa-home > h1 {
+  font: 400 clamp(1.75rem, 3vw, 2.5rem)/1.2 var(--sa-font-display);
+  overflow-wrap: anywhere;
+}
+.sa-home-welcome {
+  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 12%, rgb(16 21 24 / 76%) 46%, rgb(16 21 24 / 50%)),
+    url("/images/studio-atlas/home-ridgeline.webp") right 22% / max(62%, 23rem) auto no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-hero {
+  --sa-home-photo: url("/images/studio-atlas/guitar-horizon.webp");
+  min-height: clamp(20rem, 32vw, 27rem);
+  border-color: color-mix(in srgb, var(--sa-brand) 48%, var(--sa-panel));
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 0%, rgb(16 21 24 / 94%) 48%, transparent 78%),
+    var(--sa-home-photo) right center / cover no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-home-hero--player {
+  --sa-home-photo: url("/images/studio-atlas/home-guitar-wide.webp");
+  min-height: 16rem;
+}
+.sa-home .sa-hero-copy {
+  min-width: 0;
+}
+.sa-home .sa-hero h2 {
+  margin: 0;
+  font: 400 clamp(1.75rem, 3.5vw, 3rem)/1.15 var(--sa-font-display);
+  overflow-wrap: anywhere;
+}
+.sa-home-guest {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.sa-home .sa-panel h2 {
+  margin: 0;
+}
+.sa-home-progress {
+  width: 100%;
+  height: 0.8rem;
+  accent-color: var(--sa-brand);
+}
+.sa-home-workbook-panel {
+  container: workbook-shelf / inline-size;
+  border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
+  background: linear-gradient(115deg, #172b2b, #101b1d 58%, var(--sa-canvas));
+}
+.sa-home-workbook-header,
+.sa-home-quest-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  width: 100%;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--sa-brand) 30%, transparent);
+}
+.sa-home-workbook-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-home-workbook-link {
+  display: grid;
+  grid-template-columns: clamp(4.25rem, 12cqi, 6rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.65rem, 1.7cqi, 1.15rem);
+  height: 100%;
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.45rem;
+  color: var(--sa-text);
+  text-decoration: none;
+}
+.sa-home-workbook-link:is(:hover, :focus-visible) {
+  background: rgb(214 175 112 / 7%);
+}
+.sa-home-workbook-link:is(:hover, :focus-visible) strong {
+  color: var(--sa-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sa-home-workbook-cover {
+  --ribbon-color: #c3a46d;
+  position: relative;
+  display: block;
+  width: 100%;
+  isolation: isolate;
+}
+.sa-home-workbook-cover[data-ribbon="teal"] {
+  --ribbon-color: #75aaa1;
+}
+.sa-home-workbook-cover[data-ribbon="wine"] {
+  --ribbon-color: #c37c80;
+}
+.sa-home-workbook-cover[data-ribbon="slate"] {
+  --ribbon-color: #96adbf;
+}
+.sa-home-workbook-cover::after {
+  content: "";
+  position: absolute;
+  right: 24%;
+  bottom: -1%;
+  z-index: -1;
+  width: 9%;
+  height: 10%;
+  background: var(--ribbon-color);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.sa-home-workbook-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sa-home-workbook-caption {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sa-home-workbook-caption strong {
+  font: 500 clamp(1.08rem, 2.3cqi, 1.35rem)/1.25 var(--sa-font-display);
+}
+.sa-home-workbook-caption time {
+  color: var(--sa-muted);
+  font-size: 0.85rem;
+}
+@container workbook-shelf (min-width: 30rem) {
+  .sa-home-workbook-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container workbook-shelf (min-width: 46rem) {
+  .sa-home-workbook-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sa-home-quest-panel {
+  container: recent-quests / inline-size;
+  border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
+  background: linear-gradient(115deg, #152727, #101a1c 58%, var(--sa-canvas));
+}
+.sa-home-quests {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.sa-home-quest-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border: 1px solid #a78755;
+  border-radius: 0.6rem;
+  color: var(--sa-paper-text);
+  background: linear-gradient(120deg, var(--sa-paper), #ecddc2);
+  text-decoration: none;
+}
+.sa-home-quest-banner {
+  display: grid;
+  isolation: isolate;
+  position: relative;
+  align-items: start;
+  justify-items: start;
+  aspect-ratio: 2.4;
+  background-color: #102021;
+  border-bottom: 1px solid #a78755;
+}
+.sa-home-quest-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+}
+.sa-home-quest-card[data-stage="Map"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/map.webp");
+}
+.sa-home-quest-card[data-stage="Explore"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/explore.webp");
+}
+.sa-home-quest-card[data-stage="Craft"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/craft.webp");
+}
+.sa-home-quest-banner .atlas-stage-marker {
+  margin: 0.65rem;
+}
+.sa-home-quest-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.sa-home-quest-caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem 0.75rem;
+}
+.sa-home-quest-caption strong {
+  font: 600 clamp(1.15rem, 2.5cqi, 1.45rem)/1.18 var(--sa-font-display);
+}
+.sa-home-quest-skill {
+  color: var(--sa-paper-muted);
+  line-height: 1.4;
+}
+.sa-home-quest-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  color: var(--sa-paper-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.sa-home-quest-status::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) {
+  border-color: var(--sa-brand);
+  box-shadow: 0 0 0 1px var(--sa-brand);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+@container recent-quests (min-width: 30rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container recent-quests (min-width: 46rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sa-home-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.sa-visitor-feature .sa-domain-icon {
+  width: 3rem;
+}
+.sa-visitor-cta {
+  margin-top: 1.25rem;
+}
+.sa-boredom-buster {
+  border-color: var(--sa-brand);
+  background: linear-gradient(90deg, var(--sa-panel), var(--sa-raised));
+}
+.sa-home-details {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+}
+.sa-home-details div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.sa-home-details dt {
+  color: var(--sa-muted);
+}
+.sa-home-details dd {
+  margin: 0;
+  text-transform: capitalize;
+}
+.sa-home-goals {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 48rem) {
+  .sa-home .sa-hero {
+    --sa-home-photo: url("/images/studio-atlas/guitar-horizon-small.webp");
+    min-height: 0;
+    background: var(--sa-canvas);
+  }
+  .sa-home .sa-hero::before {
+    content: "";
+    height: clamp(7rem, 28vw, 12rem);
+    background:
+      linear-gradient(0deg, var(--sa-canvas), transparent 30%),
+      var(--sa-home-photo) right center / cover no-repeat;
+  }
+  .sa-home .sa-home-hero--player {
+    --sa-home-photo: url("/images/studio-atlas/home-guitar-compact.webp");
+  }
+  .sa-home .sa-home-hero--player::before {
+    order: 1;
+    height: clamp(4.5rem, 18vw, 7rem);
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
+    background-position:
+      center,
+      right 67%;
+  }
+  .sa-home-module-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sa-home-guest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 22.5rem) {
+  .studio-atlas.sa-home {
+    gap: 0.75rem;
+  }
+  .sa-home .sa-hero::before {
+    order: 1;
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
+  }
+}
