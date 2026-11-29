@@ -74,6 +74,7 @@ export default defineConfig({
     {
       name: "mobile-webkit",
       testMatch: [
+        "**/advanced-arpeggio-builder.spec.ts",
         "**/responsive.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
         "**/quest-journey.spec.ts",
@@ -94,6 +95,9 @@ export default defineConfig({
     ? undefined
     : {
         command: `npm run start -- -p ${port}`,
+        // The built Next.js app runs in production mode during E2E. Only this
+        // isolated local server gets the draft-preview opt-in.
+        env: { CODEX_V2_PREVIEW_ENABLED: "true", STUDIO_ATLAS_PREVIEW_ENABLED: "true" },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
       },

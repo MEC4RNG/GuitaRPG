@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function completeGuestOnboarding(page: Page) {
-  await page.goto("/onboarding");
+  if (new URL(page.url()).pathname !== "/onboarding") await page.goto("/onboarding");
   const heading = page.getByRole("heading", { name: "Set your starting point." });
   const retry = page.getByRole("button", { name: "Retry Player setup" });
 
