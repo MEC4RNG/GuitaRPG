@@ -287,8 +287,9 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(banner).toHaveAttribute("data-domain", domainSlug);
   await expect(banner.getByText(domainName, { exact: true })).toBeVisible();
   const artwork = banner.locator("img.atlas-domain-art");
+  const domainArtPath = `/images/studio-atlas/domains/${domainSlug}.webp`;
   await expect(artwork).toHaveAttribute("alt", "");
-  await expect(artwork).toHaveAttribute("src", `/images/studio-atlas/domains/${domainSlug}.webp`);
+  await expect(artwork).toHaveAttribute("src", domainArtPath);
   await artwork.scrollIntoViewIfNeeded();
   await expect(artwork).toBeVisible();
   await expect
@@ -323,6 +324,24 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expectNoHorizontalOverflow(page);
   await card.getByRole("link", { name: "Open Quest", exact: true }).click();
   await expect(page.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
+  const journeyHeader = page.locator(".journey-header");
+  await expect(journeyHeader.getByText(domainName, { exact: true })).toBeVisible();
+  const journeyArt = journeyHeader.locator("img.atlas-domain-art");
+  await expect(journeyArt).toHaveAttribute("src", domainArtPath);
+  await expect(journeyArt).toBeVisible();
+
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  for (const name of ["Map", "Explore", "Craft"]) {
+    const button = stages.getByRole("button", { name: new RegExp(`\\b${name}\\b`, "i") });
+    await expect(button.locator("svg.atlas-stage-icon[aria-hidden='true']")).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", String(name === "Map"));
+  }
+  const craft = stages.getByRole("button", { name: /Craft/i });
+  await craft.click();
+  await expect(craft).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(stages.getByRole("button", { pressed: true })).toHaveAccessibleName(/Craft/i);
+  await expect(journeyHeader.locator(".journey-header__stat--stage dd")).toHaveText("Craft");
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();

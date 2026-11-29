@@ -10,6 +10,8 @@ import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex
 import { CodexV2Reference } from "@/components/codex-v2-reference";
 import type { CodexV2ReferenceBlock, LearningLevel } from "@/lib/codex/v2/content";
 import { WorkbookPersistenceSurface } from "@/components/workbook-persistence-surface";
+import { AtlasStageMarker } from "@/components/studio-atlas-primitives";
+import { AtlasQuestIdentity } from "@/components/studio-atlas-quest-elements";
 import { AtlasLessonActivity } from "@/components/studio-atlas-lesson-activity";
 import {
   activityLevels,
@@ -741,6 +743,7 @@ export function QuestJourneySurface({
           </div>
         </dl>
         <div className="journey-header__intro">
+          {atlas ? <AtlasQuestIdentity quest={quest} journeyHeader /> : null}
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
         </div>
@@ -820,11 +823,12 @@ export function QuestJourneySurface({
               key={stage}
               type="button"
               aria-pressed={current}
+              data-stage={atlas ? stage : undefined}
               className={current ? "mec-stage is-current" : "mec-stage"}
               disabled={pending || archived || editorPending}
               onClick={() => void chooseStage(stage)}
             >
-              <span>{copy.label}</span>
+              {atlas ? <AtlasStageMarker stage={stage} /> : <span>{copy.label}</span>}
               <small>{copy.verb}</small>
               {current ? <em>Current stage</em> : null}
             </button>

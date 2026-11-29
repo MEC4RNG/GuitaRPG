@@ -13,9 +13,11 @@ import type { Quest } from "@/lib/quest/runtime";
 export function AtlasQuestIdentity({
   quest,
   savedStage,
+  journeyHeader = false,
 }: {
   quest: Quest;
   savedStage?: QuestJourneyStage;
+  journeyHeader?: boolean;
 }) {
   const domain = questDomainIdentity(quest);
   const name = domain?.name ?? "Domain unavailable";
@@ -25,9 +27,14 @@ export function AtlasQuestIdentity({
     </span>
   );
 
-  if (savedStage) {
+  if (savedStage || journeyHeader) {
     return (
-      <div className="atlas-quest-identity atlas-library-banner" data-domain={domain?.slug}>
+      <div
+        className={
+          journeyHeader ? "atlas-journey-domain" : "atlas-quest-identity atlas-library-banner"
+        }
+        data-domain={domain?.slug}
+      >
         {domain ? (
           <Image
             src={`/images/studio-atlas/domains/${domain.slug}.webp`}
@@ -43,10 +50,12 @@ export function AtlasQuestIdentity({
           <span className="sr-only">Musical domain: </span>
           <strong>{name}</strong>
         </span>
-        <span className="atlas-library-stage">
-          <span className="sr-only">Saved stage: </span>
-          <AtlasStageMarker stage={savedStage} />
-        </span>
+        {savedStage ? (
+          <span className="atlas-library-stage">
+            <span className="sr-only">Saved stage: </span>
+            <AtlasStageMarker stage={savedStage} />
+          </span>
+        ) : null}
       </div>
     );
   }
