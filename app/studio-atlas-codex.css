@@ -1,0 +1,221 @@
+/* F4B: preview-only learning library and reading navigation. Musical tools retain their tokens. */
+.cv2-preview-gateway {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.75rem;
+  background: var(--codex-surface);
+}
+.cv2-preview-gateway h2 {
+  margin: 0.25rem 0;
+  font-family: var(--font-codex);
+  font-weight: 500;
+}
+.cv2-preview-gateway p {
+  margin: 0;
+  color: var(--codex-muted);
+}
+.cv2-preview-gateway a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--codex-gold);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.cv2-library--atlas .cv2-library-header,
+.cv2-library--atlas .cv2-entry-hero {
+  background: linear-gradient(110deg, var(--codex-surface) 45%, var(--codex-raised));
+  border-top-color: var(--sa-brand, var(--codex-gold));
+}
+.cv2-library--atlas .cv2-card {
+  border-left: 3px solid var(--sa-discovery, #78bfb0);
+  background: var(--codex-surface);
+}
+.cv2-library--atlas .cv2-card button,
+.cv2-library--atlas .cv2-library-nav > *,
+.cv2-library--atlas .cv2-entry-tabs button {
+  border-radius: 0.5rem;
+}
+.cv2-library--atlas .cv2-entry-tabs .is-active,
+.cv2-library--atlas .cv2-library-nav [aria-pressed="true"] {
+  color: var(--codex-text);
+  border-color: var(--sa-discovery, #78bfb0);
+  box-shadow: inset 0 -2px var(--sa-discovery, #78bfb0);
+}
+.cv2-library--atlas .cv2-breadcrumb {
+  flex-wrap: wrap;
+}
+.cv2-library--atlas .cv2-browse-dictionary {
+  margin-inline-start: auto;
+}
+.cv2-library--atlas .cv2-clear-filters {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.5rem;
+  background: var(--codex-raised);
+  color: var(--codex-text);
+  font: inherit;
+  cursor: pointer;
+}
+.cv2-library--atlas .cv2-reading-panel > p,
+.cv2-library--atlas .cv2-term-detail > p {
+  max-width: 78ch;
+}
+@media (min-width: 64rem) {
+  .cv2-library--atlas .cv2-filters {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 47.99rem) {
+  .cv2-library--atlas .cv2-browse-dictionary {
+    margin-inline-start: 0;
+  }
+}
+
+/* F4C: reserve the full reading width for fretboards, rhythm grids and composition tools. */
+.cv2-library--atlas .cv2-overview-grid--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cv2-library--atlas .cv2-overview-grid--full > .cv2-reading-panel {
+  min-height: 0;
+}
+.cv2-library--atlas .cv2-wide-references {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+.cv2-library--atlas .cv2-wide-references .cv2-reference-stack > div {
+  min-width: 0;
+}
+
+/* F4D: contextual learning remains in the original scrollable Peek panel. */
+.codex-peek__learning-slot:empty {
+  display: none;
+}
+.codex-peek__learning-slot,
+.codex-peek-learning,
+.codex-peek-lesson {
+  min-width: 0;
+}
+.codex-peek .codex-peek-learning {
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.65rem;
+  background: var(--codex-raised);
+  overflow-wrap: anywhere;
+}
+.codex-peek-learning label,
+.codex-peek-lesson {
+  display: grid;
+  gap: 0.5rem;
+}
+.codex-peek-learning label {
+  color: var(--codex-muted);
+}
+.codex-peek-learning select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.4rem;
+  padding: 0.45rem;
+  background: var(--codex-surface);
+  color: var(--codex-text);
+  font: inherit;
+}
+.codex-peek-learning button {
+  min-width: 0;
+  white-space: normal;
+}
+.codex-peek-lesson h4,
+.codex-peek-lesson ol {
+  margin: 0;
+}
+.codex-peek-lesson ul,
+.codex-peek-lesson ol {
+  padding-inline-start: 1.25rem;
+}
+.codex-peek-lesson > section {
+  border-top: 1px solid var(--codex-border);
+  padding-block-start: 0.75rem;
+}
+
+/* F4E: keep the learning overlay usable in short viewports and bound dictionary browsing. */
+.codex-peek {
+  grid-template-columns: minmax(0, 1fr);
+}
+.codex-peek__header > div,
+.codex-peek__content,
+.codex-peek__footer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.codex-peek__close {
+  flex-shrink: 0;
+}
+.codex-peek__footer .action-button {
+  min-width: 0;
+  white-space: normal;
+}
+.cv2-library--atlas .cv2-filters label,
+.cv2-library--atlas .cv2-term-list,
+.cv2-library--atlas .cv2-term-detail {
+  min-width: 0;
+}
+.cv2-library--atlas .cv2-term-list button,
+.cv2-library--atlas .cv2-term-detail {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 47.99rem) {
+  .cv2-library--atlas .cv2-term-list {
+    max-height: min(16rem, 38dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
+  }
+}
+@media (max-height: 480px) {
+  .codex-peek__header,
+  .codex-peek__footer {
+    padding: 0.5rem 0.85rem;
+    gap: 0.5rem;
+  }
+  .codex-peek__header h2 {
+    font-size: 1.1rem;
+  }
+  .codex-peek__content {
+    padding: 0.75rem;
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 480px) {
+  .codex-peek {
+    height: calc(100dvh - 0.5rem);
+  }
+}
+
+.cv2-builder-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  color: var(--codex-muted);
+}
+.cv2-builder-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--codex-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

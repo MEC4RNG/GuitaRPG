@@ -1,0 +1,205 @@
+.builder,
+.editor {
+  min-width: 0;
+}
+.builder h1 {
+  margin: 0;
+  font: 500 clamp(1.65rem, 4vw, 2.65rem) var(--font-codex);
+  color: var(--codex-text);
+}
+.builder .modes,
+.filters,
+.degreeRow,
+.shapeList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.builder .modes {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.2rem;
+  background: var(--codex-raised);
+  border: 1px solid var(--codex-border);
+  border-radius: 0.7rem;
+}
+.modes button,
+.degreeRow button,
+.tab button {
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--codex-border);
+  border-radius: 0.45rem;
+  background: var(--codex-surface);
+  color: var(--codex-text);
+  font: inherit;
+  cursor: pointer;
+}
+.modes button {
+  border-color: transparent;
+  background: transparent;
+}
+.modes button[aria-pressed="true"],
+.degreeRow button[aria-pressed="true"],
+.tab button[aria-pressed="true"],
+.builder button.play:enabled {
+  background: var(--codex-gold);
+  color: #211d14;
+  border-color: var(--codex-gold);
+  font-weight: 700;
+}
+.builder button:focus-visible,
+.builder summary:focus-visible {
+  outline: 3px solid var(--codex-gold);
+  outline-offset: 2px;
+}
+.filters {
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.6rem 1rem;
+}
+.degreeRow,
+.strings {
+  font-size: 0.87rem;
+}
+.degreeRow strong {
+  margin-inline-end: 0.25rem;
+}
+.degreeRow button {
+  min-width: 44px;
+}
+.strings summary {
+  padding-block: 0.7rem;
+  color: var(--codex-muted);
+  cursor: pointer;
+}
+.builder table.board {
+  min-width: var(--board-width);
+}
+.builder .board th:first-child {
+  width: 3.4rem;
+}
+.board .note {
+  position: relative;
+  min-width: 0;
+  height: 48px;
+  align-content: center;
+  gap: 2px;
+  line-height: 1;
+}
+.note small,
+.tab small {
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+.board .note[data-shape="true"] {
+  outline: 2px dashed var(--codex-gold);
+  outline-offset: -3px;
+}
+.board .note[data-sequenced="true"],
+.board .note[data-shape="true"][aria-pressed="true"] {
+  background: var(--codex-gold);
+  color: #211d14;
+  border-color: var(--codex-gold);
+}
+.board .note[data-sequenced="true"] {
+  align-content: start;
+  padding-top: 3px;
+}
+.board .note[data-playing="true"] {
+  background: #fff;
+  color: #211d14;
+  box-shadow: inset 0 0 0 3px #315d76;
+}
+.board .note:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--codex-gold);
+  outline-offset: 1px;
+}
+.order {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.62rem;
+  letter-spacing: -0.02em;
+}
+.shapeMark {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  font-size: 0.5rem;
+}
+.wire {
+  display: block;
+  height: 1px;
+  background: var(--codex-border);
+}
+.editor {
+  display: grid;
+  gap: 0.8rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--codex-border);
+}
+.instruction p {
+  margin: 0;
+  color: var(--codex-muted);
+  line-height: 1.5;
+}
+.editor p,
+.status {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--codex-muted);
+}
+.status:empty {
+  display: none;
+}
+.shapeList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.shapeList li {
+  border: 1px solid var(--codex-border);
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.85rem;
+}
+.tab button {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  padding: 0.15rem;
+}
+.builder .tab th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--codex-raised);
+}
+.tab td[data-selected="true"]:not(:global(.is-active)) {
+  background: var(--codex-surface);
+  font-weight: 700;
+}
+@media (orientation: landscape) and (min-width: 35rem) and (max-width: 64rem) {
+  .builder table.board[data-compact="true"] {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 36rem) {
+  .builder .modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.15rem;
+  }
+  .modes button {
+    padding-inline: 0.25rem;
+    font-size: 0.87rem;
+  }
+  .builder .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
