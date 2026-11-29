@@ -257,7 +257,11 @@ test("MUS-002 saves a playable phrase in a new Workbook and a variation in an ex
     await route.abort("failed");
   });
   await submit.click();
-  await page.getByRole("button", { name: "Check saved page" }).click();
+  const checkSave = page.getByRole("button", { name: "Check saved page" });
+  await expect(checkSave).toBeVisible();
+  await page.getByRole("button", { name: "Shape builder" }).click();
+  await page.getByRole("button", { name: "Sequence builder" }).click();
+  await checkSave.click();
   await savedPage.click();
   expect(createCount).toBe(1);
   await expect(page.getByLabel("Page title")).toHaveValue("Reverse picking");

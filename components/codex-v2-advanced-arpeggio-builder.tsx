@@ -649,14 +649,16 @@ export function CodexV2AdvancedArpeggioBuilder({
               Loop sequence
             </label>
           </div>
-          <ArpeggioWorkbookSave phrase={phrase} />
-          {sequence.length > MAX_WORKBOOK_ARPEGGIO_STEPS && (
-            <p role="status">
-              A workbook arpeggio can hold up to {MAX_WORKBOOK_ARPEGGIO_STEPS} steps.
-            </p>
-          )}
         </div>
       )}
+      <div hidden={mode !== "sequence"}>
+        <ArpeggioWorkbookSave phrase={phrase} />
+        {sequence.length > MAX_WORKBOOK_ARPEGGIO_STEPS && (
+          <p role="status">
+            A workbook arpeggio can hold up to {MAX_WORKBOOK_ARPEGGIO_STEPS} steps.
+          </p>
+        )}
+      </div>
       <span role="status" className={styles.status}>
         {playback.status}
       </span>
