@@ -48,7 +48,8 @@
   border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
   background: linear-gradient(115deg, #172b2b, #101b1d 58%, var(--sa-canvas));
 }
-.sa-home-workbook-header {
+.sa-home-workbook-header,
+.sa-home-quest-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -141,38 +142,120 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.sa-home-notebooks {
+.sa-home-quest-panel {
+  container: recent-quests / inline-size;
+  border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
+  background: linear-gradient(115deg, #152727, #101a1c 58%, var(--sa-canvas));
+}
+.sa-home-quests {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 0;
+  margin: 0;
   list-style: none;
 }
-.sa-home-notebooks li {
-  display: grid;
-  align-content: start;
-  gap: 0.35rem;
+.sa-home-quest-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  border: 1px solid #a78755;
+  border-radius: 0.6rem;
+  color: var(--sa-paper-text);
+  background: linear-gradient(120deg, var(--sa-paper), #ecddc2);
+  text-decoration: none;
 }
-.sa-home-notebooks li > span:last-child {
-  color: var(--sa-muted);
-}
-.sa-home-notebook-art {
+.sa-home-quest-banner {
   display: grid;
-  min-height: 7rem;
-  place-items: center;
-  color: var(--sa-brand);
-  border: 1px solid var(--sa-border-control);
-  border-radius: 0.25rem 0.65rem 0.65rem 0.25rem;
-  background:
-    url("/studio-atlas/atlas-contours.svg") center / cover,
-    var(--sa-raised);
-  box-shadow: inset 0.35rem 0 0 var(--sa-canvas);
+  isolation: isolate;
+  position: relative;
+  align-items: start;
+  justify-items: start;
+  aspect-ratio: 2.4;
+  background-color: #102021;
+  border-bottom: 1px solid #a78755;
 }
-.sa-home-notebook-art svg {
-  width: 3rem;
+.sa-home-quest-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+}
+.sa-home-quest-card[data-stage="Map"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/map.webp");
+}
+.sa-home-quest-card[data-stage="Explore"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/explore.webp");
+}
+.sa-home-quest-card[data-stage="Craft"] .sa-home-quest-art {
+  background-image: url("/images/studio-atlas/quests/craft.webp");
+}
+.sa-home-quest-stage {
+  margin: 0.65rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgb(214 175 112 / 55%);
+  border-radius: 0.2rem;
+  color: #efd196;
+  background: #122224;
+  font: 600 0.75rem/1.4 var(--sa-font-data);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.sa-home-quest-caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem 0.75rem;
+}
+.sa-home-quest-caption strong {
+  font: 600 clamp(1.15rem, 2.5cqi, 1.45rem)/1.18 var(--sa-font-display);
+}
+.sa-home-quest-skill {
+  color: var(--sa-paper-muted);
+  line-height: 1.4;
+}
+.sa-home-quest-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  color: var(--sa-paper-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.sa-home-quest-status::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) {
+  border-color: var(--sa-brand);
+  box-shadow: 0 0 0 1px var(--sa-brand);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+@container recent-quests (min-width: 30rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container recent-quests (min-width: 46rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .sa-home-module-grid {
   display: grid;
@@ -184,19 +267,6 @@
 }
 .sa-visitor-cta {
   margin-top: 1.25rem;
-}
-.sa-home-quest-card {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-  min-height: 44px;
-}
-.sa-home-quest-card span:not(.sa-home-notebook-art),
-.sa-home-quest-card small {
-  color: var(--sa-muted);
-}
-.sa-home-quest-card:hover strong {
-  text-decoration: underline;
 }
 .sa-boredom-buster {
   border-color: var(--sa-brand);
@@ -257,9 +327,6 @@
   }
   .sa-home-guest {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sa-home-notebooks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 22.5rem) {

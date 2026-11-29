@@ -208,6 +208,26 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "No Quest composition yet" })).toBeVisible();
   await expectAccessible(page, "Quest Journey Craft");
+
+  await page.goto("/prototype/studio-atlas/home");
+  const recentQuest = page
+    .getByRole("region", { name: "Recent Quests" })
+    .getByRole("link")
+    .filter({ hasText: title });
+  await expect(recentQuest).toHaveAttribute("href", `/quest/${questId}`);
+  await expect(recentQuest).toContainText("Craft");
+  await expect(recentQuest.locator(".sa-home-quest-art")).toHaveCSS(
+    "background-image",
+    /\/images\/studio-atlas\/quests\/craft\.webp/,
+  );
+  await recentQuest.click();
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  await expect(stages.getByRole("button", { name: /^Craft/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await expect(page.locator(".journey-header__topics button").first()).toBeVisible();
   await expectNoHorizontalOverflow(page);

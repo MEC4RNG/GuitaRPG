@@ -8,7 +8,6 @@ import { readHomeOverview, type HomeOverview } from "@/lib/ux/home-overview";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   AtlasBrand,
-  AtlasCompass,
   AtlasDomainIcon,
   AtlasStatus,
   type AtlasDomain,
@@ -343,33 +342,40 @@ export function StudioAtlasHome() {
         </section>
       ) : overview?.kind === "player" ? (
         <>
-          <section className="sa-panel" aria-labelledby="sa-home-quests">
-            <h2 id="sa-home-quests">Recent Quests</h2>
+          <section className="sa-panel sa-home-quest-panel" aria-labelledby="sa-home-quests">
+            <div className="sa-home-quest-header">
+              <h2 id="sa-home-quests">Recent Quests</h2>
+              <Link className="sa-button sa-button--secondary" href="/quests">
+                Open Quest library
+              </Link>
+            </div>
             {overview.recentQuests === null ? (
               <p>Recent Quests are unavailable.</p>
             ) : overview.recentQuests.length === 0 ? (
               <p>Your discoveries will appear here after you save or start a Quest.</p>
             ) : (
-              <ul className="sa-home-notebooks sa-home-quests">
+              <ul className="sa-home-quests">
                 {overview.recentQuests.map((quest) => (
                   <li key={quest.id}>
-                    <Link className="sa-home-quest-card" href={`/quest/${quest.id}`}>
-                      <span className="sa-home-notebook-art" aria-hidden="true">
-                        <AtlasCompass />
+                    <Link
+                      className="sa-home-quest-card"
+                      data-stage={quest.stage}
+                      href={`/quest/${quest.id}`}
+                    >
+                      <span className="sa-home-quest-banner">
+                        <span className="sa-home-quest-art" aria-hidden="true" />
+                        <span className="sa-home-quest-stage">{quest.stage}</span>
                       </span>
-                      <strong>{quest.title}</strong>
-                      <span>{quest.skill}</span>
-                      <small>
-                        {quest.status} · {quest.stage}
-                      </small>
+                      <span className="sa-home-quest-caption">
+                        <strong>{quest.title}</strong>
+                        <span className="sa-home-quest-skill">{quest.skill}</span>
+                        <span className="sa-home-quest-status">{quest.status}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-            <Link className="sa-button sa-button--secondary" href="/quests">
-              Open Quest library
-            </Link>
           </section>
           <div className="sa-home-module-grid">
             <section className="sa-panel sa-boredom-buster" aria-labelledby="sa-boredom">
