@@ -77,7 +77,10 @@ test("failed guest protection preserves the starting point and offers separate s
 }) => {
   await page.goto("/onboarding?next=/generate");
   await page.getByRole("button", { name: "Save and continue" }).click();
-  const protect = page.getByRole("button", { name: "Protect your progress" });
+  const panel = page.getByRole("region", {
+    name: /Protect your progress|Return to a protected Player/,
+  });
+  const protect = panel.getByRole("button", { name: "Protect your progress" });
   const chooseSignIn = page.getByRole("button", { name: "Sign in to an existing account" });
   await expect(protect).toBeVisible();
   const guest = await currentPlayer(page);
@@ -94,13 +97,13 @@ test("failed guest protection preserves the starting point and offers separate s
   });
   await page.getByLabel("Email for recovery").fill("guest@example.test");
   await protect.click();
-  await expect(page.getByRole("alert")).toContainText(/wait/i);
+  await expect(panel.getByRole("alert")).toContainText(/wait/i);
   await expect(page.getByText("private provider detail")).toHaveCount(0);
   expect(linkRequests).toBe(1);
   expect(await currentPlayer(page)).toEqual(guest);
 
   await chooseSignIn.click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(panel.getByRole("alert")).toHaveCount(0);
   await page.getByLabel("Linked email").fill("returning@example.test");
   const send = page.getByRole("button", { name: "Email me a sign-in link" });
   let returnRequests = 0;
@@ -117,8 +120,8 @@ test("failed guest protection preserves the starting point and offers separate s
     });
   });
   await send.click();
-  await expect(page.getByRole("alert")).toContainText(/wait/i);
-  await expect(page.getByRole("status").filter({ hasText: "check your inbox" })).toHaveCount(0);
+  await expect(panel.getByRole("alert")).toContainText(/wait/i);
+  await expect(panel.getByRole("status").filter({ hasText: "check your inbox" })).toHaveCount(0);
   expect(returnRequests).toBe(1);
   expect(linkRequests).toBe(1);
   expect(await currentPlayer(page)).toEqual(guest);
