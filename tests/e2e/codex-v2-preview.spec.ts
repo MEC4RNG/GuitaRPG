@@ -1597,11 +1597,38 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
   await page.goto("/prototype/codex-v2");
   const cards = page.locator(".cv2-card");
   await expect(cards).toHaveCount(9);
+  // The illustration is editorially chosen for the musical skill, never a hash.
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Scale-Degree Recognition" }) })).toHaveAttribute("data-art", "0");
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Triad Construction" }) })).toHaveAttribute("data-art", "1");
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Subdivision Control" }) })).toHaveAttribute("data-art", "2");
   await expect(cards.first().locator(".cv2-card-artwork")).toBeVisible();
-  expect(await cards.first().locator(".cv2-card-artwork").evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("skill-atlas.svg");
+  for (let index = 0; index < 9; index++) {
+    const artAsset = await page.request.get(`/images/studio-atlas/codex/skill-${index}.svg`);
+    expect(artAsset.ok()).toBe(true);
+    expect(artAsset.headers()["content-type"]).toContain("image/svg+xml");
+  }
+  const framedCard = cards.filter({
+    has: page.getByRole("heading", { name: "Scale-Degree Recognition" }),
+  }).locator(".cv2-card-artwork");
+  const artStyle = await framedCard.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      image: style.backgroundImage,
+      size: style.backgroundSize,
+      position: style.backgroundPosition,
+    };
+  });
+  expect(artStyle.image).toContain("skill-0.svg");
+  expect(artStyle.size).toBe("cover");
+  expect(artStyle.position).toBe("50% 50%");
   await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
   await expect(page.locator(".cv2-entry-artwork")).toBeVisible();
+  expect(
+    await page.locator(".cv2-entry-artwork").evaluate((node) => getComputedStyle(node).backgroundPosition),
+  ).toBe("50% 50%");
   await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  await expect(page.locator(".cv2-entry[data-art] .cv2-panel-heading").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Illustrated Codex on phone");
