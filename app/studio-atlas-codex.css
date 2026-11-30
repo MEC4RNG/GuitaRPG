@@ -813,3 +813,90 @@
 .cv2-library--atlas .cv2-entry[data-art="8"] {
   --codex-art-image: url("/images/studio-atlas/codex/skill-8.svg");
 }
+
+/* DESIGN-006 · Original cinematic illustrations, framed as a photographic
+   musical atlas. The asset is deliberately text-free, and remains decorative;
+   musical pedagogy lives in the accessible Codex content and live tools. */
+.cv2-library--atlas .cv2-card-artwork,
+.cv2-library--atlas .cv2-entry-artwork,
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading::after,
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
+  background-image: url("/images/studio-atlas/codex/cinematic-atlas.svg");
+  background-size: 300% 200%;
+  background-position: var(--cinematic-x, 50%) var(--cinematic-y, 50%);
+  background-repeat: no-repeat;
+}
+.cv2-library--atlas .cv2-card[data-art="0"],
+.cv2-library--atlas .cv2-entry-hero[data-art="0"],
+.cv2-library--atlas .cv2-entry[data-art="0"] {
+  --cinematic-x: 0%;
+  --cinematic-y: 0%;
+}
+.cv2-library--atlas .cv2-card[data-art="1"],
+.cv2-library--atlas .cv2-entry-hero[data-art="1"],
+.cv2-library--atlas .cv2-entry[data-art="1"] {
+  --cinematic-x: 50%;
+  --cinematic-y: 0%;
+}
+.cv2-library--atlas .cv2-card[data-art="2"],
+.cv2-library--atlas .cv2-entry-hero[data-art="2"],
+.cv2-library--atlas .cv2-entry[data-art="2"] {
+  --cinematic-x: 100%;
+  --cinematic-y: 0%;
+}
+.cv2-library--atlas .cv2-card[data-art="3"],
+.cv2-library--atlas .cv2-entry-hero[data-art="3"],
+.cv2-library--atlas .cv2-entry[data-art="3"] {
+  --cinematic-x: 0%;
+  --cinematic-y: 0%;
+}
+.cv2-library--atlas .cv2-card[data-art="4"],
+.cv2-library--atlas .cv2-entry-hero[data-art="4"],
+.cv2-library--atlas .cv2-entry[data-art="4"] {
+  --cinematic-x: 50%;
+  --cinematic-y: 100%;
+}
+.cv2-library--atlas .cv2-card[data-art="5"],
+.cv2-library--atlas .cv2-entry-hero[data-art="5"],
+.cv2-library--atlas .cv2-entry[data-art="5"] {
+  --cinematic-x: 50%;
+  --cinematic-y: 100%;
+}
+.cv2-library--atlas .cv2-card[data-art="6"],
+.cv2-library--atlas .cv2-entry-hero[data-art="6"],
+.cv2-library--atlas .cv2-entry[data-art="6"] {
+  --cinematic-x: 0%;
+  --cinematic-y: 100%;
+}
+.cv2-library--atlas .cv2-card[data-art="7"],
+.cv2-library--atlas .cv2-entry-hero[data-art="7"],
+.cv2-library--atlas .cv2-entry[data-art="7"] {
+  --cinematic-x: 100%;
+  --cinematic-y: 100%;
+}
+.cv2-library--atlas .cv2-card[data-art="8"],
+.cv2-library--atlas .cv2-entry-hero[data-art="8"],
+.cv2-library--atlas .cv2-entry[data-art="8"] {
+  --cinematic-x: 50%;
+  --cinematic-y: 0%;
+}
+
+.cv2-library--atlas .cv2-card-artwork {
+  position: relative;
+  border-bottom: 1px solid rgba(242,190,107,.6);
+  filter: saturate(1.12) contrast(1.05);
+}
+.cv2-library--atlas .cv2-card-artwork::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 55%, rgba(6,18,22,.48));
+}
+.cv2-library--atlas .cv2-entry-artwork {
+  filter: saturate(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv2-library--atlas .cv2-card,
+  .cv2-library--atlas .cv2-card-artwork { transition: none; }
+}
