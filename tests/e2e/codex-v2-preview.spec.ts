@@ -1602,10 +1602,15 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
   await expect(cards.filter({ has: page.getByRole("heading", { name: "Triad Construction" }) })).toHaveAttribute("data-art", "1");
   await expect(cards.filter({ has: page.getByRole("heading", { name: "Subdivision Control" }) })).toHaveAttribute("data-art", "2");
   await expect(cards.first().locator(".cv2-card-artwork")).toBeVisible();
+  const artAsset = await page.request.get("/images/studio-atlas/codex/skill-atlas.svg");
+  expect(artAsset.ok()).toBe(true);
+  expect(artAsset.headers()["content-type"]).toContain("image/svg+xml");
   expect(await cards.first().locator(".cv2-card-artwork").evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("skill-atlas.svg");
   await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
   await expect(page.locator(".cv2-entry-artwork")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  await expect(page.locator(".cv2-entry[data-art] .cv2-panel-heading").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Illustrated Codex on phone");
