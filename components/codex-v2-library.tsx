@@ -245,7 +245,8 @@ export function CodexV2Library({
           ) : null}
           <div className="cv2-cards">
             {results.map((entry) => (
-              <article className="cv2-card" key={entry.slug}>
+              <article className="cv2-card" key={entry.slug} data-art={entry.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % 9}>
+                <div className="cv2-card-artwork" aria-hidden="true" />
                 <span className="cv2-eyebrow">
                   {domainsByEntry.get(entry.entity_id) ?? "Other"} · {entry.modules.length} draft
                   learning modules
