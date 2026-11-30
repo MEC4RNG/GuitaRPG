@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  accountRecoveryErrorMessage,
   beginGuestEmailLink,
   identityStateFromUser,
   readIdentityState,
@@ -19,6 +20,7 @@ const permanent = {
   email_confirmed_at: "2026-10-01T12:00:00Z",
   is_anonymous: false,
 };
+const confirmation = "https://example.test/auth/confirm?next=/profile";
 
 function clientFor(user: typeof guest | typeof permanent | null) {
   return {
@@ -118,5 +120,90 @@ describe("DATA-003 recoverable identity boundary", () => {
       ),
     ).rejects.toThrow("Your current guest progress has not been changed");
     expect(client.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ code: "email_address_not_authorized" }, "can’t send a confirmation to this address"],
+    [{ code: "email_provider_disabled" }, "Email linking is unavailable"],
+    [{ code: "manual_linking_disabled" }, "Email linking is unavailable"],
+    [{ code: "over_email_send_rate_limit" }, "wait a few minutes"],
+    [{ status: 429 }, "wait a few minutes"],
+    [{ code: "email_address_invalid" }, "valid email address"],
+    [{ code: "email_exists" }, "To return to an existing Player"],
+    [{ status: 503 }, "account service couldn’t complete this request"],
+    [{ status: 0 }, "account service couldn’t complete this request"],
+  ] as const)("gives safe guest guidance for %o", async (error, message) => {
+    const client = clientFor(guest);
+    vi.mocked(client.auth.updateUser).mockResolvedValue({
+      data: { user: null },
+      error: { ...error, message: "Internal provider diagnostics about player@example.test" },
+    });
+    const result = await beginGuestEmailLink(client, permanent.email, confirmation).catch(
+      accountRecoveryErrorMessage,
+    );
+    expect(result).toEqual(expect.stringContaining(message));
+    expect(result).not.toMatch(/provider diagnostics|player@example\.test/i);
+    expect(client.auth.signOut).not.toHaveBeenCalled();
+    expect(client.auth.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    { code: "otp_disabled" },
+    { code: "user_not_found" },
+    { code: "user_banned" },
+    { code: "email_provider_disabled" },
+    { code: "email_address_not_authorized" },
+    { code: "over_email_send_rate_limit", status: 429 },
+    { code: "unexpected_failure", status: 500 },
+  ])("returns the same sign-in result across recipient-dependent responses: %o", async (error) => {
+    const client = clientFor(guest);
+    vi.mocked(client.auth.signInWithOtp).mockResolvedValue({ data: { user: null }, error });
+    await expect(sendReturningSignInLink(client, permanent.email, confirmation)).resolves.toEqual({
+      accepted: true,
+    });
+    expect(client.auth.updateUser).not.toHaveBeenCalled();
+    expect(client.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ code: "over_request_rate_limit", status: 429 }, "wait a few minutes"],
+    [{ status: 0 }, "account service couldn’t complete this request"],
+  ] as const)(
+    "reports a returning sign-in failure independent of account existence: %o",
+    async (error, message) => {
+      const client = clientFor(null);
+      vi.mocked(client.auth.signInWithOtp).mockResolvedValue({ data: { user: null }, error });
+      await expect(
+        sendReturningSignInLink(client, permanent.email, confirmation).catch(
+          accountRecoveryErrorMessage,
+        ),
+      ).resolves.toEqual(expect.stringContaining(message));
+    },
+  );
+
+  it("validates the address before either request", async () => {
+    const client = clientFor(guest);
+    for (const request of [beginGuestEmailLink, sendReturningSignInLink]) {
+      await expect(
+        request(client, "an@address@example.test", confirmation).catch(accountRecoveryErrorMessage),
+      ).resolves.toBe("Enter a valid email address.");
+    }
+    expect(client.auth.updateUser).not.toHaveBeenCalled();
+    expect(client.auth.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it("keeps unexpected exceptions out of account messages", async () => {
+    const client = clientFor(guest);
+    vi.mocked(client.auth.signInWithOtp).mockRejectedValue(
+      new TypeError("Sensitive transport detail"),
+    );
+    const message = await sendReturningSignInLink(client, permanent.email, confirmation).catch(
+      accountRecoveryErrorMessage,
+    );
+    expect(message).toEqual(
+      expect.stringContaining("account service couldn’t complete this request"),
+    );
+    expect(message).not.toMatch(/transport detail/i);
   });
 });

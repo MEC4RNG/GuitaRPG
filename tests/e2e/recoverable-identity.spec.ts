@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 const mailUrl = process.env.SUPABASE_MAIL_URL ?? "http://127.0.0.1:54324";
 
@@ -62,6 +62,72 @@ async function waitForEmailLink(
   return link;
 }
 
+async function currentPlayer(page: Page) {
+  const response = await page.request.get("/auth/identity");
+  expect(response.ok()).toBe(true);
+  const { user } = (await response.json()) as {
+    user: { id: string; is_anonymous: boolean } | null;
+  };
+  if (!user) throw new Error("Expected a signed-in Player");
+  return { id: user.id, anonymous: user.is_anonymous };
+}
+
+test("failed guest protection preserves the starting point and offers separate sign-in", async ({
+  page,
+}) => {
+  await page.goto("/onboarding?next=/generate");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  const protect = page.getByRole("button", { name: "Protect your progress" });
+  const chooseSignIn = page.getByRole("button", { name: "Sign in to an existing account" });
+  await expect(protect).toBeVisible();
+  const guest = await currentPlayer(page);
+  expect(guest.anonymous).toBe(true);
+
+  let linkRequests = 0;
+  await page.route(/\/auth\/v1\/user(?:\?|$)/, async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    linkRequests += 1;
+    await route.fulfill({
+      status: 429,
+      json: { error_code: "over_email_send_rate_limit", message: "private provider detail" },
+    });
+  });
+  await page.getByLabel("Email for recovery").fill("guest@example.test");
+  await protect.click();
+  await expect(page.getByRole("alert")).toContainText(/wait/i);
+  await expect(page.getByText("private provider detail")).toHaveCount(0);
+  expect(linkRequests).toBe(1);
+  expect(await currentPlayer(page)).toEqual(guest);
+
+  await chooseSignIn.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByLabel("Linked email").fill("returning@example.test");
+  const send = page.getByRole("button", { name: "Email me a sign-in link" });
+  let returnRequests = 0;
+  await page.route(/\/auth\/v1\/otp(?:\?|$)/, async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ create_user: false });
+    const callback = new URL(new URL(route.request().url()).searchParams.get("redirect_to")!);
+    expect(callback.origin).toBe(new URL(page.url()).origin);
+    expect(callback.pathname).toBe("/auth/confirm");
+    expect(callback.searchParams.get("next")).toBe("/");
+    returnRequests += 1;
+    await route.fulfill({
+      status: 429,
+      json: { error_code: "over_request_rate_limit", message: "private provider detail" },
+    });
+  });
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText(/wait/i);
+  await expect(page.getByRole("status").filter({ hasText: "check your inbox" })).toHaveCount(0);
+  expect(returnRequests).toBe(1);
+  expect(linkRequests).toBe(1);
+  expect(await currentPlayer(page)).toEqual(guest);
+
+  await page.reload();
+  await expect(page.getByText("PLAYER READY")).toBeVisible();
+  expect(await currentPlayer(page)).toEqual(guest);
+});
+
 test("guest warning, same-Player protection, sign-out, and passwordless recovery", async ({
   page,
   request,
@@ -95,6 +161,8 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
   await page.getByRole("button", { name: "Save Profile" }).click();
   await expect(page.getByRole("status")).toContainText("Profile saved");
 
+  const originalGuest = await currentPlayer(page);
+  expect(originalGuest.anonymous).toBe(true);
   await page.getByLabel("Email for recovery").fill(email);
   await page.getByRole("button", { name: "Protect your progress" }).click();
   await expect(
@@ -122,12 +190,26 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Return to a protected Player" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Start a new guest Player" })).toBeVisible();
+  await expect(page.getByLabel("Linked email")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+
+  // A returning player may already have completed the questionnaire as another guest.
+  await page.getByRole("link", { name: "Start a new guest Player" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("button", { name: "Sign in to an existing account" }).click();
+  const secondGuest = await currentPlayer(page);
+  expect(secondGuest.anonymous).toBe(true);
+  expect(secondGuest.id).not.toBe(originalGuest.id);
   await page.getByLabel("Linked email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByRole("status")).toContainText(
     "If a linked Sound Uncharted account exists",
   );
+  expect(await currentPlayer(page)).toEqual(secondGuest);
   await page.goto(await waitForEmailLink(request, email, "magiclink"));
+  await expect(page).toHaveURL(/\/$/);
+  expect(await currentPlayer(page)).toEqual({ id: originalGuest.id, anonymous: false });
+  await page.goto("/profile");
   await expect(
     page.getByRole("heading", { name: "Protected / recoverable account" }),
   ).toBeVisible();

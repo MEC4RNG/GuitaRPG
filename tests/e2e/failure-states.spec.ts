@@ -21,6 +21,35 @@ test("a failed Profile read is safe and recoverable", async ({ page }) => {
   await expect(page.getByText(/provider secret detail/i)).toHaveCount(0);
 });
 
+test("the account panel preserves a draft until the trusted Player changes in another tab", async ({
+  page,
+}) => {
+  let user = { id: "guest-one", is_anonymous: true, email: "" };
+  await page.route("**/auth/identity", (route) => route.fulfill({ json: { user } }));
+  await page.goto("/profile?account=protect");
+  const field = page.getByLabel("Email for recovery");
+  await field.fill("my-practice@example.test");
+  await expect(page.getByRole("button", { name: "Delete this Player" })).toHaveCount(0);
+
+  const returnToTab = () =>
+    page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await Promise.all([page.waitForResponse("**/auth/identity"), returnToTab()]);
+  await expect(field).toHaveValue("my-practice@example.test");
+
+  // A different anonymous Player has the same label but must not inherit this draft.
+  user = { id: "guest-two", is_anonymous: true, email: "" };
+  await Promise.all([page.waitForEvent("domcontentloaded"), returnToTab()]);
+  await expect(field).toHaveValue("");
+
+  user = { id: "guest-two", is_anonymous: false, email: "verified@example.test" };
+  await Promise.all([page.waitForEvent("domcontentloaded"), returnToTab()]);
+  await expect(
+    page.getByRole("heading", { name: "Protected / recoverable account" }),
+  ).toBeVisible();
+  await expect(page.getByText("verified@example.test", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete this Player" })).toHaveCount(0);
+});
+
 test("offline navigation retains a truthful browser failure state", async ({ page, context }) => {
   await page.goto("/");
   await context.setOffline(true);

@@ -184,6 +184,7 @@ export function StudioAtlasHome() {
   useEffect(() => {
     const client = createBrowserSupabaseClient();
     let observedOwner: string | null | undefined;
+    let observedAnonymous: boolean | undefined;
     let active = true;
     let generation = 0;
     const load = async () => {
@@ -200,14 +201,18 @@ export function StudioAtlasHome() {
     };
     let timer = window.setTimeout(() => void load(), 0);
     const { data } = client.auth.onAuthStateChange((event, session) => {
+      const owner = session?.user.id ?? null;
+      const anonymous = session?.user.is_anonymous;
       if (event === "INITIAL_SESSION") {
-        observedOwner = session?.user.id ?? null;
+        observedOwner = owner;
+        observedAnonymous = anonymous;
         return;
       }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      const owner = session?.user.id ?? null;
-      if (event !== "USER_UPDATED" && observedOwner === owner) return;
+      if (event !== "USER_UPDATED" && observedOwner === owner && observedAnonymous === anonymous)
+        return;
       observedOwner = owner;
+      observedAnonymous = anonymous;
       generation += 1;
       setOverview(null);
       setFailed(false);
@@ -278,10 +283,19 @@ export function StudioAtlasHome() {
               </Link>
               <Link
                 className="sa-button sa-button--secondary"
-                href={overview.kind === "setup" ? "/onboarding?next=/generate" : "/profile"}
+                href={
+                  overview.kind === "setup"
+                    ? "/onboarding?next=/generate"
+                    : "/profile?account=signin"
+                }
               >
-                {overview.kind === "setup" ? "Just play Quests" : "Access your Player"}
+                {overview.kind === "setup" ? "Just play Quests" : "Sign in to an existing Player"}
               </Link>
+              {overview.kind === "setup" ? (
+                <Link className="text-link" href="/profile?account=signin">
+                  Sign in to an existing Player
+                </Link>
+              ) : null}
             </div>
           </div>
         </section>
@@ -300,12 +314,17 @@ export function StudioAtlasHome() {
           {overview.anonymous ? (
             <div className="sa-panel sa-home-guest">
               <p>
-                You are practicing as a guest. Protect your progress to recover it on another
-                device.
+                You are practicing as a guest. Your starting point is saved for this guest. Confirm
+                an email to keep access on another device.
               </p>
-              <Link className="sa-button sa-button--secondary" href="/profile">
-                Protect your progress
-              </Link>
+              <div className="sa-actions">
+                <Link className="sa-button sa-button--secondary" href="/profile?account=protect">
+                  Protect your progress
+                </Link>
+                <Link className="sa-button sa-button--secondary" href="/profile?account=signin">
+                  Sign in to an existing Player
+                </Link>
+              </div>
             </div>
           ) : null}
           {starter ? (
@@ -460,8 +479,8 @@ export function StudioAtlasHome() {
             <Link className="sa-button sa-button--primary" href="/onboarding">
               Create your Player
             </Link>
-            <Link className="sa-button sa-button--secondary" href="/profile">
-              Sign in or protect your progress
+            <Link className="sa-button sa-button--secondary" href="/profile?account=signin">
+              Sign in to an existing Player
             </Link>
           </div>
         </section>

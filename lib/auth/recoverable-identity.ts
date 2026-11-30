@@ -44,6 +44,33 @@ export type IdentityState =
 export const GUEST_RECOVERY_WARNING =
   "This guest Player is tied to this browser session. Signing out, clearing site data, or losing this session may make it unrecoverable. Link an email to protect access and sign in on another device.";
 
+const recoveryMessages = {
+  invalidEmail: "Enter a valid email address.",
+  rateLimit: "Too many email requests. Please wait a few minutes before trying again.",
+  recipientRestricted:
+    "The email service can’t send a confirmation to this address. You can keep practicing here as a guest.",
+  linkingDisabled:
+    "Email linking is unavailable on this site. You can keep practicing here as a guest.",
+  linkDeclined:
+    "That email can’t be linked to this guest Player. Your current guest progress has not been changed. To return to an existing Player, use the sign-in option.",
+  guestRequired:
+    "Only a signed-in guest Player can protect progress this way. Refresh this page to check your account.",
+  identityUnavailable: "Account status is unavailable. Please try again.",
+  unavailable: "The account service couldn’t complete this request. Please try again.",
+} as const;
+
+class AccountRecoveryError extends Error {
+  constructor(readonly reason: keyof typeof recoveryMessages) {
+    super(recoveryMessages[reason]);
+  }
+}
+
+export function accountRecoveryErrorMessage(cause: unknown): string {
+  return cause instanceof AccountRecoveryError
+    ? recoveryMessages[cause.reason]
+    : recoveryMessages.unavailable;
+}
+
 export function identityStateFromUser(user: AuthIdentityUser | null): IdentityState {
   if (!user)
     return {
@@ -86,14 +113,32 @@ export function identityStateFromUser(user: AuthIdentityUser | null): IdentitySt
 
 export async function readIdentityState(client: RecoverableIdentityClient) {
   const result = await (client.auth.getTrustedIdentity?.() ?? client.auth.getUser());
-  if (result.error) throw new Error("Account status is unavailable. Please try again.");
+  if (result.error) throw new AccountRecoveryError("identityUnavailable");
   return identityStateFromUser(result.data.user);
 }
 
 function normalizedEmail(email: string) {
-  const value = email.trim().toLocaleLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(value)) throw new Error("Enter a valid email address.");
+  const value = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new AccountRecoveryError("invalidEmail");
   return value;
+}
+
+function guestLinkError({ code, status }: AuthError) {
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || status === 429)
+    return new AccountRecoveryError("rateLimit");
+  if (code === "email_address_invalid") return new AccountRecoveryError("invalidEmail");
+  if (code === "email_address_not_authorized")
+    return new AccountRecoveryError("recipientRestricted");
+  if (code === "email_provider_disabled" || code === "manual_linking_disabled")
+    return new AccountRecoveryError("linkingDisabled");
+  if (
+    status === 0 ||
+    (status !== undefined && status >= 500) ||
+    code === "request_timeout" ||
+    code === "unexpected_failure"
+  )
+    return new AccountRecoveryError("unavailable");
+  return new AccountRecoveryError("linkDeclined");
 }
 
 export async function beginGuestEmailLink(
@@ -101,18 +146,12 @@ export async function beginGuestEmailLink(
   email: string,
   emailRedirectTo: string,
 ) {
+  const address = normalizedEmail(email);
   const current = await readIdentityState(client);
-  if (current.status !== "GUEST")
-    throw new Error("Only a signed-in guest Player can protect progress this way.");
+  if (current.status !== "GUEST") throw new AccountRecoveryError("guestRequired");
 
-  const result = await client.auth.updateUser(
-    { email: normalizedEmail(email) },
-    { emailRedirectTo },
-  );
-  if (result.error)
-    throw new Error(
-      "That email can't be linked to this guest Player. Your current guest progress has not been changed.",
-    );
+  const result = await client.auth.updateUser({ email: address }, { emailRedirectTo });
+  if (result.error) throw guestLinkError(result.error);
   return { requested: true as const };
 }
 
@@ -121,12 +160,15 @@ export async function sendReturningSignInLink(
   email: string,
   emailRedirectTo: string,
 ) {
-  await client.auth.signInWithOtp({
+  const { error } = await client.auth.signInWithOtp({
     email: normalizedEmail(email),
     options: { emailRedirectTo, shouldCreateUser: false },
   });
 
-  // Deliberately return the same result for existing and unknown emails.
+  if (error?.status === 0) throw new AccountRecoveryError("unavailable");
+  if (error?.code === "over_request_rate_limit") throw new AccountRecoveryError("rateLimit");
+  // Recipient-specific responses, including mail delivery failures, may differ
+  // between a registered address and one blocked by shouldCreateUser: false.
   return { accepted: true as const };
 }
 

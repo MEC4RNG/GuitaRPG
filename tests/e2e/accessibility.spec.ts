@@ -193,7 +193,13 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
   await expect(home.getByRole("heading", { name: "Your progress" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(home.getByRole("link", { name: "Protect your progress" })).toBeVisible();
+  const protectGuest = home.getByRole("link", { name: "Protect your progress" });
+  await expect(protectGuest).toBeVisible();
+  await expect(protectGuest).toHaveAttribute("href", "/profile?account=protect");
+  await expect(home.getByRole("link", { name: "Sign in to an existing Player" })).toHaveAttribute(
+    "href",
+    "/profile?account=signin",
+  );
   await expect(home.getByRole("heading", { name: "Character Level 1" })).toBeVisible();
   await expect(home.getByText("0 practice XP", { exact: true })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Workbooks" })).toBeVisible();
