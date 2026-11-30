@@ -11,7 +11,6 @@ test("a musical experiment carries into a saved, editable Workshop Page", async 
   for (const stage of ["Map", "Explore", "Craft"]) {
     const image = stages.getByRole("button", { name: stage, exact: true }).locator("picture img");
     await expect(image).toHaveAttribute("alt", "");
-    await image.scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
         image.evaluate((img: HTMLImageElement) =>
