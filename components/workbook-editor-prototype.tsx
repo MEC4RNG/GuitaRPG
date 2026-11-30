@@ -15,6 +15,8 @@ import { Plugin } from "@tiptap/pm/state";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { readReferenceRecording } from "@/lib/workbook/reference-recording";
+import { WorkbookRecording } from "./workbook-recording";
 import { readActivityBlock, workbookActivities } from "@/lib/workbook/codex-activity";
 import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
@@ -967,6 +969,12 @@ function ChordDiagramView({
 function UnsupportedView({ node }: NodeViewProps) {
   const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
   const activity = useMemo(() => readActivityBlock(node.attrs.original), [node.attrs.original]);
+  if (readReferenceRecording(node.attrs.original))
+    return (
+      <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
+        <WorkbookRecording />
+      </NodeViewWrapper>
+    );
   if (activity)
     return (
       <NodeViewWrapper className="workbook-music-block" contentEditable={false}>

@@ -845,17 +845,17 @@
         {
           "path": "images/studio-atlas/workshop/studio-wide.webp",
           "pixels": [
-            780,
-            280
+            1600,
+            460
           ],
           "crop": [
             0,
-            205,
+            198,
             1672,
-            805
+            678
           ],
-          "bytes": 80214,
-          "sha256": "eccea9c0b3adc4674f189470a1a81234c0df82d2b165613786f0c937be48e2f8"
+          "bytes": 173632,
+          "sha256": "3c72bb48440acebc1b3980e1f04ecc28ecd85c32a490bc4e3ceab9566e331937"
         },
         {
           "path": "images/studio-atlas/workshop/studio-compact.webp",

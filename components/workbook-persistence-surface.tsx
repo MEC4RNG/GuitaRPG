@@ -11,9 +11,11 @@ import {
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { WorkbookDisplay } from "./workbook-display";
 import { WorkbookPagePicker } from "./workbook-page-picker";
-import { WorkbookShelfJacket } from "./workbook-cover";
+import { WorkbookCover, WorkbookShelfJacket } from "./workbook-cover";
 import { WorkbookPageFiling } from "./workbook-page-filing";
 import { WorkbookAssociations } from "./workbook-associations";
+import { starterReaderHref, starterWorkbook } from "@/lib/workbook/frere-jacques";
+import starterStyles from "./starter-workbook.module.css";
 import { starterWorkbookDocument } from "@/lib/workbook/document-v1";
 import {
   buildLessonWorkbookDocument,
@@ -1377,6 +1379,30 @@ export function WorkbookPersistenceSurface({
                 ))}
               </details>
             </div>
+            {workshopEnabled &&
+              !context &&
+              (!query ||
+                [
+                  starterWorkbook.title,
+                  "Frere Jacques",
+                  "Starter Workbook",
+                  ...starterWorkbook.pages.map((item) => item.title),
+                ].some((name) => name.toLocaleLowerCase().includes(query))) && (
+                <Link
+                  href={starterReaderHref(starterWorkbook.pages[0])}
+                  className={starterStyles.shelfLink}
+                  aria-disabled={pendingEdits || undefined}
+                  onClick={(event) => {
+                    if (pendingEdits) event.preventDefault();
+                  }}
+                >
+                  <WorkbookCover id={starterWorkbook.id} kind="WORKBOOK" sizes="43px" />
+                  <span>
+                    <small>Starter Workbook · {starterWorkbook.pages.length} pages</small>
+                    <strong>{starterWorkbook.title}</strong>
+                  </span>
+                </Link>
+              )}
             {query ? (
               <section className="workbook-search-results" aria-label="Matching pages">
                 <h2>Matching pages ({matchingPages.length})</h2>
