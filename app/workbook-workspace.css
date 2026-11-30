@@ -723,3 +723,42 @@
     max-width: none !important;
   }
 }
+
+
+/* Keep the print affordance beside the document title, not in remote controls. */
+.app-shell--atlas .workbook-library--redesign .workbook-reading-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-heading > div {
+  min-width: 0;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-print-action {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border: 1px solid var(--wb-brass);
+  border-radius: .45rem;
+  padding: .7rem 1rem;
+  background: #d1ae76;
+  color: #18272b;
+  font-weight: 750;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-print-action:hover,
+.app-shell--atlas .workbook-library--redesign .workbook-print-action:focus-visible {
+  background: #ead1a1;
+  color: #111e23;
+}
+@media (max-width: 35rem) {
+  .app-shell--atlas .workbook-library--redesign .workbook-print-action {
+    width: 100%;
+  }
+}
+@media print {
+  body:has(.workbook-library--redesign .workbook-print-target) .workbook-print-target .workbook-print-action {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
