@@ -1597,6 +1597,10 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
   await page.goto("/prototype/codex-v2");
   const cards = page.locator(".cv2-card");
   await expect(cards).toHaveCount(9);
+  // The illustration is editorially chosen for the musical skill, never a hash.
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Scale-Degree Recognition" }) })).toHaveAttribute("data-art", "0");
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Triad Construction" }) })).toHaveAttribute("data-art", "1");
+  await expect(cards.filter({ has: page.getByRole("heading", { name: "Subdivision Control" }) })).toHaveAttribute("data-art", "2");
   await expect(cards.first().locator(".cv2-card-artwork")).toBeVisible();
   expect(await cards.first().locator(".cv2-card-artwork").evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("skill-atlas.svg");
   await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
