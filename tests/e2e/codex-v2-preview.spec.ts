@@ -1591,3 +1591,18 @@ test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usa
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Studio Atlas Codex lesson styling on phone");
 });
+
+
+test("DESIGN-004 keeps illustrated Skill imagery decorative and within the responsive layout", async ({ page }) => {
+  await page.goto("/prototype/codex-v2");
+  const cards = page.locator(".cv2-card");
+  await expect(cards).toHaveCount(9);
+  await expect(cards.first().locator(".cv2-card-artwork")).toBeVisible();
+  expect(await cards.first().locator(".cv2-card-artwork").evaluate((node) => getComputedStyle(node).backgroundImage)).toContain("skill-atlas.svg");
+  await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
+  await expect(page.locator(".cv2-entry-artwork")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Illustrated Codex on phone");
+});
