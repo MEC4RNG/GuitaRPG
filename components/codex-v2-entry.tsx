@@ -257,7 +257,7 @@ export function CodexV2Entry({
   );
 
   return (
-    <article className="cv2-entry" aria-labelledby="cv2-entry-title">
+    <article className="cv2-entry" aria-labelledby="cv2-entry-title" data-art={codexSkillArtPanel(entry.slug)}>
       <div className="cv2-breadcrumb">
         {onBack ? (
           <button type="button" onClick={onBack}>
