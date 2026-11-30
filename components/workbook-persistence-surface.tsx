@@ -1621,13 +1621,10 @@ export function WorkbookPersistenceSurface({
                   />
                 ) : null}
                 {showingDisplay && acceptedPage ? (
-                  <section className="workbook-reading-workspace" aria-label="Display mode">
-                    <header>
-                      <span className="eyebrow">{selected.title} · Saved page</span>
-                      <h2>{acceptedPage.title}</h2>
-                    </header>
+                  <div className="workbook-reading-layout">
                     {!focusMode && pageNavigationOpen && !pageDetail ? (
                       <nav aria-label="Display pages" className="workbook-reading-pages">
+                        <h3>Pages</h3>
                         {selectedPages.map((page) => (
                           <button
                             type="button"
@@ -1640,8 +1637,14 @@ export function WorkbookPersistenceSurface({
                         ))}
                       </nav>
                     ) : null}
-                    <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
-                  </section>
+                    <section className="workbook-reading-workspace" aria-label="Display mode">
+                      <header>
+                        <span className="eyebrow">{selected.title} · Saved page</span>
+                        <h2>{acceptedPage.title}</h2>
+                      </header>
+                      <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
+                    </section>
+                  </div>
                 ) : null}
                 {(!pageDetail || !showingDisplay) && (
                   <div
