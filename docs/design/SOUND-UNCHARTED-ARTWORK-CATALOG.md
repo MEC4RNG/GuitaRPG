@@ -14,6 +14,8 @@ The signed-out Home page pairs two original illustrations. The desktop panorama,
 
 The standalone Workshop uses *Sunset Composer’s Workshop* (ART-032) across the desktop masthead. The panorama shows the guitar, the valley through the window and the recording console. Phones use a closer view of the studio equipment. The image introduces the workspace above its Workbook navigation and Map, Explore and Craft controls. This artwork also appears when a Codex entry or Workbook Page opens in the standalone Workshop.
 
+Quest Discovery uses three ART-028 illustrations on the Generator’s **Choose your direction** cards. A traveler overlooks a ridge for Quick Quest, an open music book anchors Recommended Training, and a lantern marks a canyon waypoint for Boredom Buster. Each card has 480- and 960-pixel WebP versions. The selected mode, descriptions and actions are live text. The Quest Library uses the existing musical domain art for saved Quests.
+
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
 - **P1:** second-pass polish or supporting assets.
@@ -61,7 +63,7 @@ The standalone Workshop uses *Sunset Composer’s Workshop* (ART-032) across the
 | ART-025 | P0 | Quest / Map | Map-stage cinematic banner | Replace/upgrade existing | 2400×1000 (12:5) | Surveyed valley, compass, visible destination and pathways | quests/map.webp |
 | ART-026 | P0 | Quest / Explore | Explore-stage cinematic banner | Replace/upgrade existing | 2400×1000 (12:5) | Field experiment camp, playable guitar, research/travel feel | quests/explore.webp |
 | ART-027 | P0 | Quest / Craft | Craft-stage cinematic banner | Replace/upgrade existing | 2400×1000 (12:5) | Instrument maker/composer workspace with lanterns and manuscript | quests/craft.webp |
-| ART-028 | P1 | Quest Library | Quest discovery cards: environment set | New 3 variants | 1600×900 each (16:9) | Three reusable quest environments: ridge, canyon, archive; overlay-safe | currently quest cards + shared assets |
+| ART-028 | P1 | Quest Discovery | Ridge, archive and canyon cards | Integrated in review preview | 1600×900 each (16:9) | Three reusable environments for the choices on the Quest Generator | `discovery/{ridge,archive,canyon}-{480,960}.webp` |
 | ART-029 | P1 | Map | Skill pathway / cartography backing | New | 2400×1400 (~12:7) | Subdued terrain lines/roads for interactive objectives; no text or baked-in skill nodes | current CSS atlas-contours.svg |
 | ART-030 | P1 | Explore | Experimental workbench detail | New | 1600×1000 (8:5) | Guitar, timing apparatus, notebook and modular discovery tools; secondary panel art | current stage banner only |
 | ART-031 | P1 | Craft | Composition desk detail | New | 1600×1000 (8:5) | Writable manuscript/tablature setting, guitar and warm light; outside editor canvas | current stage banner only |

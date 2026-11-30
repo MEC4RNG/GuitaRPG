@@ -71,6 +71,14 @@
       "component": "WorkshopSurface",
       "state": "Standalone Workshop with starter material, Codex material or a Workbook Page",
       "cropCoordinates": "Source image pixels [left, top, right, bottom]"
+    },
+    "questDiscovery": {
+      "routes": [
+        "/generate",
+        "/generate?daily=1"
+      ],
+      "component": "AtlasQuestDiscovery",
+      "cropCoordinates": "Source image pixels [left, top, right, bottom]"
     }
   },
   "assets": [
@@ -823,6 +831,147 @@
           ],
           "bytes": 44948,
           "sha256": "44ef9fb669331eea994f705a642ecebe186b1d825918acfb01a7ade21299c88a"
+        }
+      ]
+    },
+    {
+      "id": "ART-028-ridge",
+      "usage": "questDiscovery",
+      "slug": "ridge",
+      "sourceFilename": "Guitarist\u2019s Musical Mountain Quest.png",
+      "sourceSha256": "9b6391b9df0593fa7ba558b1a53e0eae789c127f4c170d43e947423ceeb90d2b",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "focalPercent": [
+        22,
+        31
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/discovery/ridge-480.webp",
+          "pixels": [
+            480,
+            270
+          ],
+          "crop": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "bytes": 48748,
+          "sha256": "764310fc1cb8e1c00c4a668ea8579b17911381a9d7275981ad90a99868fdb018"
+        },
+        {
+          "path": "images/studio-atlas/discovery/ridge-960.webp",
+          "pixels": [
+            960,
+            540
+          ],
+          "crop": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "bytes": 168952,
+          "sha256": "415935adccec0f78286b093d7ec044a29b6d1219fcab4f7b4fde17d817d40e19"
+        }
+      ]
+    },
+    {
+      "id": "ART-028-archive",
+      "usage": "questDiscovery",
+      "slug": "archive",
+      "sourceFilename": "Enchanted Guitarist\u2019s Music Library.png",
+      "sourceSha256": "2e09a3ed1242b92edd57c2c791eb23da2a6a63f2309c675208a3a114f3c6659e",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        52,
+        77
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/discovery/archive-480.webp",
+          "pixels": [
+            480,
+            270
+          ],
+          "crop": [
+            0,
+            725,
+            1086,
+            1336
+          ],
+          "bytes": 46960,
+          "sha256": "8c25dcde17122b77c00054bc1803fa32c142acc48bf18a38dcaff9ba3e6ac3ad"
+        },
+        {
+          "path": "images/studio-atlas/discovery/archive-960.webp",
+          "pixels": [
+            960,
+            540
+          ],
+          "crop": [
+            0,
+            725,
+            1086,
+            1336
+          ],
+          "bytes": 149462,
+          "sha256": "1e5c0581a165b31f46b58829b3dd0fba1ed6ebf19c200841aca4387e79418667"
+        }
+      ]
+    },
+    {
+      "id": "ART-028-canyon",
+      "usage": "questDiscovery",
+      "slug": "canyon",
+      "sourceFilename": "Canyon Waypoint.png",
+      "sourceSha256": "acc18eec11c51a10a3c63999b65403177e553e10e88c2da5f0436a20e65a4cd6",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "focalPercent": [
+        74,
+        51
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/discovery/canyon-480.webp",
+          "pixels": [
+            480,
+            270
+          ],
+          "crop": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "bytes": 27534,
+          "sha256": "3e3d829feb4ecf26cfe6f6bb7ef1e4667a7dd8e00a74708a2ceb793cd4e0c5d2"
+        },
+        {
+          "path": "images/studio-atlas/discovery/canyon-960.webp",
+          "pixels": [
+            960,
+            540
+          ],
+          "crop": [
+            0,
+            0,
+            1672,
+            941
+          ],
+          "bytes": 88920,
+          "sha256": "02f21cf03fee05b34a0f2a8d681c0549beeafb0d44810e27b345b1edb7b7eba2"
         }
       ]
     },

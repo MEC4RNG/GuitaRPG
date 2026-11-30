@@ -306,6 +306,9 @@ test("F2-R1 daily challenge uses explicit generation and preserves an existing d
   await completeGuestOnboarding(page);
   await page.goto("/generate?daily=1");
   await expect(page.getByRole("heading", { name: "Boredom Buster" })).toBeVisible();
+  const dailyChoice = page.locator('.atlas-discovery-option[data-current="true"]');
+  await expect(dailyChoice.getByRole("heading", { name: "Daily challenge" })).toBeVisible();
+  await expect(dailyChoice.locator("img")).toHaveAttribute("src", /discovery\/canyon-480\.webp$/);
   await expect(page.locator("#generated-quest-title")).toHaveCount(0);
   await page.getByRole("button", { name: "Generate Quest" }).click();
   const title = page.locator("#generated-quest-title");
@@ -328,6 +331,25 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await page.goto("/generate");
   const discovery = page.locator(".atlas-discovery");
   await expect(discovery.getByRole("heading", { name: "Quick Quest", exact: true })).toBeVisible();
+  for (const [title, scene] of [
+    ["Quick Quest", "ridge"],
+    ["Recommended Training", "archive"],
+    ["Boredom Buster", "canyon"],
+  ]) {
+    const art = discovery
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+      .locator("img");
+    await art.scrollIntoViewIfNeeded();
+    await expect(art).toHaveAttribute("alt", "");
+    await expect
+      .poll(() =>
+        art.evaluate((image: HTMLImageElement) =>
+          image.complete && image.naturalWidth ? new URL(image.currentSrc).pathname : "",
+        ),
+      )
+      .toMatch(new RegExp(`/discovery/${scene}-(480|960)\\.webp$`));
+  }
   await expect(discovery.getByRole("link", { name: "Explore Training" })).toHaveAttribute(
     "href",
     "/training",
