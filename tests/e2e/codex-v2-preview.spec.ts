@@ -1618,18 +1618,14 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
       position: style.backgroundPosition,
     };
   });
-  const cinematic = await page.request.get("/images/studio-atlas/codex/cinematic-atlas.svg");
-  expect(cinematic.ok()).toBe(true);
-  expect(cinematic.headers()["content-type"]).toContain("image/svg+xml");
-  expect(await cinematic.text()).toContain("data:image/jpeg;base64,");
-  expect(artStyle.image).toContain("cinematic-atlas.svg");
-  expect(artStyle.size).toBe("300% 200%");
-  expect(artStyle.position).toBe("0% 0%");
+  expect(artStyle.image).toContain("skill-0.svg");
+  expect(artStyle.size).toBe("cover");
+  expect(artStyle.position).toBe("50% 50%");
   await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
   await expect(page.locator(".cv2-entry-artwork")).toBeVisible();
   expect(
     await page.locator(".cv2-entry-artwork").evaluate((node) => getComputedStyle(node).backgroundPosition),
-  ).toBe("0% 0%");
+  ).toBe("50% 50%");
   await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   await expect(page.locator(".cv2-entry[data-art] .cv2-panel-heading").first()).toBeVisible();
