@@ -712,3 +712,55 @@
     mask-image: linear-gradient(to bottom, black 65%, transparent);
   }
 }
+
+
+/* Illustration detail in lesson / discovery headings.
+   No diagrams are used as graded musical reference: the interactive tools
+   remain the canonical representation of pitch, fret and rhythm. */
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading,
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading {
+  position: relative;
+  isolation: isolate;
+  min-height: 7rem;
+  padding: .3rem 8.25rem 1rem 0;
+  border-bottom: 1px solid var(--atlas-rule, rgba(211,176,116,.32));
+}
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading::after,
+.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: 7.25rem;
+  height: 6rem;
+  border: 1px solid rgba(218,183,122,.35);
+  border-radius: .5rem;
+  background-image: url("/images/studio-atlas/codex/skill-atlas.svg");
+  background-size: 300% 300%;
+  background-repeat: no-repeat;
+  background-position: var(--codex-art-x) var(--codex-art-y);
+  box-shadow: 0 6px 14px rgba(0,0,0,.15);
+  pointer-events: none;
+}
+.cv2-library--atlas .cv2-entry[data-art="0"] { --codex-art-x: 0%; --codex-art-y: 0%; }
+.cv2-library--atlas .cv2-entry[data-art="1"] { --codex-art-x: 50%; --codex-art-y: 0%; }
+.cv2-library--atlas .cv2-entry[data-art="2"] { --codex-art-x: 100%; --codex-art-y: 0%; }
+.cv2-library--atlas .cv2-entry[data-art="3"] { --codex-art-x: 0%; --codex-art-y: 50%; }
+.cv2-library--atlas .cv2-entry[data-art="4"] { --codex-art-x: 50%; --codex-art-y: 50%; }
+.cv2-library--atlas .cv2-entry[data-art="5"] { --codex-art-x: 100%; --codex-art-y: 50%; }
+.cv2-library--atlas .cv2-entry[data-art="6"] { --codex-art-x: 0%; --codex-art-y: 100%; }
+.cv2-library--atlas .cv2-entry[data-art="7"] { --codex-art-x: 50%; --codex-art-y: 100%; }
+.cv2-library--atlas .cv2-entry[data-art="8"] { --codex-art-x: 100%; --codex-art-y: 100%; }
+
+@media (max-width: 39.99rem) {
+  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading,
+  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading {
+    min-height: 0;
+    padding: .3rem 0 1rem;
+  }
+  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading::after,
+  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
+    display: none;
+  }
+}
