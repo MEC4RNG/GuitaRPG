@@ -1645,7 +1645,7 @@ export function WorkbookPersistenceSurface({
                         </div>
                         <button
                           type="button"
-                          className="action-button action-button--secondary workbook-print-action"
+                          className="workbook-print-action"
                           onClick={() => window.print()}
                           aria-label="Print or save current Workbook page as PDF"
                           title="Opens your browser print dialog. Choose Save as PDF as the destination."
