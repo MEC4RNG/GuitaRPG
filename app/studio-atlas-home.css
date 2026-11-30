@@ -2,6 +2,223 @@
   font: 400 clamp(1.75rem, 3vw, 2.5rem)/1.2 var(--sa-font-display);
   overflow-wrap: anywhere;
 }
+.studio-atlas.sa-home--visitor {
+  container: visitor-home / inline-size;
+  gap: clamp(1rem, 2.25vw, 1.75rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.sa-landing-hero {
+  --landing-ink: #102021;
+  --landing-gutter: clamp(1.25rem, 3vw, 3rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  align-content: center;
+  row-gap: 1rem;
+  min-height: clamp(19rem, 26vw, 22.5rem);
+  padding-block: var(--landing-gutter);
+  overflow: hidden;
+  border: 1px solid #806c47;
+  border-radius: var(--sa-radius);
+  background: var(--landing-ink);
+}
+.sa-landing-art {
+  position: absolute;
+  inset: 0 0 0 40%;
+  z-index: -1;
+}
+.sa-landing-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 46% center;
+}
+.sa-landing-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, var(--landing-ink), transparent 15%);
+}
+.sa-landing-title,
+.sa-landing-details {
+  grid-column: 1;
+  min-width: 0;
+  padding-inline: var(--landing-gutter) 0.5rem;
+}
+.sa-landing-title {
+  display: grid;
+  gap: 0.6rem;
+}
+.sa-landing-title .sa-eyebrow span {
+  white-space: nowrap;
+}
+.sa-landing-title h1 {
+  max-width: 14ch;
+  font: 400 clamp(2.15rem, 3.6vw, 3.75rem)/1.04 var(--sa-font-display);
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+.sa-landing-details {
+  display: grid;
+  gap: 1.1rem;
+}
+.sa-landing-details > p {
+  max-width: 36ch;
+  color: #d4ddda;
+}
+.sa-landing-details .sa-actions {
+  gap: 0.5rem;
+}
+.sa-landing-details .sa-button--quiet {
+  padding-inline: 0.35rem;
+  border-color: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--sa-border-control);
+  text-underline-offset: 0.2em;
+}
+.sa-landing-details .sa-button--quiet:hover {
+  color: var(--sa-brand);
+  text-decoration-color: currentColor;
+}
+@media (min-width: 75rem) {
+  .sa-home--visitor .sa-home-module-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width > 40rem) {
+  @container visitor-home (max-width: 55rem) {
+    .sa-landing-hero {
+      grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+      align-content: stretch;
+      row-gap: 0;
+      min-height: 0;
+      padding: 0;
+    }
+    .sa-landing-art {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 2;
+      aspect-ratio: 2;
+      align-self: center;
+    }
+    .sa-landing-title {
+      grid-area: 1 / 1;
+      align-content: center;
+      padding: 1.25rem 0.5rem 1.25rem 1.5rem;
+    }
+    .sa-landing-details {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem 1.5rem;
+      padding: 0.85rem 1.5rem 1rem;
+      border-top: 1px solid rgb(214 175 112 / 25%);
+    }
+    .sa-landing-details > p {
+      flex: 1 1 15rem;
+    }
+  }
+}
+@media (max-width: 40rem) {
+  .sa-home--visitor .sa-header {
+    gap: 0.4rem;
+  }
+  .sa-home--visitor .sa-brand {
+    gap: 0.45rem;
+  }
+  .sa-home--visitor .sa-compass {
+    width: 2rem;
+    height: 2rem;
+  }
+  .sa-home--visitor .sa-header > .sa-button {
+    padding-inline: 0.6rem;
+  }
+  .sa-landing-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-content: stretch;
+    row-gap: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .sa-landing-art {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 2;
+  }
+  .sa-landing-art img {
+    position: absolute;
+    inset: 0;
+    object-position: center top;
+  }
+  .sa-landing-art::after {
+    background:
+      linear-gradient(0deg, var(--landing-ink), transparent 12%),
+      linear-gradient(90deg, var(--landing-ink), transparent 12%);
+  }
+  .sa-landing-title {
+    grid-area: 1 / 1;
+    align-content: center;
+    min-height: clamp(11.25rem, 54vw, 17rem);
+    padding: 0.9rem 0.25rem 0.75rem 1rem;
+  }
+  .sa-landing-title h1 {
+    font-size: clamp(1.85rem, 7.65vw, 2.9rem);
+  }
+  .sa-landing-details {
+    grid-column: 1 / -1;
+    gap: 0.7rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+  .sa-landing-account-detail {
+    display: none;
+  }
+}
+@media (max-width: 22.5rem) {
+  .sa-home--visitor .sa-header .sa-brand strong {
+    font-size: 1.05rem;
+  }
+  .sa-home--visitor .sa-header .sa-brand span {
+    display: none;
+  }
+  .sa-home--visitor .sa-header .sa-compass {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .sa-home--visitor .sa-header > .sa-button {
+    padding-inline: 0.4rem;
+  }
+}
+.sa-home-welcome {
+  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 12%, rgb(16 21 24 / 76%) 46%, rgb(16 21 24 / 50%)),
+    url("/images/studio-atlas/home-ridgeline.webp") right 22% / max(62%, 23rem) auto no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-hero {
+  --sa-home-photo: url("/images/studio-atlas/guitar-horizon.webp");
+  min-height: clamp(20rem, 32vw, 27rem);
+  border-color: color-mix(in srgb, var(--sa-brand) 48%, var(--sa-panel));
+  background:
+    linear-gradient(90deg, var(--sa-canvas) 0%, rgb(16 21 24 / 94%) 48%, transparent 78%),
+    var(--sa-home-photo) right center / cover no-repeat,
+    var(--sa-canvas);
+}
+.sa-home .sa-home-hero--player {
+  --sa-home-photo: url("/images/studio-atlas/home-guitar-wide.webp");
+  min-height: 16rem;
+}
+.sa-home .sa-hero-copy {
+  min-width: 0;
+}
 .sa-home .sa-hero h2 {
   margin: 0;
   font: 400 clamp(1.75rem, 3.5vw, 3rem)/1.15 var(--sa-font-display);
@@ -19,38 +236,174 @@
   height: 0.8rem;
   accent-color: var(--sa-brand);
 }
-.sa-home-notebooks {
-  display: grid;
+.sa-home-workbook-panel {
+  container: workbook-shelf / inline-size;
+  border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
+  background: linear-gradient(115deg, #172b2b, #101b1d 58%, var(--sa-canvas));
+}
+.sa-home-workbook-header,
+.sa-home-quest-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   width: 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--sa-brand) 30%, transparent);
+}
+.sa-home-workbook-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.sa-home-notebooks li {
+.sa-home-workbook-link {
   display: grid;
-  align-content: start;
+  grid-template-columns: clamp(4.25rem, 12cqi, 6rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.65rem, 1.7cqi, 1.15rem);
+  height: 100%;
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.45rem;
+  color: var(--sa-text);
+  text-decoration: none;
+}
+.sa-home-workbook-link:is(:hover, :focus-visible) {
+  background: rgb(214 175 112 / 7%);
+}
+.sa-home-workbook-link:is(:hover, :focus-visible) strong {
+  color: var(--sa-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.sa-home-workbook-caption {
+  display: grid;
   gap: 0.35rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.sa-home-notebooks li > span:last-child {
+.sa-home-workbook-caption strong {
+  font: 500 clamp(1.08rem, 2.3cqi, 1.35rem)/1.25 var(--sa-font-display);
+}
+.sa-home-workbook-caption time {
   color: var(--sa-muted);
+  font-size: 0.85rem;
 }
-.sa-home-notebook-art {
+@container workbook-shelf (min-width: 30rem) {
+  .sa-home-workbook-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container workbook-shelf (min-width: 46rem) {
+  .sa-home-workbook-shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sa-home-quest-panel {
+  container: recent-quests / inline-size;
+  border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));
+  background: linear-gradient(115deg, #152727, #101a1c 58%, var(--sa-canvas));
+}
+.sa-home-quests {
   display: grid;
-  min-height: 7rem;
-  place-items: center;
-  color: var(--sa-brand);
-  border: 1px solid var(--sa-border-control);
-  border-radius: 0.25rem 0.65rem 0.65rem 0.25rem;
-  background:
-    url("/studio-atlas/atlas-contours.svg") center / cover,
-    var(--sa-raised);
-  box-shadow: inset 0.35rem 0 0 var(--sa-canvas);
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-.sa-home-notebook-art svg {
-  width: 3rem;
+.sa-home-quest-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border: 1px solid #a78755;
+  border-radius: 0.6rem;
+  color: var(--sa-paper-text);
+  background: linear-gradient(120deg, var(--sa-paper), #ecddc2);
+  text-decoration: none;
+}
+.sa-home-quest-banner {
+  display: grid;
+  isolation: isolate;
+  position: relative;
+  align-items: start;
+  justify-items: start;
+  aspect-ratio: 2.4;
+  background-color: #102021;
+  border-bottom: 1px solid #a78755;
+}
+.sa-home-quest-banner .atlas-stage-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.sa-home-quest-banner .atlas-stage-marker {
+  margin: 0.65rem;
+}
+.sa-home-quest-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.sa-home-quest-caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem 0.75rem;
+}
+.sa-home-quest-caption strong {
+  font: 600 clamp(1.15rem, 2.5cqi, 1.45rem)/1.18 var(--sa-font-display);
+}
+.sa-home-quest-skill {
+  color: var(--sa-paper-muted);
+  line-height: 1.4;
+}
+.sa-home-quest-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  color: var(--sa-paper-accent);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.sa-home-quest-status::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) {
+  border-color: var(--sa-brand);
+  box-shadow: 0 0 0 1px var(--sa-brand);
+}
+.sa-home-quest-card:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+@container recent-quests (min-width: 30rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container recent-quests (min-width: 46rem) {
+  .sa-home-quests {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .sa-home-module-grid {
   display: grid;
@@ -62,19 +415,6 @@
 }
 .sa-visitor-cta {
   margin-top: 1.25rem;
-}
-.sa-home-quest-card {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-  min-height: 44px;
-}
-.sa-home-quest-card span:not(.sa-home-notebook-art),
-.sa-home-quest-card small {
-  color: var(--sa-muted);
-}
-.sa-home-quest-card:hover strong {
-  text-decoration: underline;
 }
 .sa-boredom-buster {
   border-color: var(--sa-brand);
@@ -106,13 +446,69 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 48rem) {
+  .sa-home .sa-hero {
+    --sa-home-photo: url("/images/studio-atlas/guitar-horizon-small.webp");
+    min-height: 0;
+    background: var(--sa-canvas);
+  }
+  .sa-home .sa-hero::before {
+    content: "";
+    height: clamp(7rem, 28vw, 12rem);
+    background:
+      linear-gradient(0deg, var(--sa-canvas), transparent 30%),
+      var(--sa-home-photo) right center / cover no-repeat;
+  }
+  .sa-home .sa-home-hero--player {
+    --sa-home-photo: url("/images/studio-atlas/home-guitar-compact.webp");
+  }
+  .sa-home .sa-home-hero--player::before {
+    order: 1;
+    height: clamp(4.5rem, 18vw, 7rem);
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
+    background-position:
+      center,
+      right 67%;
+  }
   .sa-home-module-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .sa-home-guest {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sa-home-notebooks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 22.5rem) {
+  .studio-atlas.sa-home {
+    gap: 0.75rem;
   }
+  .sa-home .sa-hero::before {
+    order: 1;
+    background-image:
+      linear-gradient(180deg, var(--sa-canvas), transparent 32%), var(--sa-home-photo);
+  }
+}
+
+.sa-home .sa-learning-preferences {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  border-left: 3px solid var(--sa-discovery);
+}
+.sa-learning-preferences > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sa-learning-preferences p {
+  color: var(--sa-muted);
+}
+.sa-learning-preferences .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sa-touch);
+  color: var(--sa-brand);
+}
+.sa-home .sa-dashboard-toggle {
+  justify-self: start;
 }

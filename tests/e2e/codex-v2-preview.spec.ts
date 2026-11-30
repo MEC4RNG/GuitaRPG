@@ -38,17 +38,17 @@ test("MEC-R12 restores safe Codex Lesson and How to Explore Workbook actions", a
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  await expect(lesson.getByRole("link", { name: "Practice in Workbook" })).toHaveAttribute(
+  await expect(lesson.getByRole("link", { name: /Open in Workshop/ })).toHaveAttribute(
     "href",
-    /\/workbooks\?codex_module=nl\.[a-z]+\.[fia]1/,
+    /\/workshop\?codex_module=nl\.[a-z]+\.[fia]1/,
   );
 
   await page.getByRole("button", { name: "How to Explore" }).click();
   const explore = page.locator(".cv2-explore-module").first();
   await explore.locator("summary").click();
-  await expect(explore.getByRole("link", { name: "Practice in Workbook" })).toHaveAttribute(
+  await expect(explore.getByRole("link", { name: /Open in Workshop/ })).toHaveAttribute(
     "href",
-    /\/workbooks\?codex_module=nl\.[a-z]+\.[fia]1/,
+    /\/workshop\?codex_module=nl\.[a-z]+\.[fia]1/,
   );
   await expectNoHorizontalOverflow(page);
 });
@@ -61,13 +61,12 @@ test("MEC-R12 explicitly creates a private Codex lesson page only after confirma
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  const [workbook] = await Promise.all([
-    page.context().waitForEvent("page"),
-    lesson.getByRole("link", { name: "Practice in Workbook" }).click(),
-  ]);
-  await expect(workbook).toHaveURL(/\/workbooks\?codex_module=sdr\.aural\.f1/);
-  await expect(page.getByRole("heading", { name: "Scale-Degree Recognition" })).toBeVisible();
-  await expect(workbook.getByRole("heading", { name: "Workbooks" })).toBeVisible();
+  await lesson.getByRole("link", { name: /Open in Workshop/ }).click();
+  await expect(page).toHaveURL(/\/workshop\?codex_module=sdr\.aural\.f1/);
+  await expect(page.getByText("Hear the tonal home", { exact: true }).first()).toBeVisible();
+  // Existing saved links still open the original lesson filing screen.
+  const workbook = await page.context().newPage();
+  await workbook.goto("/workbooks?codex_module=sdr.aural.f1");
   await expect(workbook.locator("#workbook-lesson-title")).toHaveText("Hear the tonal home");
   await expect(workbook.getByRole("button", { name: /^Open existing:/ })).toHaveCount(0);
 
@@ -1067,18 +1066,20 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
   await codex.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = codex.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  const action = lesson.getByRole("link", { name: "Practice in Workbook" });
+  const action = lesson.getByRole("link", { name: /Open in Workshop/ });
   await expect(action).toHaveAttribute(
     "href",
-    `/workbooks?quest=${questId}&stage=EXPLORE&relationship=APPLIES_TO&codex_module=sdr.aural.f1`,
+    `/workshop?codex_module=sdr.aural.f1&skill=scale_degree_recognition&quest=${questId}`,
   );
-  const [workbook] = await Promise.all([page.context().waitForEvent("page"), action.click()]);
-  await expect(workbook.getByRole("button", { name: /^Open existing:/ })).toHaveCount(0);
-  await workbook.getByRole("button", { name: "Create new Workbook from lesson" }).click();
-  await expect(workbook.locator(".workbook-library__message")).toContainText(
-    "Lesson page created and linked to this Explore ingredient.",
+  await action.click();
+  await codex.getByRole("button", { name: "Explore this lesson in this Quest" }).click();
+  await expect(
+    codex.getByRole("heading", { name: "Hear the tonal home", exact: true }),
+  ).toBeVisible();
+  await codex.getByRole("button", { name: "Save lesson to Workbook", exact: true }).click();
+  await expect(codex.getByRole("textbox", { name: "Workbook page document" })).toContainText(
+    "Find home",
   );
-  await workbook.close();
   await codex.close();
   await page.bringToFront();
   await page.getByRole("button", { name: "Close Codex Peek" }).last().click();
@@ -1089,10 +1090,10 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
   await expect(
     ingredient.getByRole("button", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();
-  await expect(ingredient.getByRole("combobox", { name: /Choose existing page/ })).toHaveCSS(
-    "cursor",
-    "pointer",
-  );
+  const picker = ingredient.locator("summary").filter({ hasText: "Use an existing Page" });
+  await expect(picker).toHaveCSS("cursor", "pointer");
+  await picker.click();
+  await expect(ingredient.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
   await page.reload();
   await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
 });
@@ -1232,7 +1233,9 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await page.locator(".mec-stage", { hasText: "Craft" }).click();
   const craft = page.locator(".craft-workspace");
   await expect(craft.getByLabel("Craft mode")).toBeVisible();
-  const material = craft.locator(".atlas-craft-material");
+  const material = craft.locator("details").filter({
+    has: page.locator("summary").filter({ hasText: "Develop material from Explore" }),
+  });
   await material.locator("summary").click();
   await expect(material.getByText("Hear the other degrees", { exact: true })).toBeVisible();
   await material.getByRole("button", { name: "Develop this page" }).click();
@@ -1568,4 +1571,77 @@ test("F4E dictionary keeps the selected definition reachable at phone widths", a
   await page.getByLabel("Find a term").fill("tonic");
   await expect(list.getByRole("button", { name: "Tonic", exact: true })).toBeVisible();
   await expectAccessible(page, "F4E narrow dictionary");
+});
+
+test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usable", async ({
+  page,
+}) => {
+  await page.goto("/prototype/codex-v2");
+  const library = page.locator(".cv2-library--atlas");
+  const cards = library.locator(".cv2-card");
+  await expect(cards).toHaveCount(9);
+  await expect(cards.first().getByRole("button", { name: "Explore this Skill" })).toBeVisible();
+  await expect(cards.first()).toHaveCSS("border-left-width", "4px");
+  await page.getByRole("button", { name: "Explore this Skill" }).first().click();
+  await expect(library.locator(".cv2-entry-tabs")).toBeVisible();
+  await expect(library.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  await expect(library.locator(".cv2-level-controls")).toBeVisible();
+  await expect(library.locator(".cv2-modules .cv2-module").first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Studio Atlas Codex lesson styling on phone");
+});
+
+test("DESIGN-004 keeps illustrated Skill imagery decorative and within the responsive layout", async ({
+  page,
+}) => {
+  await page.goto("/prototype/codex-v2");
+  const cards = page.locator(".cv2-card");
+  await expect(cards).toHaveCount(9);
+  const skillNames = [
+    "Scale-Degree Recognition",
+    "Triad Construction",
+    "Subdivision Control",
+    "Note Location",
+    "Interval Recognition",
+    "Arpeggio Sequencing",
+    "Scale Mapping",
+    "Chord Inversion Navigation",
+    "Voice Leading",
+  ];
+  for (const [index, name] of skillNames.entries()) {
+    const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect(card).toHaveAttribute("data-art", String(index));
+    const art = card.locator(".cv2-card-artwork img");
+    const slug = name.toLowerCase().replaceAll(" ", "-");
+    await expect(art).toHaveAttribute("alt", "");
+    await art.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        art.evaluate((image: HTMLImageElement) => ({
+          loaded: image.complete && image.naturalWidth > 0,
+          url: new URL(image.currentSrc || location.href).pathname,
+        })),
+      )
+      .toEqual({
+        loaded: true,
+        url: expect.stringMatching(new RegExp(`/${slug}-(640|1280)\\.webp$`)),
+      });
+    await expect(art).toHaveCSS("object-position", "50% 50%");
+  }
+  const scaleDegreeCard = cards.filter({
+    has: page.getByRole("heading", { name: skillNames[0], exact: true }),
+  });
+  await scaleDegreeCard.getByRole("button", { name: "Explore this Skill" }).click();
+  const entryArt = page.locator(".cv2-entry-artwork img");
+  await expect(entryArt).toBeVisible();
+  await expect(entryArt).toHaveAttribute("src", /scale-degree-recognition-640\.webp$/);
+  await expect(entryArt).toHaveCSS("object-position", "50% 50%");
+  await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  await expect(page.locator(".cv2-entry[data-art] .cv2-panel-heading").first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Illustrated Codex on phone");
 });

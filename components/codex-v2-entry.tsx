@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { CodexSkillArtwork } from "./codex-skill-artwork";
+import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useRouter } from "next/navigation";
 import { CodexV2Reference } from "./codex-v2-reference";
-import { codexLessonWorkbookHref, type CodexQuestContext } from "@/lib/workbook/context";
+import { codexWorkshopHref, type CodexQuestContext } from "@/lib/workbook/context";
 import { CodexV2ChordVoicings } from "./codex-v2-chord-voicings";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -128,6 +130,7 @@ export function CodexV2Entry({
   onReadDictionary,
   onBrowseDictionary,
   preview = false,
+  workshopAvailable = false,
   questContext = null,
 }: {
   entry: Entry;
@@ -136,6 +139,7 @@ export function CodexV2Entry({
   onReadDictionary?: (term: CodexV2Term) => void;
   onBrowseDictionary?: () => void;
   preview?: boolean;
+  workshopAvailable?: boolean;
   questContext?: CodexQuestContext | null;
 }) {
   const router = useRouter();
@@ -254,7 +258,11 @@ export function CodexV2Entry({
   );
 
   return (
-    <article className="cv2-entry" aria-labelledby="cv2-entry-title">
+    <article
+      className="cv2-entry"
+      aria-labelledby="cv2-entry-title"
+      data-art={codexSkillArtPanel(entry.slug)}
+    >
       <div className="cv2-breadcrumb">
         {onBack ? (
           <button type="button" onClick={onBack}>
@@ -270,12 +278,21 @@ export function CodexV2Entry({
           </button>
         ) : null}
       </div>
-      <header className="cv2-entry-hero">
+      <header className="cv2-entry-hero" data-art={codexSkillArtPanel(entry.slug)}>
+        {preview ? <CodexSkillArtwork slug={entry.slug} placement="entry" /> : null}
         <span className="cv2-eyebrow">
           Sound Uncharted · {entry.kind.toLocaleLowerCase()} Codex
         </span>
         <h1 id="cv2-entry-title">{canonicalCodexName(entry.kind, entry.slug)}</h1>
         <p className="cv2-lead">{entry.one_line}</p>
+        {(preview || workshopAvailable) && entry.kind === "SKILL" ? (
+          <Link
+            className="cv2-lesson-workbook-link"
+            href={codexWorkshopHref(entry.slug, undefined, questContext)}
+          >
+            Open this skill in Workshop
+          </Link>
+        ) : null}
         {preview ? (
           <span className="cv2-draft-label">Design draft · not a published lesson</span>
         ) : null}
@@ -340,6 +357,7 @@ export function CodexV2Entry({
         {section === "lessons" ? (
           <section className="cv2-reading-panel" aria-label="Learning modules">
             <div className="cv2-panel-heading">
+              {preview ? <CodexSkillArtwork slug={entry.slug} placement="lesson" /> : null}
               <span className="cv2-eyebrow">Learning progression</span>
               <h2>Lessons</h2>
               <p>
@@ -390,14 +408,12 @@ export function CodexV2Entry({
                         </small>
                       </div>
                     ))}
-                    {preview ? (
+                    {preview || workshopAvailable ? (
                       <Link
                         className="cv2-lesson-workbook-link"
-                        href={codexLessonWorkbookHref(module.id, entry.slug, questContext)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href={codexWorkshopHref(entry.slug, module.id, questContext)}
                       >
-                        Practice in Workbook →
+                        Open in Workshop →
                       </Link>
                     ) : null}
                   </details>
@@ -418,6 +434,7 @@ export function CodexV2Entry({
         {section === "explore" ? (
           <section className="cv2-reading-panel" aria-label="How to explore this Skill">
             <div className="cv2-panel-heading">
+              {preview ? <CodexSkillArtwork slug={entry.slug} placement="lesson" /> : null}
               <span className="cv2-eyebrow">Guided discovery</span>
               <h2>How to Explore</h2>
               <p>Activities you can try without starting or grading a Quest.</p>
@@ -453,14 +470,12 @@ export function CodexV2Entry({
                         <small>
                           {exercise.suggested_minutes} minutes suggested · no automatic evidence
                         </small>
-                        {preview ? (
+                        {preview || workshopAvailable ? (
                           <Link
                             className="cv2-lesson-workbook-link"
-                            href={codexLessonWorkbookHref(module.id, entry.slug, questContext)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href={codexWorkshopHref(entry.slug, module.id, questContext)}
                           >
-                            Practice in Workbook →
+                            Open in Workshop →
                           </Link>
                         ) : null}
                       </div>

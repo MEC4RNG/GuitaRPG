@@ -22,6 +22,7 @@ export default defineConfig({
     {
       name: "mobile-chromium",
       testMatch: [
+        "**/workshop-flow.spec.ts",
         "**/core-loop.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
         "**/phase5-launch-package.spec.ts",
@@ -75,6 +76,7 @@ export default defineConfig({
       name: "mobile-webkit",
       testMatch: [
         "**/advanced-arpeggio-builder.spec.ts",
+        "**/workshop-flow.spec.ts",
         "**/codex-workbook-activities.spec.ts",
         "**/responsive.spec.ts",
         "**/generate-player-bootstrap.spec.ts",

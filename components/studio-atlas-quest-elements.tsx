@@ -1,18 +1,72 @@
+import { AtlasDomainArtwork } from "./atlas-domain-artwork";
 import Link from "next/link";
-import { AtlasCompass, AtlasDomainIcon, type AtlasDomain } from "./studio-atlas-primitives";
+import {
+  AtlasCompass,
+  AtlasDomainIcon,
+  AtlasStageMarker,
+  type AtlasDomain,
+} from "./studio-atlas-primitives";
 import { questDomainIdentity } from "@/lib/ux/quest-discovery";
+import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import type { Quest } from "@/lib/quest/runtime";
 
-export function AtlasQuestIdentity({ quest }: { quest: Quest }) {
+export function AtlasQuestIdentity({
+  quest,
+  savedStage,
+  journeyHeader = false,
+}: {
+  quest: Quest;
+  savedStage?: QuestJourneyStage;
+  journeyHeader?: boolean;
+}) {
   const domain = questDomainIdentity(quest);
+  const name = domain?.name ?? "Domain unavailable";
+  const emblem = (
+    <span className="sa-domain-icon" aria-hidden="true">
+      {domain ? <AtlasDomainIcon domain={domain.slug as AtlasDomain} /> : <AtlasCompass />}
+    </span>
+  );
+
+  if (savedStage || journeyHeader) {
+    return (
+      <div
+        className={
+          journeyHeader ? "atlas-journey-domain" : "atlas-quest-identity atlas-library-banner"
+        }
+        data-domain={domain?.slug}
+      >
+        {domain ? (
+          <AtlasDomainArtwork
+            slug={domain.slug}
+            sizes={
+              journeyHeader
+                ? "(max-width: 38rem) 100vw, (max-width: 75rem) 65vw, 58rem"
+                : "auto, (max-width: 40rem) 100vw, 24rem"
+            }
+            eager={journeyHeader}
+          />
+        ) : null}
+        <span className="atlas-library-domain">
+          {emblem}
+          <span className="sr-only">Musical domain: </span>
+          <strong>{name}</strong>
+        </span>
+        {savedStage ? (
+          <span className="atlas-library-stage">
+            <span className="sr-only">Saved stage: </span>
+            <AtlasStageMarker stage={savedStage} />
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="atlas-quest-identity" data-domain={domain?.slug}>
-      <span className="sa-domain-icon" aria-hidden="true">
-        {domain ? <AtlasDomainIcon domain={domain.slug as AtlasDomain} /> : <AtlasCompass />}
-      </span>
+      {emblem}
       <div>
         <span className="sa-eyebrow">Musical domain</span>
-        <strong>{domain?.name ?? "Domain unavailable"}</strong>
+        <strong>{name}</strong>
       </div>
     </div>
   );

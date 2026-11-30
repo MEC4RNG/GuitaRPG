@@ -10,7 +10,12 @@ import {
 } from "@/components/workbook-editor-prototype";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { WorkbookDisplay } from "./workbook-display";
+import { WorkbookPagePicker } from "./workbook-page-picker";
+import { WorkbookCover, WorkbookShelfJacket } from "./workbook-cover";
+import { WorkbookPageFiling } from "./workbook-page-filing";
 import { WorkbookAssociations } from "./workbook-associations";
+import { starterReaderHref, starterWorkbook } from "@/lib/workbook/frere-jacques";
+import starterStyles from "./starter-workbook.module.css";
 import { starterWorkbookDocument } from "@/lib/workbook/document-v1";
 import {
   buildLessonWorkbookDocument,
@@ -35,18 +40,26 @@ import {
   savePage,
   updateWorkbook,
   type WorkbookClient,
+  type WorkbookPageLink,
   type WorkbookContextLinkRow,
   type WorkbookPageRow,
   type WorkbookRevisionRow,
   type WorkbookRow,
 } from "@/lib/workbook/repository";
-import { workbookContextHref, type WorkbookRouteContext } from "@/lib/workbook/context";
+import {
+  workbookContextHref,
+  type StandaloneWorkbookTarget,
+  type WorkbookRouteContext,
+} from "@/lib/workbook/context";
 import { craftMaterial, mergeCraftPageOrder } from "@/lib/ux/craft-material";
 import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 
 export function WorkbookPersistenceSurface({
   context,
-  standalonePageId = null,
+  standaloneTarget = null,
+  allPages = false,
+  workshopEnabled = false,
+  fromWorkbook = null,
   embeddedCraft = false,
   atlasCraft = false,
   craftReadOnly = false,
@@ -58,7 +71,10 @@ export function WorkbookPersistenceSurface({
   onReturnToActivity,
 }: {
   context: WorkbookRouteContext | null;
-  standalonePageId?: string | null;
+  standaloneTarget?: StandaloneWorkbookTarget | null;
+  allPages?: boolean;
+  workshopEnabled?: boolean;
+  fromWorkbook?: string | null;
   embeddedCraft?: boolean;
   atlasCraft?: boolean;
   craftReadOnly?: boolean;
@@ -76,6 +92,7 @@ export function WorkbookPersistenceSurface({
     return clientRef.current;
   }, []);
   const [workbooks, setWorkbooks] = useState<WorkbookRow[]>([]);
+  const [pageLinks, setPageLinks] = useState<WorkbookPageLink[]>([]);
   const [pages, setPages] = useState<WorkbookPageRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [initialPageId, setInitialPageId] = useState<string | null>(null);
@@ -112,7 +129,7 @@ export function WorkbookPersistenceSurface({
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [pageNavigationOpen, setPageNavigationOpen] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
-  const [displayMode, setDisplayMode] = useState(false);
+  const [displayMode, setDisplayMode] = useState(allPages);
   const [documentToolsOpen, setDocumentToolsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPageId, setHistoryPageId] = useState<string | null>(null);
@@ -134,12 +151,15 @@ export function WorkbookPersistenceSurface({
               pageId: context.pageId,
               sessionId: context.sessionId,
             })
-          : standalonePageId
-            ? `/workbooks?page=${standalonePageId}`
+          : standaloneTarget
+            ? `/workbooks?${standaloneTarget.kind}=${standaloneTarget.id}`
             : "/workbooks";
+        const viewPath = allPages
+          ? `/workbooks?view=pages${standaloneTarget?.kind === "page" ? `&page=${standaloneTarget.id}` : ""}${fromWorkbook ? `&from=${fromWorkbook}` : ""}`
+          : contextPath;
         const nextPath = lessonSource
           ? `${contextPath}${contextPath.includes("?") ? "&" : "?"}codex_module=${encodeURIComponent(lessonSource.moduleId)}`
-          : contextPath;
+          : viewPath;
         router.replace(
           nextPath === "/workbooks"
             ? "/onboarding?next=/workbooks"
@@ -150,8 +170,17 @@ export function WorkbookPersistenceSurface({
       setAnonymous(snapshot.anonymous);
       setWorkbooks(snapshot.workbooks);
       setPages(snapshot.pages);
+      setPageLinks(snapshot.pageLinks ?? []);
       setContextLinks(links);
       setQuestContextTitle(questContext?.title ?? null);
+      if (standaloneTarget?.kind === "workbook") {
+        const requested = snapshot.workbooks.find(
+          (book) => book.id === standaloneTarget.id && !book.archived_at,
+        );
+        setSelectedId(requested?.id ?? null);
+        if (!requested) setMessage("This Workbook is unavailable.");
+        return;
+      }
       if (context && !questContext)
         setMessage("This Quest context is unavailable. Your standalone Workbooks are unchanged.");
       const eligibleCraftPages = embeddedCraft
@@ -175,10 +204,14 @@ export function WorkbookPersistenceSurface({
             .filter((page): page is WorkbookPageRow => Boolean(page))
         : [];
       const requestedPage = (embeddedCraft ? eligibleCraftPages : snapshot.pages).find(
-        (item) => item.id === (context?.pageId ?? standalonePageId),
+        (item) => item.id === (context?.pageId ?? standaloneTarget?.id),
       );
-      if (standalonePageId && !requestedPage) {
+      if (standaloneTarget?.kind === "page" && !requestedPage) {
         setMessage("This page is unavailable in your Workbooks.");
+        if (allPages) {
+          setSelectedId(null);
+          return;
+        }
       }
       const defaultPage =
         requestedPage ??
@@ -199,7 +232,9 @@ export function WorkbookPersistenceSurface({
     }
   }, [
     context,
-    standalonePageId,
+    standaloneTarget,
+    allPages,
+    fromWorkbook,
     embeddedCraft,
     embeddedExplore,
     getClient,
@@ -224,6 +259,28 @@ export function WorkbookPersistenceSurface({
     selectedPages[0];
   const showingDisplay = displayMode && !pendingEdits;
   const query = librarySearch.trim().toLocaleLowerCase();
+  const pageDetail = allPages && standaloneTarget?.kind === "page";
+  const pagesIndex = allPages && !pageDetail;
+  const archivedPage = pageDetail && !!selected?.archived_at;
+  const homeLinks = pageLinks.filter((link) => link.pageId === acceptedPage?.id);
+  const linkedBooks = workbooks.filter((book) =>
+    homeLinks.some((link) => link.workbookId === book.id),
+  );
+  const destinationPages = selected
+    ? pageLinks
+        .filter((link) => link.workbookId === selected.id)
+        .flatMap((link) => {
+          const page = pages.find((item) => item.id === link.pageId);
+          if (!page) return [];
+          const home = workbooks.find((book) => book.id === page.workbook_id);
+          return home ? [{ page, home }] : [];
+        })
+    : [];
+  const returnBook = fromWorkbook
+    ? workbooks.find((book) => book.id === fromWorkbook && !book.archived_at)
+    : null;
+  const pageHref = (pageId: string, bookId?: string) =>
+    `/workbooks?view=pages&page=${pageId}${bookId ? `&from=${bookId}` : ""}`;
   const filteredWorkbooks = workbooks.filter((workbook) => {
     return (
       !query ||
@@ -281,7 +338,8 @@ export function WorkbookPersistenceSurface({
       const accepted = await createWorkbook(getClient(), title);
       setWorkbooks((current) => [accepted.workbook, ...current]);
       setPages((current) => [...current, accepted.page]);
-      selectWorkbook(accepted.workbook.id);
+      if (allPages) router.push(`/workbooks?workbook=${accepted.workbook.id}`);
+      else selectWorkbook(accepted.workbook.id);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Workbook could not be created.");
     }
@@ -391,7 +449,8 @@ export function WorkbookPersistenceSurface({
         return [accepted.workbook, ...without];
       });
       upsertPage(accepted.page);
-      selectWorkbook(accepted.workbook.id, accepted.page.id);
+      if (allPages) router.push(`/workbooks?page=${accepted.page.id}`);
+      else selectWorkbook(accepted.workbook.id, accepted.page.id);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Quick Note could not be created.");
     }
@@ -941,6 +1000,22 @@ export function WorkbookPersistenceSurface({
             </ul>
           </details>
         ) : null}
+        {atlasCraft && !craftReadOnly && (
+          <details className="atlas-craft-material">
+            <summary>Use an existing Page</summary>
+            <WorkbookPagePicker
+              compact
+              searchLabel="Find a Page for Craft"
+              disabled={craftDisabled}
+              pages={pages.filter(
+                (page) => !craftPages.some((existing) => existing.id === page.id),
+              )}
+              workbooks={workbooks}
+              preferredPageIds={contextLinks.map((link) => link.page_id)}
+              onSelect={(page) => void linkCraftMaterial(page)}
+            />
+          </details>
+        )}
         {atlasCraft && currentCraftPage ? (
           <section className="atlas-craft-context" aria-label="Current Craft page">
             <p className="eyebrow">QUEST / CRAFT / WORKBOOK</p>
@@ -1109,12 +1184,13 @@ export function WorkbookPersistenceSurface({
     >
       <header className="workbook-library__header">
         <div>
-          <span className="eyebrow">Private Player workspace · preview</span>
           <h1 id="workbook-library-title">Workbooks</h1>
-          {selected ? <p className="workbook-current-title">Open: {selected.title}</p> : null}
+          {selected && !allPages ? (
+            <p className="workbook-current-title">Open: {selected.title}</p>
+          ) : null}
         </div>
         <div className="workbook-library__actions">
-          {!focusMode ? (
+          {!focusMode && !allPages ? (
             <button
               type="button"
               aria-controls="workbook-shelf"
@@ -1124,13 +1200,15 @@ export function WorkbookPersistenceSurface({
               {libraryOpen ? "Hide library" : "Show library"}
             </button>
           ) : null}
-          <button
-            type="button"
-            aria-pressed={focusMode}
-            onClick={() => setFocusMode((value) => !value)}
-          >
-            {focusMode ? "Show navigation" : "Focus page"}
-          </button>
+          {!allPages && (
+            <button
+              type="button"
+              aria-pressed={focusMode}
+              onClick={() => setFocusMode((value) => !value)}
+            >
+              {focusMode ? "Show navigation" : "Focus page"}
+            </button>
+          )}
           <button type="button" onClick={() => void create()}>
             New Workbook
           </button>
@@ -1139,6 +1217,30 @@ export function WorkbookPersistenceSurface({
           </button>
         </div>
       </header>
+      {!context && !lessonSource && (
+        <nav className="workbook-library-tabs" aria-label="Workbook views">
+          <Link
+            href="/workbooks"
+            aria-current={!allPages ? "page" : undefined}
+            aria-disabled={pendingEdits}
+            onClick={(e) => {
+              if (pendingEdits) e.preventDefault();
+            }}
+          >
+            Workbook Shelf
+          </Link>
+          <Link
+            href="/workbooks?view=pages"
+            aria-current={allPages ? "page" : undefined}
+            aria-disabled={pendingEdits}
+            onClick={(e) => {
+              if (pendingEdits) e.preventDefault();
+            }}
+          >
+            All Pages
+          </Link>
+        </nav>
+      )}
       {lessonSource ? (
         <section className="workbook-context" aria-labelledby="workbook-lesson-title">
           <div>
@@ -1230,339 +1332,496 @@ export function WorkbookPersistenceSurface({
           Protected Player · accepted revisions are available after sign-in on another device.
         </p>
       )}
-      <p role="status" className="workbook-library__message">
+      <p role="status" className={message ? "workbook-library__message" : "sr-only"}>
         {message}
       </p>
-      <div
-        className={`workbook-library__grid${focusMode || !libraryOpen ? " workbook-library__grid--collapsed" : ""}`}
-      >
-        <aside
-          id="workbook-shelf"
-          className="workbook-library__list"
-          aria-label="Workbook library"
-          hidden={focusMode || !libraryOpen}
+      {pagesIndex ? (
+        <section className="workbook-pages-index" aria-labelledby="all-pages-heading">
+          <h2 id="all-pages-heading">All Pages</h2>
+          <WorkbookPagePicker
+            pages={pages}
+            workbooks={workbooks}
+            onSelect={(page) => router.push(pageHref(page.id))}
+          />
+        </section>
+      ) : (
+        <div
+          className={`workbook-library__grid${focusMode || !libraryOpen ? " workbook-library__grid--collapsed" : ""}`}
         >
-          <div className="workbook-shelf-heading">
-            <div>
-              <h2>Workbook shelf</h2>
-              <p>Choose a notebook to open its pages in the editor below.</p>
-            </div>
-            <span>{workbooks.filter((item) => !item.archived_at).length} active</span>
-          </div>
-          <label className="workbook-library__search">
-            Search Workbooks and Pages
-            <input
-              type="search"
-              value={librarySearch}
-              onChange={(event) => setLibrarySearch(event.target.value)}
-              placeholder="Search your library"
-            />
-          </label>
-          {query ? (
-            <section className="workbook-search-results" aria-label="Matching pages">
-              <h2>Matching pages ({matchingPages.length})</h2>
-              {matchingPages.length ? (
-                <ul>
-                  {matchingPages.map((page) => (
-                    <li key={page.id}>
-                      <button
-                        type="button"
-                        onClick={() => selectWorkbook(page.workbook_id, page.id)}
-                      >
-                        <strong>{page.title}</strong>
-                        <small>
-                          {workbooks.find((item) => item.id === page.workbook_id)?.title}
-                        </small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No matching active pages.</p>
-              )}
-            </section>
-          ) : null}
-          <details className="workbook-library__recent">
-            <summary>Recent pages</summary>
-            {recentPages.map((page) => (
-              <button
-                type="button"
-                key={`recent-${page.id}`}
-                onClick={() => {
-                  selectWorkbook(page.workbook_id, page.id);
-                }}
-              >
-                {page.title}
-              </button>
-            ))}
-          </details>
-          <h2>Active</h2>
-          {filteredWorkbooks.filter((item) => !item.archived_at).length ? null : (
-            <p>No matching Workbooks.</p>
-          )}
-          <div className="workbook-shelf-cards">
-            {filteredWorkbooks
-              .filter((item) => !item.archived_at)
-              .map((workbook) => (
-                <article
-                  key={workbook.id}
-                  className={selectedId === workbook.id ? "is-selected" : ""}
-                >
+          <aside
+            id="workbook-shelf"
+            className="workbook-library__list"
+            aria-label="Workbook library"
+            hidden={allPages || focusMode || !libraryOpen}
+          >
+            <div className="workbook-shelf-tools">
+              <label className="workbook-library__search">
+                Search Workbooks and Pages
+                <input
+                  type="search"
+                  value={librarySearch}
+                  onChange={(event) => setLibrarySearch(event.target.value)}
+                  placeholder="Search your library"
+                />
+              </label>
+              <details className="workbook-library__recent">
+                <summary>Recent pages</summary>
+                {recentPages.map((page) => (
                   <button
                     type="button"
-                    aria-current={selectedId === workbook.id ? "true" : undefined}
+                    key={`recent-${page.id}`}
                     onClick={() => {
-                      selectWorkbook(workbook.id);
+                      selectWorkbook(page.workbook_id, page.id);
                     }}
                   >
-                    {workbook.title}
+                    {page.title}
                   </button>
-                  <small>
-                    {workbook.kind === "QUICK_NOTES"
-                      ? "Quick Notes"
-                      : `Updated ${new Date(workbook.updated_at).toLocaleDateString()}`}
-                    {" · "}
-                    {pages.filter((page) => page.workbook_id === workbook.id).length} pages
-                  </small>
-                  <details className="workbook-library__manage">
-                    <summary>Workbook actions</summary>
-                    <div>
-                      <button type="button" onClick={() => void rename(workbook)}>
-                        Rename
-                      </button>
-                      <button type="button" onClick={() => void describe(workbook)}>
-                        Description
-                      </button>
-                      <button type="button" onClick={() => void archive(workbook, true)}>
-                        Archive
-                      </button>
-                    </div>
-                  </details>
-                </article>
-              ))}
-          </div>
-          <details>
-            <summary>
-              Archived Workbooks ({workbooks.filter((item) => item.archived_at).length})
-            </summary>
-            {workbooks
-              .filter((item) => item.archived_at)
-              .map((workbook) => (
-                <article key={workbook.id}>
-                  <strong>{workbook.title}</strong>
-                  {workbook.kind === "QUICK_NOTES" ? (
-                    <ul
-                      className="workbook-library__archived-pages"
-                      aria-label="Archived Quick Note pages"
-                    >
-                      {pages
-                        .filter((page) => page.workbook_id === workbook.id)
-                        .sort((a, b) => a.position - b.position)
-                        .map((page) => (
-                          <li key={page.id}>{page.title}</li>
-                        ))}
-                    </ul>
-                  ) : null}
-                  <button type="button" onClick={() => void archive(workbook, false)}>
-                    Restore
-                  </button>
-                </article>
-              ))}
-          </details>
-          <p className="workbook-export-disclosure">
-            Player export V1 does not yet include Workbook content. Download page JSON from the
-            editor when you need a portable copy; DATA-005 owns complete account export integration.
-          </p>
-        </aside>
-        <div className="workbook-library__workspace">
-          <div className="workbook-workspace-controls">
-            {selected ? (
-              <>
-                {!focusMode ? (
-                  <button
-                    type="button"
-                    aria-expanded={pageNavigationOpen}
-                    onClick={() => setPageNavigationOpen((value) => !value)}
-                  >
-                    {pageNavigationOpen ? "Hide pages" : "Show pages"}
-                  </button>
-                ) : null}
-                <div role="group" aria-label="Workbook mode" className="workbook-mode-switch">
-                  <button
-                    type="button"
-                    aria-pressed={!showingDisplay}
-                    onClick={() => setDisplayMode(false)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={showingDisplay}
-                    disabled={pendingEdits}
-                    onClick={() => setDisplayMode(true)}
-                  >
-                    Display
-                  </button>
-                </div>
-              </>
-            ) : null}
-          </div>
-          {selected && selectedPages.length ? (
-            <>
-              {acceptedPage ? (
-                <WorkbookAssociations
-                  pageId={acceptedPage.id}
-                  getClient={getClient}
-                  refreshKey={contextLinks
-                    .map((link) => link.id)
-                    .sort()
-                    .join(",")}
-                />
-              ) : null}
-              {showingDisplay && acceptedPage ? (
-                <section className="workbook-reading-workspace" aria-label="Display mode">
-                  <header>
-                    <span className="eyebrow">{selected.title} · Saved page</span>
-                    <h2>{acceptedPage.title}</h2>
-                  </header>
-                  {!focusMode && pageNavigationOpen ? (
-                    <nav aria-label="Display pages" className="workbook-reading-pages">
-                      {selectedPages.map((page) => (
+                ))}
+              </details>
+            </div>
+            {workshopEnabled &&
+              !context &&
+              (!query ||
+                [
+                  starterWorkbook.title,
+                  "Frere Jacques",
+                  "Starter Workbook",
+                  ...starterWorkbook.pages.map((item) => item.title),
+                ].some((name) => name.toLocaleLowerCase().includes(query))) && (
+                <Link
+                  href={starterReaderHref(starterWorkbook.pages[0])}
+                  className={starterStyles.shelfLink}
+                  aria-disabled={pendingEdits || undefined}
+                  onClick={(event) => {
+                    if (pendingEdits) event.preventDefault();
+                  }}
+                >
+                  <WorkbookCover id={starterWorkbook.id} kind="WORKBOOK" sizes="43px" />
+                  <span>
+                    <small>Starter Workbook · {starterWorkbook.pages.length} pages</small>
+                    <strong>{starterWorkbook.title}</strong>
+                  </span>
+                </Link>
+              )}
+            {query ? (
+              <section className="workbook-search-results" aria-label="Matching pages">
+                <h2>Matching pages ({matchingPages.length})</h2>
+                {matchingPages.length ? (
+                  <ul>
+                    {matchingPages.map((page) => (
+                      <li key={page.id}>
                         <button
                           type="button"
-                          key={page.id}
-                          aria-current={page.id === acceptedPage.id ? "page" : undefined}
-                          onClick={() => selectWorkbook(selected.id, page.id)}
+                          onClick={() => selectWorkbook(page.workbook_id, page.id)}
                         >
-                          {page.title}
-                        </button>
-                      ))}
-                    </nav>
-                  ) : null}
-                  <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
-                </section>
-              ) : null}
-              <div
-                hidden={showingDisplay}
-                className={`workbook-editor-shell${focusMode || !pageNavigationOpen ? " workbook-editor-shell--page-only" : ""}${documentToolsOpen ? " workbook-editor-shell--tools" : ""}`}
-              >
-                <WorkbookEditorPrototype
-                  key={`${selected.id}-${initialPageId ?? "first"}`}
-                  persistent
-                  workbookTitle={selected.title}
-                  initialActivePageId={initialPageId ?? undefined}
-                  initialPages={selectedPages}
-                  onActivePageChange={setActivePage}
-                  onPendingChange={setPendingEdits}
-                  onCreatePage={async (title, document) =>
-                    upsertPage(await createPage(getClient(), selected.id, title, document))
-                  }
-                  onDuplicatePage={async (pageId) =>
-                    upsertPage(await duplicatePage(getClient(), pageId))
-                  }
-                  onDeletePage={async (pageId) => {
-                    await deletePage(getClient(), pageId);
-                    setPages((current) => current.filter((page) => page.id !== pageId));
-                  }}
-                  onReorderPages={async (ids) => {
-                    await reorderPages(getClient(), selected.id, ids);
-                    const positions = new Map(ids.map((id, position) => [id, position]));
-                    setPages((current) =>
-                      current.map((page) =>
-                        page.workbook_id === selected.id && positions.has(page.id)
-                          ? { ...page, position: positions.get(page.id) ?? page.position }
-                          : page,
-                      ),
-                    );
-                  }}
-                  onSavePage={async (page, requestId) => {
-                    const result = await savePage(
-                      getClient(),
-                      { ...page, revision: page.revision ?? 1 },
-                      requestId,
-                    );
-                    if (result.status === "conflict")
-                      return {
-                        status: "conflict",
-                        revision: result.revision,
-                        serverPage: result.page,
-                      };
-                    upsertPage(result.page);
-                    return { status: "accepted", revision: result.revision };
-                  }}
-                />
-                <button
-                  type="button"
-                  className="workbook-tools-toggle"
-                  aria-expanded={documentToolsOpen}
-                  onClick={() => setDocumentToolsOpen((open) => !open)}
-                >
-                  {documentToolsOpen ? "Hide document tools" : "Document import / export"}
-                </button>
-                <button
-                  type="button"
-                  className="workbook-tools-toggle"
-                  aria-expanded={historyOpen}
-                  onClick={() => setHistoryOpen((open) => !open)}
-                >
-                  {historyOpen ? "Hide recovery revisions" : "Recovery revisions"}
-                </button>
-                <section
-                  className="workbook-revisions"
-                  aria-labelledby="workbook-revisions-title"
-                  hidden={!historyOpen}
-                >
-                  <h2 id="workbook-revisions-title">Recovery revisions</h2>
-                  <p>
-                    The latest 50 accepted snapshots are retained. Restoring creates a new revision.
-                  </p>
-                  <button type="button" onClick={() => void showHistory()}>
-                    Load revision history
-                  </button>
-                  <ol>
-                    {(historyPageId === activePage?.id ? revisions : []).map((revision) => (
-                      <li key={revision.id}>
-                        Revision {revision.revision} ·{" "}
-                        {new Date(revision.created_at).toLocaleString()}{" "}
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (
-                              !activePage ||
-                              historyPageId !== activePage.id ||
-                              pendingEdits ||
-                              !window.confirm(
-                                `Restore revision ${revision.revision} as a new revision?`,
-                              )
-                            )
-                              return;
-                            const result = await restoreRevision(
-                              getClient(),
-                              activePage.id,
-                              revision.revision,
-                              activePage.revision ?? 1,
-                            );
-                            if (result.status === "conflict")
-                              setMessage("Restore conflict · reload before choosing a revision.");
-                            else window.location.reload();
-                          }}
-                        >
-                          Restore
+                          <strong>{page.title}</strong>
+                          <small>
+                            {workbooks.find((item) => item.id === page.workbook_id)?.title}
+                          </small>
                         </button>
                       </li>
                     ))}
-                  </ol>
-                </section>
-              </div>
-            </>
-          ) : (
-            <div className="workbook-library__empty">
-              <h2>Choose or create a Workbook</h2>
-              <p>Your pages and accepted revisions will appear here.</p>
+                  </ul>
+                ) : (
+                  <p>No matching active pages.</p>
+                )}
+              </section>
+            ) : null}
+            <h2>Active Workbooks ({workbooks.filter((item) => !item.archived_at).length})</h2>
+            {filteredWorkbooks.filter((item) => !item.archived_at).length ? null : (
+              <p>No matching Workbooks.</p>
+            )}
+            <div className="workbook-shelf-cards">
+              {filteredWorkbooks
+                .filter((item) => !item.archived_at)
+                .map((workbook) => (
+                  <article
+                    key={workbook.id}
+                    className={selectedId === workbook.id ? "is-selected" : ""}
+                  >
+                    <button
+                      type="button"
+                      aria-current={selectedId === workbook.id ? "true" : undefined}
+                      onClick={() => {
+                        selectWorkbook(workbook.id);
+                      }}
+                    >
+                      <WorkbookShelfJacket
+                        id={workbook.id}
+                        kind={workbook.kind}
+                        title={workbook.title}
+                      />
+                    </button>
+                    <small>
+                      {selectedId === workbook.id && (
+                        <span className="wb-shelf-current">Current · </span>
+                      )}
+                      {workbook.kind === "QUICK_NOTES"
+                        ? "Quick Notes"
+                        : `Updated ${new Date(workbook.updated_at).toLocaleDateString()}`}
+                      {" · "}
+                      {pages.filter((page) => page.workbook_id === workbook.id).length}{" "}
+                      {pages.filter((page) => page.workbook_id === workbook.id).length === 1
+                        ? "page"
+                        : "pages"}
+                      {pageLinks.some((link) => link.workbookId === workbook.id) &&
+                        ` · ${pageLinks.filter((link) => link.workbookId === workbook.id).length} linked`}
+                    </small>
+                    <details className="workbook-library__manage">
+                      <summary>Workbook actions</summary>
+                      <div>
+                        <button type="button" onClick={() => void rename(workbook)}>
+                          Rename
+                        </button>
+                        <button type="button" onClick={() => void describe(workbook)}>
+                          Description
+                        </button>
+                        <button type="button" onClick={() => void archive(workbook, true)}>
+                          Archive
+                        </button>
+                      </div>
+                    </details>
+                  </article>
+                ))}
             </div>
-          )}
+            <details>
+              <summary>
+                Archived Workbooks ({workbooks.filter((item) => item.archived_at).length})
+              </summary>
+              {workbooks
+                .filter((item) => item.archived_at)
+                .map((workbook) => (
+                  <article key={workbook.id}>
+                    <strong>{workbook.title}</strong>
+                    {workbook.kind === "QUICK_NOTES" ? (
+                      <ul
+                        className="workbook-library__archived-pages"
+                        aria-label="Archived Quick Note pages"
+                      >
+                        {pages
+                          .filter((page) => page.workbook_id === workbook.id)
+                          .sort((a, b) => a.position - b.position)
+                          .map((page) => (
+                            <li key={page.id}>{page.title}</li>
+                          ))}
+                      </ul>
+                    ) : null}
+                    <button type="button" onClick={() => void archive(workbook, false)}>
+                      Restore
+                    </button>
+                  </article>
+                ))}
+            </details>
+            <p className="workbook-export-disclosure">
+              Player export V1 does not yet include Workbook content. Download page JSON from the
+              editor when you need a portable copy; DATA-005 owns complete account export
+              integration.
+            </p>
+          </aside>
+          <div className="workbook-library__workspace">
+            {pageDetail && returnBook && (
+              <Link
+                className="text-link"
+                aria-disabled={pendingEdits}
+                onClick={(event) => {
+                  if (pendingEdits) event.preventDefault();
+                }}
+                href={`/workbooks?workbook=${returnBook.id}`}
+              >
+                Back to {returnBook.title}
+              </Link>
+            )}
+            {selected && !pageDetail && !focusMode && destinationPages.length > 0 && (
+              <section className="workbook-linked-pages" aria-label="Linked Pages">
+                <h2>Linked Pages</h2>
+                <ul>
+                  {destinationPages.map(({ page, home }) => (
+                    <li key={page.id}>
+                      <Link
+                        href={pageHref(page.id, selected.id)}
+                        aria-disabled={pendingEdits}
+                        onClick={(event) => {
+                          if (pendingEdits) event.preventDefault();
+                        }}
+                      >
+                        {page.title}
+                      </Link>
+                      <small>{home.title}</small>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {archivedPage && (
+              <p>
+                This Page belongs to an archived Workbook. Restore its Workbook on the shelf to edit
+                it.
+              </p>
+            )}
+            <div className="workbook-workspace-controls">
+              {!allPages && !context && showingDisplay && acceptedPage && (
+                <Link
+                  className="action-button action-button--secondary"
+                  href={pageHref(acceptedPage.id)}
+                >
+                  Organize Page
+                </Link>
+              )}
+              {workshopEnabled &&
+                !context &&
+                showingDisplay &&
+                acceptedPage &&
+                !selected?.archived_at && (
+                  <Link
+                    className="action-button action-button--secondary"
+                    href={`/workshop?page=${acceptedPage.id}`}
+                  >
+                    Open in Workshop
+                  </Link>
+                )}
+              {selected && !archivedPage ? (
+                <>
+                  {!focusMode && !pageDetail ? (
+                    <button
+                      type="button"
+                      aria-expanded={pageNavigationOpen}
+                      onClick={() => setPageNavigationOpen((value) => !value)}
+                    >
+                      {pageNavigationOpen ? "Hide pages" : "Show pages"}
+                    </button>
+                  ) : null}
+                  <div role="group" aria-label="Workbook mode" className="workbook-mode-switch">
+                    <button
+                      type="button"
+                      aria-pressed={!showingDisplay}
+                      onClick={() => setDisplayMode(false)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={showingDisplay}
+                      disabled={pendingEdits}
+                      onClick={() => setDisplayMode(true)}
+                    >
+                      Display
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+            {selected && selectedPages.length ? (
+              <>
+                {pageDetail && acceptedPage ? (
+                  <WorkbookPageFiling
+                    key={acceptedPage.id}
+                    page={acceptedPage}
+                    home={selected}
+                    workbooks={workbooks}
+                    getClient={getClient}
+                    linkedBooks={linkedBooks}
+                    disabled={pendingEdits}
+                    onVariation={upsertPage}
+                    onMembershipChange={(workbookId, linked) =>
+                      setPageLinks((current) => {
+                        const other = current.filter(
+                          (item) =>
+                            item.pageId !== acceptedPage.id || item.workbookId !== workbookId,
+                        );
+                        return linked ? [...other, { workbookId, pageId: acceptedPage.id }] : other;
+                      })
+                    }
+                  />
+                ) : acceptedPage ? (
+                  <WorkbookAssociations
+                    home={selected}
+                    linkedBooks={linkedBooks}
+                    disabled={pendingEdits}
+
+                    pageId={acceptedPage.id}
+                    getClient={getClient}
+                    refreshKey={contextLinks
+                      .map((link) => link.id)
+                      .sort()
+                      .join(",")}
+                  />
+                ) : null}
+                {showingDisplay && acceptedPage ? (
+                  <div className="workbook-reading-layout">
+                    {!focusMode && pageNavigationOpen && !pageDetail ? (
+                      <nav aria-label="Display pages" className="workbook-reading-pages">
+                        <h3>Pages</h3>
+                        {selectedPages.map((page) => (
+                          <button
+                            type="button"
+                            key={page.id}
+                            aria-current={page.id === acceptedPage.id ? "page" : undefined}
+                            onClick={() => selectWorkbook(selected.id, page.id)}
+                          >
+                            {page.title}
+                          </button>
+                        ))}
+                      </nav>
+                    ) : null}
+                    <section
+                      className="workbook-reading-workspace workbook-print-target"
+                      aria-label="Display mode"
+                    >
+                      <header className="workbook-reading-heading">
+                        <div>
+                          <span className="eyebrow">{selected.title} · Saved page</span>
+                          <h2>{acceptedPage.title}</h2>
+                        </div>
+                        <button
+                          type="button"
+                          className="workbook-print-action"
+                          onClick={() => window.print()}
+                          aria-label="Print or save current Workbook page as PDF"
+                          title="Opens your browser print dialog. Choose Save as PDF as the destination."
+                        >
+                          Print / Save as PDF
+                        </button>
+                      </header>
+                      <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
+                    </section>
+                  </div>
+                ) : null}
+                {(!pageDetail || !showingDisplay) && (
+                  <div
+                    hidden={showingDisplay}
+                    className={`workbook-editor-shell${focusMode || !pageNavigationOpen ? " workbook-editor-shell--page-only" : ""}${documentToolsOpen ? " workbook-editor-shell--tools" : ""}`}
+                  >
+                    <WorkbookEditorPrototype
+                      key={`${selected.id}-${initialPageId ?? "first"}`}
+                      singlePage={pageDetail}
+                      persistent
+                      workbookTitle={selected.title}
+                      initialActivePageId={initialPageId ?? undefined}
+                      initialPages={selectedPages}
+                      onActivePageChange={setActivePage}
+                      onPendingChange={setPendingEdits}
+                      onCreatePage={async (title, document) =>
+                        upsertPage(await createPage(getClient(), selected.id, title, document))
+                      }
+                      onDuplicatePage={async (pageId) =>
+                        upsertPage(await duplicatePage(getClient(), pageId))
+                      }
+                      onDeletePage={async (pageId) => {
+                        await deletePage(getClient(), pageId);
+                        setPages((current) => current.filter((page) => page.id !== pageId));
+                      }}
+                      onReorderPages={async (ids) => {
+                        await reorderPages(getClient(), selected.id, ids);
+                        const positions = new Map(ids.map((id, position) => [id, position]));
+                        setPages((current) =>
+                          current.map((page) =>
+                            page.workbook_id === selected.id && positions.has(page.id)
+                              ? { ...page, position: positions.get(page.id) ?? page.position }
+                              : page,
+                          ),
+                        );
+                      }}
+                      onSavePage={async (page, requestId) => {
+                        const result = await savePage(
+                          getClient(),
+                          { ...page, revision: page.revision ?? 1 },
+                          requestId,
+                        );
+                        if (result.status === "conflict")
+                          return {
+                            status: "conflict",
+                            revision: result.revision,
+                            serverPage: result.page,
+                          };
+                        upsertPage(result.page);
+                        return { status: "accepted", revision: result.revision };
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="workbook-tools-toggle"
+                      aria-expanded={documentToolsOpen}
+                      onClick={() => setDocumentToolsOpen((open) => !open)}
+                    >
+                      {documentToolsOpen ? "Hide document tools" : "Document import / export"}
+                    </button>
+                    <button
+                      type="button"
+                      className="workbook-tools-toggle"
+                      aria-expanded={historyOpen}
+                      onClick={() => setHistoryOpen((open) => !open)}
+                    >
+                      {historyOpen ? "Hide recovery revisions" : "Recovery revisions"}
+                    </button>
+                    <section
+                      className="workbook-revisions"
+                      aria-labelledby="workbook-revisions-title"
+                      hidden={!historyOpen}
+                    >
+                      <h2 id="workbook-revisions-title">Recovery revisions</h2>
+                      <p>
+                        The latest 50 accepted snapshots are retained. Restoring creates a new
+                        revision.
+                      </p>
+                      <button type="button" onClick={() => void showHistory()}>
+                        Load revision history
+                      </button>
+                      <ol>
+                        {(historyPageId === activePage?.id ? revisions : []).map((revision) => (
+                          <li key={revision.id}>
+                            Revision {revision.revision} ·{" "}
+                            {new Date(revision.created_at).toLocaleString()}{" "}
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (
+                                  !activePage ||
+                                  historyPageId !== activePage.id ||
+                                  pendingEdits ||
+                                  !window.confirm(
+                                    `Restore revision ${revision.revision} as a new revision?`,
+                                  )
+                                )
+                                  return;
+                                const result = await restoreRevision(
+                                  getClient(),
+                                  activePage.id,
+                                  revision.revision,
+                                  activePage.revision ?? 1,
+                                );
+                                if (result.status === "conflict")
+                                  setMessage(
+                                    "Restore conflict · reload before choosing a revision.",
+                                  );
+                                else window.location.reload();
+                              }}
+                            >
+                              Restore
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="workbook-library__empty">
+                <h2>
+                  {pageDetail
+                    ? "Page unavailable"
+                    : (selected?.title ?? "Choose or create a Workbook")}
+                </h2>
+                <p>
+                  {selected
+                    ? "This Workbook has no pages."
+                    : "Your pages and accepted revisions will appear here."}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -1,17 +1,31 @@
 "use client";
 
+import { WorkbookCover } from "./workbook-cover";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { readHomeOverview, type HomeOverview } from "@/lib/ux/home-overview";
+import { hasStarterDashboard, learningDirection } from "@/lib/ux/learning-home";
+import {
+  isLearningPreference,
+  learningFocusOptions,
+  readLearningFocus,
+  readLearningInterest,
+} from "@/lib/onboarding/learning-preferences";
+import type { ProfileSnapshot } from "@/lib/profile/repository";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import {
   AtlasBrand,
-  AtlasCompass,
   AtlasDomainIcon,
+  AtlasStageArtwork,
+  AtlasStageMarker,
   AtlasStatus,
   type AtlasDomain,
 } from "./studio-atlas-primitives";
+
+const workbookDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 const visitorFeatures: Array<{ title: string; text: string; domain: AtlasDomain }> = [
   {
@@ -46,20 +60,164 @@ const visitorFeatures: Array<{ title: string; text: string; domain: AtlasDomain 
   },
 ];
 
+type PlayerOverview = Extract<HomeOverview, { kind: "player" }>;
+
+function VisitorHero() {
+  return (
+    <div className="sa-landing-hero">
+      <picture className="sa-landing-art">
+        <source
+          media="(max-width: 40rem)"
+          srcSet="/images/studio-atlas/landing/ridge-portrait.webp"
+          width={540}
+          height={959}
+        />
+        <source
+          media="(max-width: 74.99rem)"
+          srcSet="/images/studio-atlas/landing/ridge-medium.webp"
+          width={1000}
+          height={500}
+        />
+        <Image
+          src="/images/studio-atlas/landing/ridge-wide.webp"
+          width={1600}
+          height={800}
+          alt=""
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
+        />
+      </picture>
+      <div className="sa-landing-title">
+        <p className="sa-eyebrow">
+          Learn guitar · <span>Play Quests</span>
+        </p>
+        <h1 id="sa-home-title">Make your next musical discovery.</h1>
+      </div>
+      <div className="sa-landing-details">
+        <p>Play your first notes, develop a skill, or turn today’s practice into a Quest.</p>
+        <div className="sa-actions">
+          <Link className="sa-button sa-button--primary" href="/onboarding">
+            Start playing
+          </Link>
+          <Link
+            className="sa-button sa-button--quiet"
+            href="/profile?account=signin"
+            aria-label="Sign in to an existing Player"
+          >
+            <span>
+              Sign in<span className="sa-landing-account-detail"> to an existing Player</span>
+            </span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlayerHero({ overview }: { overview: PlayerOverview }) {
+  const direction =
+    overview.action.kind === "quick" && overview.preferences?.initialized
+      ? learningDirection(overview.preferences)
+      : null;
+  const primary = direction ?? overview.action;
+  return (
+    <section className="sa-hero sa-home-hero--player">
+      <div className="sa-hero-copy">
+        <p className="sa-eyebrow">
+          {overview.action.kind === "session"
+            ? "Resume practice"
+            : overview.action.kind === "quest"
+              ? "Your Quest"
+              : direction
+                ? "Your starting point"
+                : "Explore"}
+        </p>
+        <h2>{primary.title}</h2>
+        {overview.action.kind === "quest" ? (
+          <p className="sa-home-quest-detail">
+            <span>{overview.action.detail}</span>
+            <AtlasStageMarker stage={overview.action.stage} />
+          </p>
+        ) : (
+          <p>{primary.detail}</p>
+        )}
+        <div className="sa-actions">
+          <Link className="sa-button sa-button--primary" href={primary.href}>
+            {primary.label}
+          </Link>
+          {overview.action.kind === "quest" ||
+          (overview.action.kind === "quick" && primary.href !== "/generate") ? (
+            <Link className="sa-button sa-button--secondary" href="/generate">
+              Quick Quest
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LearningPreferences({
+  profile,
+  showDirection,
+}: {
+  profile: ProfileSnapshot;
+  showDirection: boolean;
+}) {
+  const focus = readLearningFocus(profile.goals);
+  const selected = learningFocusOptions.find((option) => option.id === focus);
+  const interest = readLearningInterest(profile.goals);
+  const experience = (
+    {
+      NEW_TO_GUITAR: "New to guitar",
+      SOME_EXPERIENCE: "Some playing experience",
+      EXPERIENCED: "Experienced guitarist",
+    } as Record<string, string>
+  )[profile.experienceBackground];
+  const direction = showDirection ? learningDirection(profile) : null;
+  return (
+    <section
+      className="sa-panel sa-learning-preferences"
+      aria-labelledby="sa-learning-preferences-title"
+    >
+      <div>
+        <h2 id="sa-learning-preferences-title">Your learning preferences</h2>
+        <p>
+          {[experience, selected?.label].filter(Boolean).join(" · ") ||
+            "Choose a focus whenever you’re ready."}
+        </p>
+        {interest ? <p>Music you’d like to play: {interest}</p> : null}
+        {direction && direction.href !== "/profile#profile-learning-title" ? (
+          <Link className="text-link" href={direction.href}>
+            {direction.label}
+          </Link>
+        ) : null}
+      </div>
+      <Link className="sa-button sa-button--quiet" href="/profile#profile-learning-title">
+        Edit learning preferences
+      </Link>
+    </section>
+  );
+}
+
 export function StudioAtlasHome() {
   const [overview, setOverview] = useState<HomeOverview | null>(null);
   const [failed, setFailed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const client = createBrowserSupabaseClient();
     let observedOwner: string | null | undefined;
+    let observedAnonymous: boolean | undefined;
     let active = true;
     let generation = 0;
     const load = async () => {
       const request = ++generation;
       setOverview(null);
       setFailed(false);
+      setExpanded(false);
       try {
         const result = await readHomeOverview(client);
         if (active && request === generation) setOverview(result);
@@ -69,14 +227,18 @@ export function StudioAtlasHome() {
     };
     let timer = window.setTimeout(() => void load(), 0);
     const { data } = client.auth.onAuthStateChange((event, session) => {
+      const owner = session?.user.id ?? null;
+      const anonymous = session?.user.is_anonymous;
       if (event === "INITIAL_SESSION") {
-        observedOwner = session?.user.id ?? null;
+        observedOwner = owner;
+        observedAnonymous = anonymous;
         return;
       }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      const owner = session?.user.id ?? null;
-      if (event !== "USER_UPDATED" && observedOwner === owner) return;
+      if (event !== "USER_UPDATED" && observedOwner === owner && observedAnonymous === anonymous)
+        return;
       observedOwner = owner;
+      observedAnonymous = anonymous;
       generation += 1;
       setOverview(null);
       setFailed(false);
@@ -90,8 +252,17 @@ export function StudioAtlasHome() {
     };
   }, [attempt]);
 
+  const starter = overview?.kind === "player" && hasStarterDashboard(overview);
+  const showModules = !starter || expanded;
+  const goals =
+    overview?.kind === "player"
+      ? (overview.preferences?.goals.filter((goal) => !isLearningPreference(goal)) ?? [])
+      : [];
   return (
-    <section className="studio-atlas sa-home" aria-labelledby="sa-home-title">
+    <section
+      className={`studio-atlas sa-home${overview?.kind === "visitor" ? " sa-home--visitor" : ""}`}
+      aria-labelledby="sa-home-title"
+    >
       <header className="sa-header">
         <AtlasBrand />
         <Link className="sa-button sa-button--secondary" href="/profile">
@@ -99,12 +270,12 @@ export function StudioAtlasHome() {
         </Link>
       </header>
       {overview?.kind === "player" ? (
-        <h1 id="sa-home-title">
+        <h1 className="sa-home-welcome" id="sa-home-title">
           {overview.name ? `Welcome, ${overview.name}` : "Your musical journey"}
         </h1>
-      ) : (
+      ) : overview?.kind !== "visitor" ? (
         <h1 id="sa-home-title">Your musical journey</h1>
-      )}
+      ) : null}
       {failed ? (
         <section className="sa-panel" role="alert">
           <h2>Your journey is unavailable</h2>
@@ -119,171 +290,189 @@ export function StudioAtlasHome() {
         </section>
       ) : !overview ? (
         <p role="status">Loading your musical journey…</p>
-      ) : overview.kind === "visitor" || overview.kind === "setup" ? (
+      ) : overview.kind === "visitor" ? (
+        <VisitorHero />
+      ) : overview.kind === "setup" ? (
         <section className="sa-hero">
           <div className="sa-hero-copy">
-            <p className="sa-eyebrow">Discover · Develop · Create</p>
-            <h2>Make your next musical discovery.</h2>
+            <p className="sa-eyebrow">Welcome</p>
+            <h2>Make this your learning space</h2>
             <p>
-              {overview.kind === "setup"
-                ? "Finish your Player setup to personalize your practice."
-                : "Explore focused guitar quests, meaningful practice and your own musical journal."}
+              Tell us how much you’ve played and what you’d like to try. Your Home will suggest a
+              place to start.
             </p>
             <div className="sa-actions">
               <Link className="sa-button sa-button--primary" href="/onboarding">
-                {overview.kind === "setup" ? "Continue setup" : "Start playing"}
+                Continue setup
               </Link>
-              <Link className="sa-button sa-button--secondary" href="/profile">
-                Access your Player
+              <Link className="sa-button sa-button--secondary" href="/onboarding?next=/generate">
+                Just play Quests
+              </Link>
+              <Link className="text-link" href="/profile?account=signin">
+                Sign in to an existing Player
               </Link>
             </div>
-          </div>
-          <div className="sa-hero-art" aria-hidden="true">
-            <AtlasCompass className="sa-hero-compass" />
           </div>
         </section>
       ) : (
         <>
+          <PlayerHero overview={overview} />
+          {overview.preferences?.initialized ? (
+            <LearningPreferences
+              profile={overview.preferences}
+              showDirection={
+                overview.action.kind !== "quick" &&
+                readLearningFocus(overview.preferences.goals) !== "quests"
+              }
+            />
+          ) : null}
           {overview.anonymous ? (
             <div className="sa-panel sa-home-guest">
               <p>
-                You are practicing as a guest. Protect your progress to recover it on another
-                device.
+                You are practicing as a guest. Your starting point is saved for this guest. Confirm
+                an email to keep access on another device.
               </p>
-              <Link className="sa-button sa-button--secondary" href="/profile">
-                Protect your progress
-              </Link>
-            </div>
-          ) : null}
-          <section className="sa-hero">
-            <div className="sa-hero-copy">
-              <p className="sa-eyebrow">
-                {overview.action.kind === "session"
-                  ? "Resume practice"
-                  : overview.action.kind === "quest"
-                    ? "Your Quest"
-                    : "Explore"}
-              </p>
-              <h2>{overview.action.title}</h2>
-              <p>{overview.action.detail}</p>
               <div className="sa-actions">
-                <Link className="sa-button sa-button--primary" href={overview.action.href}>
-                  {overview.action.label}
+                <Link className="sa-button sa-button--secondary" href="/profile?account=protect">
+                  Protect your progress
                 </Link>
-                {overview.action.kind === "quest" ? (
-                  <Link className="sa-button sa-button--secondary" href="/generate">
-                    Quick Quest
-                  </Link>
-                ) : null}
+                <Link className="sa-button sa-button--secondary" href="/profile?account=signin">
+                  Sign in to an existing Player
+                </Link>
               </div>
             </div>
-            <div className="sa-hero-art" aria-hidden="true">
-              <AtlasCompass className="sa-hero-compass" />
-            </div>
-          </section>
-          <div className="sa-component-grid">
-            <section className="sa-panel" aria-labelledby="sa-home-training">
-              <p className="sa-eyebrow">Next practice</p>
-              <h2 id="sa-home-training">Today&apos;s training</h2>
-              {overview.training?.uniqueTop ? (
-                <>
-                  <h3>{overview.training.uniqueTop.skill}</h3>
-                  <p>{overview.training.uniqueTop.intentLabel}</p>
-                  <p>{overview.training.uniqueTop.reasons[0]}</p>
-                </>
-              ) : overview.training?.isTopTie ? (
-                <p>Several targets have equal priority. Choose a focus in Training.</p>
-              ) : overview.training ? (
-                <p>No supported recommendation is available yet.</p>
-              ) : (
-                <p>Training recommendations are unavailable.</p>
-              )}
-              <p>
-                Based on stored evidence. Open Training to refresh readiness and select a target.
-              </p>
-              <Link className="sa-button sa-button--secondary" href="/training">
-                Open Training
-              </Link>
-            </section>
-            <section className="sa-panel" aria-labelledby="sa-home-development">
-              <p className="sa-eyebrow">Recorded development</p>
-              <h2 id="sa-home-development">Your progress</h2>
-              {overview.progress ? (
-                <>
-                  <h3>Character Level {overview.progress.progress.level}</h3>
-                  <p>{overview.progress.progress.practiceXp.toLocaleString()} practice XP</p>
-                  <progress
-                    className="sa-home-progress"
-                    aria-label="Practice XP toward next Character Level"
-                    max={100}
-                    value={overview.progress.progress.progressPercent}
-                  />
+          ) : null}
+          {starter ? (
+            <button
+              type="button"
+              className="sa-button sa-button--secondary sa-dashboard-toggle"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "Hide full dashboard" : "Show full dashboard"}
+            </button>
+          ) : null}
+          {showModules ? (
+            <>
+              <div className="sa-component-grid">
+                <section className="sa-panel" aria-labelledby="sa-home-training">
+                  <p className="sa-eyebrow">Next practice</p>
+                  <h2 id="sa-home-training">Today&apos;s training</h2>
+                  {overview.training?.uniqueTop ? (
+                    <>
+                      <h3>{overview.training.uniqueTop.skill}</h3>
+                      <p>{overview.training.uniqueTop.intentLabel}</p>
+                      <p>{overview.training.uniqueTop.reasons[0]}</p>
+                    </>
+                  ) : overview.training?.isTopTie ? (
+                    <p>Several targets have equal priority. Choose a focus in Training.</p>
+                  ) : overview.training ? (
+                    <p>No supported recommendation is available yet.</p>
+                  ) : (
+                    <p>Training recommendations are unavailable.</p>
+                  )}
                   <p>
-                    {overview.progress.progress.xpIntoLevel.toLocaleString()} /{" "}
-                    {overview.progress.progress.xpForNextLevel.toLocaleString()} XP toward next
-                    level.
+                    Based on stored evidence. Open Training to refresh readiness and select a
+                    target.
                   </p>
-                </>
-              ) : (
-                <p>Practice XP is unavailable.</p>
-              )}
-              {overview.training?.uniqueTop ? (
-                <>
-                  <p>Training focus: {overview.training.uniqueTop.skill}</p>
-                  <AtlasStatus
-                    kind={
-                      overview.training.uniqueTop.source.candidate.skill.assessment_status ===
-                      "ESTIMATED"
-                        ? "estimated"
-                        : overview.training.uniqueTop.source.candidate.skill.assessment_status ===
-                            "ESTABLISHED"
-                          ? "information"
-                          : "unknown"
-                    }
-                  >
-                    {overview.training.uniqueTop.source.candidate.skill.assessment_status}
-                    {overview.training.uniqueTop.source.candidate.skill.visible_level
-                      ? ` · Level ${overview.training.uniqueTop.source.candidate.skill.visible_level}`
-                      : ""}
-                  </AtlasStatus>
-                </>
-              ) : null}
-              <p>Practice XP reflects effort, not overall musical ability.</p>
-              <Link className="sa-button sa-button--secondary" href="/character">
-                View development
-              </Link>
-            </section>
-          </div>
-          <section className="sa-panel" aria-labelledby="sa-home-workbooks">
-            <h2 id="sa-home-workbooks">Recent Workbooks</h2>
-            {overview.workbooks === null ? (
-              <p>Workbook metadata is unavailable.</p>
-            ) : overview.workbooks.length === 0 ? (
-              <p>Your musical journal starts here. Capture an idea or save something you learn.</p>
-            ) : (
-              <ul className="sa-home-notebooks">
-                {overview.workbooks.map((book) => (
-                  <li key={book.id}>
-                    <span className="sa-home-notebook-art" aria-hidden="true">
-                      <AtlasCompass />
-                    </span>
-                    <strong>{book.title}</strong>
-                    <span>{book.kind === "QUICK_NOTES" ? "Quick notes" : "Workbook"}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link className="sa-button sa-button--secondary" href="/workbooks">
-              Open Workbooks
-            </Link>
-          </section>
+                  <Link className="sa-button sa-button--secondary" href="/training">
+                    Open Training
+                  </Link>
+                </section>
+                <section className="sa-panel" aria-labelledby="sa-home-development">
+                  <p className="sa-eyebrow">Recorded development</p>
+                  <h2 id="sa-home-development">Your progress</h2>
+                  {overview.progress ? (
+                    <>
+                      <h3>Character Level {overview.progress.progress.level}</h3>
+                      <p>{overview.progress.progress.practiceXp.toLocaleString()} practice XP</p>
+                      <progress
+                        className="sa-home-progress"
+                        aria-label="Practice XP toward next Character Level"
+                        max={100}
+                        value={overview.progress.progress.progressPercent}
+                      />
+                      <p>
+                        {overview.progress.progress.xpIntoLevel.toLocaleString()} /{" "}
+                        {overview.progress.progress.xpForNextLevel.toLocaleString()} XP toward next
+                        level.
+                      </p>
+                    </>
+                  ) : (
+                    <p>Practice XP is unavailable.</p>
+                  )}
+                  {overview.training?.uniqueTop ? (
+                    <>
+                      <p>Training focus: {overview.training.uniqueTop.skill}</p>
+                      <AtlasStatus
+                        kind={
+                          overview.training.uniqueTop.source.candidate.skill.assessment_status ===
+                          "ESTIMATED"
+                            ? "estimated"
+                            : overview.training.uniqueTop.source.candidate.skill
+                                  .assessment_status === "ESTABLISHED"
+                              ? "information"
+                              : "unknown"
+                        }
+                      >
+                        {overview.training.uniqueTop.source.candidate.skill.assessment_status}
+                        {overview.training.uniqueTop.source.candidate.skill.visible_level
+                          ? ` · Level ${overview.training.uniqueTop.source.candidate.skill.visible_level}`
+                          : ""}
+                      </AtlasStatus>
+                    </>
+                  ) : null}
+                  <p>Practice XP reflects effort, not overall musical ability.</p>
+                  <Link className="sa-button sa-button--secondary" href="/character">
+                    View development
+                  </Link>
+                </section>
+              </div>
+              <section
+                className="sa-panel sa-home-workbook-panel"
+                aria-labelledby="sa-home-workbooks"
+              >
+                <div className="sa-home-workbook-header">
+                  <h2 id="sa-home-workbooks">Recent Workbooks</h2>
+                  <Link className="sa-button sa-button--secondary" href="/workbooks">
+                    Open Workbooks
+                  </Link>
+                </div>
+                {overview.workbooks === null ? (
+                  <p>Workbook metadata is unavailable.</p>
+                ) : overview.workbooks.length === 0 ? (
+                  <p>
+                    Your musical journal starts here. Capture an idea or save something you learn.
+                  </p>
+                ) : (
+                  <ul className="sa-home-workbook-shelf">
+                    {overview.workbooks.map((book) => (
+                      <li key={book.id}>
+                        <Link
+                          className="sa-home-workbook-link"
+                          href={`/workbooks?workbook=${book.id}`}
+                        >
+                          <WorkbookCover id={book.id} kind={book.kind} />
+                          <span className="sa-home-workbook-caption">
+                            <strong>{book.title}</strong>
+                            <time dateTime={book.updated_at}>
+                              Updated {workbookDate.format(new Date(book.updated_at))}
+                            </time>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          ) : null}
         </>
       )}
-      {overview?.kind === "visitor" || overview?.kind === "setup" ? (
+      {overview?.kind === "visitor" ? (
         <section aria-labelledby="sa-visitor-features">
           <div className="sa-section-title">
             <h2 id="sa-visitor-features">Make every practice count</h2>
-            <p>Find your own way through music.</p>
           </div>
           <div className="sa-home-module-grid">
             {visitorFeatures.map((feature) => (
@@ -302,42 +491,49 @@ export function StudioAtlasHome() {
           </div>
           <div className="sa-actions sa-visitor-cta">
             <Link className="sa-button sa-button--primary" href="/onboarding">
-              {overview.kind === "setup" ? "Finish Player setup" : "Create your Player"}
+              Create your Player
             </Link>
-            <Link className="sa-button sa-button--secondary" href="/profile">
-              Sign in or protect your progress
+            <Link className="sa-button sa-button--secondary" href="/profile?account=signin">
+              Sign in to an existing Player
             </Link>
           </div>
         </section>
-      ) : overview?.kind === "player" ? (
+      ) : overview?.kind === "player" && showModules ? (
         <>
-          <section className="sa-panel" aria-labelledby="sa-home-quests">
-            <h2 id="sa-home-quests">Recent Quests</h2>
+          <section className="sa-panel sa-home-quest-panel" aria-labelledby="sa-home-quests">
+            <div className="sa-home-quest-header">
+              <h2 id="sa-home-quests">Recent Quests</h2>
+              <Link className="sa-button sa-button--secondary" href="/quests">
+                Open Quest library
+              </Link>
+            </div>
             {overview.recentQuests === null ? (
               <p>Recent Quests are unavailable.</p>
             ) : overview.recentQuests.length === 0 ? (
               <p>Your discoveries will appear here after you save or start a Quest.</p>
             ) : (
-              <ul className="sa-home-notebooks sa-home-quests">
+              <ul className="sa-home-quests">
                 {overview.recentQuests.map((quest) => (
                   <li key={quest.id}>
-                    <Link className="sa-home-quest-card" href={`/quest/${quest.id}`}>
-                      <span className="sa-home-notebook-art" aria-hidden="true">
-                        <AtlasCompass />
+                    <Link
+                      className="sa-home-quest-card"
+                      data-stage={journeyStageContent[quest.stage].label}
+                      href={`/quest/${quest.id}`}
+                    >
+                      <span className="sa-home-quest-banner">
+                        <AtlasStageArtwork stage={quest.stage} placement="card" />
+                        <AtlasStageMarker stage={quest.stage} />
                       </span>
-                      <strong>{quest.title}</strong>
-                      <span>{quest.skill}</span>
-                      <small>
-                        {quest.status} · {quest.stage}
-                      </small>
+                      <span className="sa-home-quest-caption">
+                        <strong>{quest.title}</strong>
+                        <span className="sa-home-quest-skill">{quest.skill}</span>
+                        <span className="sa-home-quest-status">{quest.status}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-            <Link className="sa-button sa-button--secondary" href="/quests">
-              Open Quest library
-            </Link>
           </section>
           <div className="sa-home-module-grid">
             <section className="sa-panel sa-boredom-buster" aria-labelledby="sa-boredom">
@@ -409,11 +605,11 @@ export function StudioAtlasHome() {
               <h2 id="sa-learning-path">Learning path</h2>
               {overview.preferences === null ? (
                 <p>Your goals are unavailable.</p>
-              ) : overview.preferences.goals.length === 0 ? (
+              ) : goals.length === 0 ? (
                 <p>Choose Skills or musical domains to shape your personal learning direction.</p>
               ) : (
                 <ul className="sa-home-goals">
-                  {overview.preferences.goals.slice(0, 4).map((goal, index) => (
+                  {goals.slice(0, 4).map((goal, index) => (
                     <li key={goal.id ?? index}>
                       {goal.kind === "OBJECTIVE"
                         ? goal.objective
@@ -443,10 +639,6 @@ export function StudioAtlasHome() {
           </div>
         </>
       ) : null}
-      <p className="sa-preview-note">
-        F2 dashboard preview · actual Player records when available. Existing production routes
-        remain unchanged.
-      </p>
     </section>
   );
 }

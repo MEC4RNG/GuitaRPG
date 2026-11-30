@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { parseWorkbookRouteContext, workbookContextHref } from "@/lib/workbook/context";
+import {
+  parseStandaloneWorkbookTarget,
+  parseWorkbookRouteContext,
+  workbookContextHref,
+} from "@/lib/workbook/context";
 import {
   assignExploreModulePage,
   attachExploreModulePage,
@@ -12,6 +16,21 @@ import {
 
 const quest = "11111111-1111-4111-8111-111111111111";
 const page = "22222222-2222-4222-8222-222222222222";
+const workbook = "aa33aa33-3333-4333-8333-333333333333";
+
+describe("standalone Workbook links", () => {
+  it("accepts one Workbook ID and preserves existing page and context targets", () => {
+    expect(parseStandaloneWorkbookTarget({ workbook: workbook.toUpperCase() })).toEqual({
+      kind: "workbook",
+      id: workbook,
+    });
+    expect(parseStandaloneWorkbookTarget({ workbook, page })).toEqual({ kind: "page", id: page });
+    expect(parseStandaloneWorkbookTarget({ workbook, quest })).toBeNull();
+    expect(parseStandaloneWorkbookTarget({ workbook, codex_module: "lesson" })).toBeNull();
+    expect(parseStandaloneWorkbookTarget({ workbook: [workbook, workbook] })).toBeNull();
+    expect(parseStandaloneWorkbookTarget({ workbook: "../other" })).toBeNull();
+  });
+});
 
 describe("JRN-004 Workbook context", () => {
   it("accepts bounded owner context and rejects unsafe or malformed input", () => {

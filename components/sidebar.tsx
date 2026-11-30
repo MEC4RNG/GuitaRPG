@@ -1,12 +1,13 @@
 import Link from "next/link";
 
-import { NAVIGATION_GROUPS, isRouteActive } from "@/lib/navigation";
+import type { NavigationGroup } from "@/lib/navigation";
 
 import { NavigationIcon } from "./navigation-icon";
 import { AtlasCompass } from "./studio-atlas-primitives";
 
 type SidebarProps = {
-  pathname: string;
+  groups: NavigationGroup[];
+  activeHref?: string;
   atlas?: boolean;
   atlasHome?: string;
   collapsed?: boolean;
@@ -14,7 +15,8 @@ type SidebarProps = {
 };
 
 export function Sidebar({
-  pathname,
+  groups,
+  activeHref,
   atlas = false,
   atlasHome = "/",
   collapsed = false,
@@ -52,27 +54,21 @@ export function Sidebar({
       ) : null}
 
       <nav className="sidebar__nav" id="primary-sidebar-links">
-        {NAVIGATION_GROUPS.map((group) => (
-          <section
+        {groups.map((group) => (
+          <div
             className="nav-group"
-            key={group.label}
-            aria-labelledby={`nav-group-${group.label.toLowerCase()}`}
+            key={group.label ?? "home"}
+            role={group.label ? "group" : undefined}
+            aria-labelledby={group.label ? `nav-${group.label}` : undefined}
           >
-            <h2 id={`nav-group-${group.label.toLowerCase()}`}>{group.label}</h2>
+            {group.label ? <h2 id={`nav-${group.label}`}>{group.label}</h2> : null}
             <div className="nav-group__items">
               {group.items.map((item) => {
-                const href = atlas && item.href === "/" ? atlasHome : item.href;
-                const active =
-                  isRouteActive(pathname, href) ||
-                  (atlas &&
-                    ((item.href === "/quests" && pathname.startsWith("/quest/")) ||
-                      (item.href === "/" && pathname === "/prototype/studio-atlas/home") ||
-                      (item.href === "/codex" && pathname.startsWith("/prototype/codex-v2"))));
-
+                const active = activeHref === item.href;
                 return (
                   <Link
                     className={`nav-link${active ? " nav-link--active" : ""}`}
-                    href={href}
+                    href={item.href}
                     aria-label={atlas ? item.label : undefined}
                     title={atlas && collapsed ? item.label : undefined}
                     key={item.href}
@@ -84,20 +80,8 @@ export function Sidebar({
                   </Link>
                 );
               })}
-              {atlas && group.label === "Learn" ? (
-                <Link
-                  className={`nav-link${pathname === "/workbooks" ? " nav-link--active" : ""}`}
-                  href="/workbooks"
-                  aria-current={pathname === "/workbooks" ? "page" : undefined}
-                  aria-label="Workbooks"
-                  title={collapsed ? "Workbooks" : undefined}
-                >
-                  <NavigationIcon icon="quests" />
-                  <span className="atlas-rail-label">Workbooks</span>
-                </Link>
-              ) : null}
             </div>
-          </section>
+          </div>
         ))}
       </nav>
 

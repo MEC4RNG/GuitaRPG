@@ -4,12 +4,16 @@ import {
   type WorkbookDocumentV1,
 } from "./document-v1";
 
+import { partitionWorkbookPages, referencedPageId, type WorkbookPageLink } from "./page-reference";
+export type { WorkbookPageLink } from "./page-reference";
+
 type ErrorValue = { message: string; code?: string; name?: string } | null;
 type Result<T> = PromiseLike<{ data: T | null; error: ErrorValue }>;
 type Query<T> = Result<T> & {
   select(columns: string): Query<T>;
   eq(column: string, value: string | boolean): Query<T>;
   order(column: string, options?: { ascending?: boolean }): Query<T>;
+  range(from: number, to: number): Query<T>;
   maybeSingle(): Result<T>;
 };
 
@@ -82,6 +86,7 @@ export type WorkbookSnapshot = {
   anonymous: boolean;
   workbooks: WorkbookRow[];
   pages: WorkbookPageRow[];
+  pageLinks?: WorkbookPageLink[];
 };
 
 function fail(error: ErrorValue, message: string) {
@@ -95,26 +100,48 @@ export async function readWorkbookUser(client: WorkbookClient) {
   return data.user;
 }
 
+// Query in a stable order and below PostgREST's configured maximum response size.
+async function readAllRows<T>(query: () => Query<T[]>, unavailable: string): Promise<T[]> {
+  const result: T[] = [];
+  const batch = 250;
+  for (let offset = 0; ; offset += batch) {
+    const { data, error } = await query().range(offset, offset + batch - 1);
+    fail(error, unavailable);
+    result.push(...(data ?? []));
+    if (!data || data.length < batch) return result;
+  }
+}
+
 export async function readWorkbookSnapshot(client: WorkbookClient): Promise<WorkbookSnapshot> {
   const user = await readWorkbookUser(client);
   if (!user) return { authenticated: false, anonymous: false, workbooks: [], pages: [] };
   const [workbooks, pages] = await Promise.all([
-    client
-      .from<WorkbookRow[]>("player_workbooks")
-      .select("*")
-      .order("updated_at", { ascending: false }),
-    client.from<WorkbookPageRow[]>("player_workbook_pages").select("*").order("position"),
+    readAllRows(
+      () =>
+        client
+          .from<WorkbookRow[]>("player_workbooks")
+          .select("*")
+          .eq("player_id", user.id)
+          .order("updated_at", { ascending: false })
+          .order("id"),
+      "Workbooks could not be loaded",
+    ),
+    readAllRows(
+      () =>
+        client
+          .from<WorkbookPageRow[]>("player_workbook_pages")
+          .select("*")
+          .eq("player_id", user.id)
+          .order("position")
+          .order("id"),
+      "Workbook pages could not be loaded",
+    ),
   ]);
-  fail(workbooks.error, "Workbooks could not be loaded");
-  fail(pages.error, "Workbook pages could not be loaded");
   return {
     authenticated: true,
     anonymous: Boolean(user.is_anonymous),
-    workbooks: workbooks.data ?? [],
-    pages: (pages.data ?? []).map((page) => ({
-      ...page,
-      document: parseWorkbookDocument(page.document),
-    })),
+    workbooks,
+    ...partitionWorkbookPages(pages),
   };
 }
 
@@ -134,11 +161,14 @@ export async function createWorkbook(
   return result.data as { workbook: WorkbookRow; page: WorkbookPageRow };
 }
 
-export async function createQuickNote(client: WorkbookClient) {
+export async function createQuickNote(
+  client: WorkbookClient,
+  options: { title?: string; document?: WorkbookDocumentV1; requestId?: string } = {},
+) {
   const result = await client.rpc("create_player_quick_note_v1", {
-    p_title: null,
-    p_document: starterWorkbookDocument(),
-    p_request_id: crypto.randomUUID(),
+    p_title: options.title ?? null,
+    p_document: parseWorkbookDocument(options.document ?? starterWorkbookDocument()),
+    p_request_id: options.requestId ?? crypto.randomUUID(),
   });
   fail(result.error, "Quick Note could not be created");
   return result.data as { workbook: WorkbookRow; page: WorkbookPageRow };
@@ -192,9 +222,30 @@ export async function deletePage(client: WorkbookClient, pageId: string) {
 }
 
 export async function reorderPages(client: WorkbookClient, workbookId: string, pageIds: string[]) {
+  // The editor orders original Pages. The database also counts reference rows.
+  const rows = await readAllRows(
+    () =>
+      client
+        .from<Pick<WorkbookPageRow, "id" | "document">[]>("player_workbook_pages")
+        .select("id,document")
+        .eq("workbook_id", workbookId)
+        .order("position")
+        .order("id"),
+    "Page order could not be loaded",
+  );
+  const originals = new Set(
+    rows.filter((row) => !referencedPageId(row.document)).map((row) => row.id),
+  );
+  if (
+    originals.size !== pageIds.length ||
+    new Set(pageIds).size !== pageIds.length ||
+    pageIds.some((id) => !originals.has(id))
+  )
+    throw new Error("The Pages in this Workbook have changed. Reload it before reordering.");
+  let next = 0;
   const result = await client.rpc("reorder_player_workbook_pages_v1", {
     p_workbook_id: workbookId,
-    p_page_ids: pageIds,
+    p_page_ids: rows.map((row) => (originals.has(row.id) ? pageIds[next++] : row.id)),
   });
   fail(result.error, "Page order could not be saved");
 }

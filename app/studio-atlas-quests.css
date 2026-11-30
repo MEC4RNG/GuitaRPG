@@ -14,6 +14,16 @@
     linear-gradient(90deg, var(--sa-panel) 30%, rgb(23 30 35 / 95%)),
     url("/studio-atlas/atlas-contours.svg") right center / 18rem;
 }
+.atlas-quest-library .page-header {
+  align-items: flex-start;
+  background:
+    linear-gradient(90deg, #101d20 10%, rgb(16 29 32 / 92%) 40%, rgb(16 29 32 / 26%)),
+    url("/images/studio-atlas/home-ridgeline.webp") right center / cover no-repeat,
+    var(--sa-panel);
+}
+.atlas-quest-library .page-header p {
+  max-width: 48ch;
+}
 .atlas-quest-discovery .page-header > *,
 .atlas-quest-library .page-header > * {
   min-width: 0;
@@ -50,8 +60,7 @@
 }
 .atlas-quest-discovery .generate-preview,
 .atlas-quest-discovery .generate-empty,
-.atlas-quest-library .panel,
-.atlas-quest-library .quest-library-card {
+.atlas-quest-library .panel {
   min-width: 0;
   border: 1px solid var(--sa-border-control);
   background: var(--sa-panel);
@@ -87,8 +96,6 @@
 .atlas-quest-discovery .atlas-quest-note,
 .atlas-quest-discovery .generate-session-note,
 .atlas-quest-discovery .generate-details dt,
-.atlas-quest-library .quest-library-meta dt,
-.atlas-quest-library .quest-library-card > p,
 .atlas-quest-library .panel p {
   color: var(--sa-muted);
 }
@@ -165,19 +172,181 @@
   min-width: 0;
   gap: 1rem;
 }
+.atlas-quest-library .quest-library-section > h2 {
+  margin-bottom: 0;
+}
 .atlas-quest-library .quest-library-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  container-type: inline-size;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 .atlas-quest-library .quest-library-card {
-  align-content: start;
-  padding: 1rem;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #a78755;
+  border-radius: 0.65rem;
+  color: var(--sa-paper-text);
+  background: linear-gradient(120deg, var(--sa-paper), #ecddc2);
+}
+.atlas-quest-library .quest-library-card > :not(.atlas-library-banner) {
+  margin-inline: 1rem;
+}
+.atlas-library-banner {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: space-between;
+  align-items: start;
+  justify-items: start;
+  aspect-ratio: 2.7;
+  min-height: 7.75rem;
+  border: 0;
+  border-bottom: 1px solid #a78755;
+  border-radius: 0;
+  background-color: #102021;
+}
+.atlas-domain-picture {
+  display: contents;
+}
+.atlas-domain-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atlas-library-domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.25rem;
+  background: #102021;
+  color: #f7e2ba;
+  font: 600 0.78rem/1.35 var(--sa-font-data);
+}
+.atlas-library-domain .sa-domain-icon {
+  flex-basis: auto;
+  height: auto;
+  border: 0;
+}
+.atlas-library-domain .sa-domain-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.atlas-library-stage {
+  justify-self: end;
+  display: flex;
+}
+.atlas-quest-library .quest-library-card__heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.18rem 0.4rem;
+}
+.atlas-quest-library .quest-library-card__heading > div {
+  display: contents;
+}
+.atlas-quest-library .quest-library-card__heading .eyebrow {
+  color: var(--sa-paper-accent);
+  font: 650 0.72rem/1.3 var(--sa-font-data);
+  letter-spacing: 0.07em;
+}
+.atlas-quest-library .quest-library-card__heading .sa-status {
+  grid-area: 1 / 2;
+  padding: 0.12rem 0.45rem;
+  font-size: 0.75rem;
+}
+.atlas-quest-library .quest-library-card h3,
+.atlas-library-skill {
+  grid-column: 1 / -1;
+}
+.atlas-quest-library .quest-library-card h3 {
+  font: 600 clamp(1.25rem, 2.2vw, 1.6rem)/1.15 var(--sa-font-display);
+}
+.atlas-library-skill {
+  color: var(--sa-paper-accent);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.atlas-quest-library .quest-library-card > p {
+  font-size: 0.94rem;
+  line-height: 1.45;
 }
 .atlas-quest-library .quest-library-meta {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0;
+  gap: 0.45rem 0.7rem;
+  margin-block: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid #bcb19c;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.atlas-quest-library .quest-library-meta div {
+  align-content: start;
+  gap: 0.12rem;
+}
+.atlas-quest-library .quest-library-meta dt {
+  color: var(--sa-paper-muted);
+  font-size: 0.71rem;
+  letter-spacing: 0.04em;
 }
 .atlas-quest-library .quest-library-meta dd {
   margin: 0;
+}
+.atlas-quest-library .quest-library-actions {
+  justify-content: flex-start;
+  gap: 0.35rem 0.45rem;
+  margin-top: auto;
+  padding-bottom: 0.85rem;
+}
+.atlas-quest-library .quest-library-actions .action-button {
+  min-height: var(--sa-touch);
+  padding-inline: 0.7rem;
+  border-color: var(--sa-paper-accent);
+  background: transparent;
+  color: var(--sa-paper-text);
+}
+.atlas-quest-library .quest-library-actions a.action-button {
+  background: #203b37;
+  color: #fff6de;
+  border-color: #203b37;
+}
+.atlas-quest-library .quest-library-actions .action-button:not(:disabled):hover {
+  background: #59441f;
+  color: white;
+}
+.atlas-quest-library .quest-library-actions .text-button {
+  color: var(--sa-paper-accent);
+  font-size: 0.85rem;
+}
+.atlas-quest-library .quest-library-card :focus-visible {
+  outline-color: var(--sa-paper-accent);
+}
+@container (min-width: 42rem) {
+  .atlas-quest-library .quest-library-card:only-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
+    gap: 0.65rem 0;
+  }
+  .quest-library-card:only-child .atlas-library-banner {
+    grid-area: 1 / 1 / span 4;
+    align-self: stretch;
+    aspect-ratio: auto;
+    border-bottom: 0;
+    border-right: 1px solid #a78755;
+  }
+  .quest-library-card:only-child .quest-library-card__heading {
+    padding-top: 0.85rem;
+  }
+  .quest-library-card:only-child .quest-library-meta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .atlas-library-filters {
   justify-items: stretch;
@@ -217,9 +386,6 @@
   .atlas-quest-discovery .generate-details {
     grid-template-columns: minmax(0, 1fr);
   }
-  .atlas-quest-library .quest-library-meta {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .atlas-quest-discovery .page-header,
   .atlas-quest-library .page-header {
     padding: 1rem;
@@ -230,8 +396,7 @@
 .atlas-quest-library .page-header__eyebrow {
   color: var(--sa-brand);
 }
-.atlas-quest-discovery .generate-preview__heading .eyebrow,
-.atlas-quest-library .quest-library-card__heading .eyebrow {
+.atlas-quest-discovery .generate-preview__heading .eyebrow {
   color: var(--sa-brand);
 }
 .atlas-quest-discovery .atlas-quest-criteria p {

@@ -19,6 +19,7 @@ import {
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AtlasQuestIdentity } from "./studio-atlas-quest-elements";
 import { AtlasStatus, type AtlasStatusKind } from "./studio-atlas-primitives";
+import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import {
   filterLoadedQuests,
   questDomains,
@@ -62,11 +63,19 @@ function QuestCard({
   const status = item.journey.lifecycleStatus;
   return (
     <article className="quest-library-card" data-lifecycle={atlas ? status : undefined}>
-      {atlas ? <AtlasQuestIdentity quest={item.quest} /> : null}
+      {atlas ? (
+        <AtlasQuestIdentity quest={item.quest} savedStage={item.journey.currentStage} />
+      ) : null}
       <div className="quest-library-card__heading">
         <div>
           <p className="eyebrow">{item.quest.identity.type} QUEST</p>
           <h3>{item.quest.identity.title}</h3>
+          {atlas ? (
+            <p className="atlas-library-skill">
+              <span className="sr-only">Primary Skill: </span>
+              {item.quest.execution.primary_skill.name}
+            </p>
+          ) : null}
         </div>
         {atlas ? (
           <AtlasStatus kind={statusKind[status]}>{questLifecycleLabel(status)}</AtlasStatus>
@@ -76,15 +85,18 @@ function QuestCard({
       </div>
       <p>{item.quest.objective.summary}</p>
       <dl className="quest-library-meta">
-        <div>
-          <dt>Stage</dt>
-          <dd>{item.journey.currentStage[0] + item.journey.currentStage.slice(1).toLowerCase()}</dd>
-        </div>
-        <div>
-          <dt>Primary Skill</dt>
-          <dd>{item.quest.execution.primary_skill.name}</dd>
-        </div>
-        {atlas ? (
+        {!atlas ? (
+          <>
+            <div>
+              <dt>Stage</dt>
+              <dd>{journeyStageContent[item.journey.currentStage].label}</dd>
+            </div>
+            <div>
+              <dt>Primary Skill</dt>
+              <dd>{item.quest.execution.primary_skill.name}</dd>
+            </div>
+          </>
+        ) : (
           <>
             <div>
               <dt>Demand</dt>
@@ -95,7 +107,7 @@ function QuestCard({
               <dd>{item.quest.execution.estimated_minutes} min</dd>
             </div>
           </>
-        ) : null}
+        )}
         <div>
           <dt>Sessions</dt>
           <dd>{item.sessionCount}</dd>
@@ -112,7 +124,10 @@ function QuestCard({
         ) : null}
       </dl>
       <div className="quest-library-actions">
-        <Link className="action-button action-button--secondary" href={`/quest/${item.questId}`}>
+        <Link
+          className="action-button action-button--secondary"
+          href={atlas ? `/workshop?quest=${item.questId}` : `/quest/${item.questId}`}
+        >
           {questOpenLabel(status)}
         </Link>
         {status !== "ARCHIVED" ? (
@@ -213,7 +228,7 @@ export function QuestLibrarySurface({ atlas = false }: { atlas?: boolean }) {
       <header className="page-header">
         <div>
           <p className="page-header__eyebrow">PLAY · QUESTS</p>
-          <h1 id="quest-library-title">Your Quest journeys.</h1>
+          <h1 id="quest-library-title">{atlas ? "Quest Library" : "Your Quest journeys."}</h1>
           <p>
             {atlas
               ? "Revisit your discoveries, continue a musical journey, or choose what to practice next. Recorded Sessions and Results live in History."

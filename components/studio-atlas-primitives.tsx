@@ -1,4 +1,83 @@
+import Image from "next/image";
 import type { ComponentPropsWithRef, ReactNode } from "react";
+import { journeyStageContent } from "@/lib/quest/journey-presentation";
+import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
+
+const stageGlyphs: Record<QuestJourneyStage, ReactNode> = {
+  MAP: (
+    <>
+      <path d="m2.5 5.5 6-2.5 7 3 6-2.5v15l-6 2.5-7-3-6 2.5Z" />
+      <path d="M8.5 3v15m7-12v15" />
+    </>
+  ),
+  EXPLORE: (
+    <>
+      <path d="M12 2.5c4.5 0 8.5 1.9 8.5 6.1 0 4.1-3.6 9.5-7.4 12.5a1.7 1.7 0 0 1-2.2 0C7.1 18.1 3.5 12.7 3.5 8.6c0-4.2 4-6.1 8.5-6.1Z" />
+      <path d="M7.3 8.5c0-1.4 1.8-2.4 4-2.5" />
+    </>
+  ),
+  CRAFT: (
+    <>
+      <path d="m3 21 3.2-10.2L14 5l5 5-5.8 7.8L3 21Zm11-16 2.5-2.5 5 5L19 10M3 21l6.7-6.7" />
+      <circle cx="11" cy="13" r="1.6" />
+    </>
+  ),
+};
+
+export function AtlasStageArtwork({
+  stage,
+  placement = "navigator",
+}: {
+  stage: QuestJourneyStage;
+  placement?: "navigator" | "card";
+}) {
+  const base = `/images/studio-atlas/stages/${stage.toLowerCase()}`;
+  const sizes =
+    placement === "card"
+      ? "auto, (max-width: 36rem) 95vw, 24rem"
+      : "(max-width: 46rem) 32vw, (max-width: 68rem) 16vw, 12rem";
+
+  return (
+    <picture className="atlas-stage-art" data-stage={stage}>
+      <source
+        type="image/webp"
+        srcSet={`${base}-compact.webp 480w, ${base}-wide.webp 960w`}
+        sizes={sizes}
+      />
+      <Image
+        src={`${base}-compact.webp`}
+        alt=""
+        width={480}
+        height={240}
+        loading={placement === "card" ? "lazy" : "eager"}
+        unoptimized
+      />
+    </picture>
+  );
+}
+
+export function AtlasStageMarker({ stage }: { stage: QuestJourneyStage }) {
+  return (
+    <span className="atlas-stage-marker" data-stage={stage}>
+      <svg
+        className="atlas-stage-icon"
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {stageGlyphs[stage]}
+      </svg>
+      {journeyStageContent[stage].label}
+    </span>
+  );
+}
 
 export type AtlasDomain =
   | "technique"

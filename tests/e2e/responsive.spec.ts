@@ -101,3 +101,45 @@ test("MEC-R13 mobile Codex is a persistent one-tap library destination", async (
       .getByRole("link", { name: "Codex", exact: true }),
   ).toBeVisible();
 });
+
+test("learning navigation keeps the same destinations on desktop and phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/prototype/studio-atlas/home");
+  const groups = ["Develop", "Play", "Tools", "Account"];
+  const rail = page.locator("#primary-sidebar-links");
+  await expect(rail.getByRole("heading")).toHaveText(groups);
+  await expect(rail.getByRole("link").first()).toHaveAccessibleName("Home");
+  const fullRoutes = await rail
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  await expect(rail.getByRole("group", { name: "Play", exact: true }).getByRole("link")).toHaveText(
+    ["Quest Library", "Quest Generator", "Character"],
+  );
+  await expect(
+    rail
+      .getByRole("group", { name: "Tools", exact: true })
+      .getByRole("link", { name: "Arpeggio Builder" }),
+  ).toHaveAttribute("href", "/prototype/codex-v2/advanced-arpeggio-builder");
+  await page.setViewportSize({ width: 320, height: 720 });
+  const bar = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(bar.getByRole("link")).toHaveText([
+    "Home",
+    "Training",
+    "Codex",
+    "Quests",
+    "Workbooks",
+  ]);
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Navigation menu" });
+  await expect(menu.getByRole("heading")).toHaveText(groups);
+  await expect(menu.getByRole("link").first()).toBeFocused();
+  expect(
+    await menu
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+  ).toEqual(fullRoutes);
+  await expectNoHorizontalOverflow(page);
+  await menu.getByRole("link", { name: "Workbooks", exact: true }).click();
+  await expect(page).toHaveURL(/\/workbooks$/);
+  await expect(menu).toBeHidden();
+});

@@ -168,9 +168,8 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(
     firstModule.locator(".explore-module__heading .explore-module__reorder"),
   ).toBeVisible();
-  await expect(
-    firstModule.getByRole("combobox", { name: /Choose existing page for/ }),
-  ).toBeVisible();
+  await firstModule.locator("summary").filter({ hasText: "Use an existing Page" }).click();
+  await expect(firstModule.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
   const pointer = await firstModule
     .locator(".explore-module__disclosure")
     .evaluate((node) => getComputedStyle(node).cursor);
@@ -208,6 +207,36 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "No Quest composition yet" })).toBeVisible();
   await expectAccessible(page, "Quest Journey Craft");
+
+  await page.goto("/prototype/studio-atlas/home");
+  const recentQuest = page
+    .getByRole("region", { name: "Recent Quests" })
+    .getByRole("link")
+    .filter({ hasText: title });
+  await expect(recentQuest).toHaveAttribute("href", `/quest/${questId}`);
+  const craftMarker = recentQuest.locator(".atlas-stage-marker[data-stage='CRAFT']");
+  await expect(craftMarker).toHaveText("Craft");
+  await expect(
+    craftMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
+  ).toBeVisible();
+  const craftArt = recentQuest.locator("picture img");
+  await expect(craftArt).toHaveAttribute("alt", "");
+  await craftArt.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      craftArt.evaluate((image: HTMLImageElement) =>
+        image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : "",
+      ),
+    )
+    .toMatch(/^\/images\/studio-atlas\/stages\/craft-(?:compact|wide)\.webp$/);
+  await recentQuest.click();
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  await expect(stages.getByRole("button", { name: /^Craft/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await expect(page.locator(".journey-header__topics button").first()).toBeVisible();
   await expectNoHorizontalOverflow(page);

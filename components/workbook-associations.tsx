@@ -8,16 +8,25 @@ import {
   readPageWorkbookLinks,
   type WorkbookClient,
   type WorkbookContextLinkRow,
+  type WorkbookRow,
 } from "@/lib/workbook/repository";
 
 export function WorkbookAssociations({
   pageId,
   getClient,
   refreshKey,
+  home,
+  linkedBooks,
+  onRemoveLink,
+  disabled = false,
 }: {
   pageId: string;
   getClient: () => WorkbookClient;
   refreshKey: string;
+  home: WorkbookRow;
+  linkedBooks: WorkbookRow[];
+  onRemoveLink?: (workbookId: string) => void;
+  disabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<{
     key: string;
@@ -61,71 +70,121 @@ export function WorkbookAssociations({
     };
   }, [getClient, key, pageId]);
   const current = snapshot?.key === key ? snapshot : null;
-  if (!current) return <p className="workbook-associations-status">Loading page associations…</p>;
-  if (current.error)
-    return <p className="workbook-associations-status">Page associations could not be loaded.</p>;
-  const questIds = [...new Set(current.links.map((link) => link.quest_id))];
-  const skills = [
-    ...new Set(current.links.flatMap((link) => (link.module_key ? [link.module_key] : []))),
-  ];
+  const links = current?.links ?? [];
+  const questIds = [...new Set(links.map((link) => link.quest_id))];
+  const skills = [...new Set(links.flatMap((link) => (link.module_key ? [link.module_key] : [])))];
   return (
     <details className="workbook-associations">
       <summary>
-        Linked to: {questIds.length} {questIds.length === 1 ? "Quest" : "Quests"} · {skills.length}{" "}
-        {skills.length === 1 ? "Quest Skill" : "Quest Skills"}
+        Used in · {linkedBooks.length + 1} {linkedBooks.length ? "Workbooks" : "Workbook"}
+        {current && !current.error
+          ? ` · ${questIds.length} ${questIds.length === 1 ? "Quest" : "Quests"}`
+          : ""}
       </summary>
-      {!current.links.length ? (
-        <p>
-          No Quest associations for this page. Link it from a Quest ingredient or contextual lesson.
-        </p>
-      ) : (
-        <div className="workbook-associations__groups">
-          <div>
-            <h3>Quests</h3>
-            <ul>
-              {questIds.map((id) => (
-                <li key={id}>
-                  <Link href={`/quest/${id}`} target="_blank" rel="noopener noreferrer">
-                    {current.titles[id] ?? "Quest Journey"} ↗
+      <div className="workbook-associations__groups">
+        <div>
+          <h3>Workbooks</h3>
+          <ul>
+            <li>
+              {home.archived_at ? (
+                <span>{home.title} (archived)</span>
+              ) : (
+                <Link
+                  href={`/workbooks?workbook=${home.id}`}
+                  onClick={(e) => {
+                    if (disabled) e.preventDefault();
+                  }}
+                  aria-disabled={disabled}
+                >
+                  {home.title}
+                </Link>
+              )}{" "}
+              <small>Home Workbook</small>
+            </li>
+            {linkedBooks.map((book) => (
+              <li key={book.id}>
+                {book.archived_at ? (
+                  <span>{book.title} (archived)</span>
+                ) : (
+                  <Link
+                    href={`/workbooks?workbook=${book.id}`}
+                    aria-disabled={disabled}
+                    onClick={(e) => {
+                      if (disabled) e.preventDefault();
+                    }}
+                  >
+                    {book.title}
                   </Link>
-                  <small>
-                    {[
-                      ...new Set(
-                        current.links
-                          .filter((link) => link.quest_id === id)
-                          .map((link) => link.stage ?? "Quest"),
-                      ),
-                    ].join(" · ")}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {skills.length ? (
+                )}
+                {onRemoveLink && !book.archived_at && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`Remove link from ${book.title}`}
+                    onClick={() => onRemoveLink(book.id)}
+                  >
+                    Remove link
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {!current ? (
+          <p>Loading Quest connections…</p>
+        ) : current.error ? (
+          <p>Quest connections could not be loaded.</p>
+        ) : !links.length ? (
+          <p>No linked Quests.</p>
+        ) : (
+          <>
             <div>
-              <h3>Quest Skills</h3>
+              <h3>Quests</h3>
               <ul>
-                {skills.map((slug) => {
-                  const entry = CODEX_ENTRIES.find(
-                    (item) => item.kind === "SKILL" && item.slug === slug,
-                  );
-                  return (
-                    <li key={slug}>
-                      {entry ? (
-                        <Link href={entry.href} target="_blank" rel="noopener noreferrer">
-                          {entry.name} ↗
-                        </Link>
-                      ) : (
-                        slug.replaceAll("_", " ")
-                      )}
-                    </li>
-                  );
-                })}
+                {questIds.map((id) => (
+                  <li key={id}>
+                    <Link href={`/quest/${id}`} target="_blank" rel="noopener noreferrer">
+                      {current.titles[id] ?? "Quest Journey"} ↗
+                    </Link>
+                    <small>
+                      {[
+                        ...new Set(
+                          links
+                            .filter((link) => link.quest_id === id)
+                            .map((link) => link.stage ?? "Quest"),
+                        ),
+                      ].join(" · ")}
+                    </small>
+                  </li>
+                ))}
               </ul>
             </div>
-          ) : null}
-        </div>
-      )}
+            {skills.length ? (
+              <div>
+                <h3>Quest Skills</h3>
+                <ul>
+                  {skills.map((slug) => {
+                    const entry = CODEX_ENTRIES.find(
+                      (item) => item.kind === "SKILL" && item.slug === slug,
+                    );
+                    return (
+                      <li key={slug}>
+                        {entry ? (
+                          <Link href={entry.href} target="_blank" rel="noopener noreferrer">
+                            {entry.name} ↗
+                          </Link>
+                        ) : (
+                          slug.replaceAll("_", " ")
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
     </details>
   );
 }

@@ -1,27 +1,19 @@
 import Link from "next/link";
 
-import { MOBILE_NAVIGATION_ITEMS, isRouteActive } from "@/lib/navigation";
+import type { NavigationItem } from "@/lib/navigation";
 
 import { NavigationIcon } from "./navigation-icon";
 
 type MobileNavProps = {
-  pathname: string;
-  atlasHome?: string;
+  items: NavigationItem[];
+  activeHref?: string;
 };
 
-export function MobileNav({ pathname, atlasHome }: MobileNavProps) {
+export function MobileNav({ items, activeHref }: MobileNavProps) {
   return (
     <nav className="mobile-nav" aria-label="Mobile navigation">
-      {MOBILE_NAVIGATION_ITEMS.map((item) => {
-        const href = item.href === "/" && atlasHome ? atlasHome : item.href;
-        const active =
-          isRouteActive(pathname, href) ||
-          (Boolean(atlasHome) &&
-            item.href === "/" &&
-            pathname === "/prototype/studio-atlas/home") ||
-          (item.href === "/codex" &&
-            (pathname === "/prototype/codex-v2" || pathname.startsWith("/prototype/codex-v2/")));
-
+      {items.map((item) => {
+        const active = activeHref === item.href;
         return (
           <Link
             className={[
@@ -31,14 +23,14 @@ export function MobileNav({ pathname, atlasHome }: MobileNavProps) {
             ]
               .filter(Boolean)
               .join(" ")}
-            href={href}
+            href={item.href}
             key={item.href}
             aria-current={active ? "page" : undefined}
           >
             <span className="mobile-nav__icon">
               <NavigationIcon icon={item.icon} />
             </span>
-            <span>{item.label}</span>
+            <span>{item.shortLabel ?? item.label}</span>
           </Link>
         );
       })}

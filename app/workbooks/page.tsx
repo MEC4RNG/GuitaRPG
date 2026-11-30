@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { WorkbookPersistenceSurface } from "@/components/workbook-persistence-surface";
 import { canAccessCodexV2DraftPreview } from "@/lib/codex/v2/preview-access";
+import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
 import type { CodexLessonWorkbookSource } from "@/lib/workbook/lesson-template";
 
 export const metadata: Metadata = { title: "Workbooks" };
@@ -14,7 +15,8 @@ export default async function WorkbooksPage({
 }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const params = await searchParams;
-  const { parseWorkbookPageId, parseWorkbookRouteContext } = await import("@/lib/workbook/context");
+  const { parseStandaloneWorkbookTarget, parseWorkbookRouteContext, parseWorkbookPageId } =
+    await import("@/lib/workbook/context");
   const requestedModule = params.codex_module;
   let lessonSource: CodexLessonWorkbookSource | null = null;
 
@@ -39,35 +41,32 @@ export default async function WorkbooksPage({
     );
     if (!entry || !lessonModule || !application) notFound();
 
-    const { canonicalCodexName } = await import("@/lib/codex/v2/content");
-    lessonSource = {
-      moduleId: lessonModule.id,
-      skillName: canonicalCodexName(entry.kind, entry.slug),
-      skillKind: "SKILL",
-      skillSlug: entry.slug,
-      revision: entry.revision,
-      status: entry.editorial_status,
-      title: lessonModule.title,
-      applicationTitle: application.title,
-      level: lessonModule.level,
-      explanation: lessonModule.explanation,
-      outcomes: lessonModule.outcomes,
-      exercises: lessonModule.exercises.map((exercise) => ({
-        title: exercise.title,
-        setup: exercise.setup,
-        steps: exercise.steps,
-        selfCheck: exercise.self_check,
-        suggestedMinutes: exercise.suggested_minutes,
-      })),
-    };
+    const { lessonSourceFromModule } = await import("@/lib/workbook/lesson-template");
+    lessonSource = lessonSourceFromModule(entry, lessonModule);
   }
 
-  const standalonePageId = params.quest === undefined ? parseWorkbookPageId(params.page) : null;
+  const standaloneTarget = parseStandaloneWorkbookTarget(params);
+  if (
+    params.workbook !== undefined &&
+    params.quest === undefined &&
+    !lessonSource &&
+    !standaloneTarget
+  )
+    notFound();
 
+  const allPages =
+    params.view === "pages" &&
+    params.quest === undefined &&
+    !lessonSource &&
+    standaloneTarget?.kind !== "workbook";
+  if (allPages && params.page !== undefined && !standaloneTarget) notFound();
   return (
     <WorkbookPersistenceSurface
-      key={standalonePageId}
-      standalonePageId={standalonePageId}
+      key={`${allPages ? "pages" : "shelf"}:${standaloneTarget ? standaloneTarget.kind + standaloneTarget.id : ""}`}
+      allPages={allPages}
+      workshopEnabled={canAccessStudioAtlasPreview() || canAccessCodexV2DraftPreview()}
+      fromWorkbook={allPages ? parseWorkbookPageId(params.from) : null}
+      standaloneTarget={standaloneTarget}
       context={parseWorkbookRouteContext(params)}
       lessonSource={lessonSource}
     />

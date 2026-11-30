@@ -1,3 +1,5 @@
+import { readReferenceRecording } from "@/lib/workbook/reference-recording";
+import { WorkbookRecording } from "./workbook-recording";
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
 import { readActivityBlock } from "@/lib/workbook/codex-activity";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
@@ -166,6 +168,7 @@ export function WorkbookDisplay({
           case "chord_diagram":
             return <DisplayChord key={block.id} block={block} />;
           case "unsupported": {
+            if (readReferenceRecording(block.original)) return <WorkbookRecording key={block.id} />;
             const activity = readActivityBlock(block.original);
             if (activity)
               return (

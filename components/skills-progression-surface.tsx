@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AtlasDomainArtwork } from "./atlas-domain-artwork";
+import { questDomains } from "@/lib/ux/quest-discovery";
 import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
 import { usePlayerProgression } from "./use-player-progression";
 
@@ -44,6 +46,21 @@ const DEFAULT_FILTERS: SkillFilters = { search: "", domain: "ALL", assessment: "
 function StateLabel({ value }: { value: string }) {
   return (
     <span className={`progression-state progression-state--${value.toLowerCase()}`}>{value}</span>
+  );
+}
+
+function SkillDomainHeader({ name, count }: { name: string; count: number }) {
+  const domain = questDomains.find((item) => item.name === name);
+  return (
+    <header className="skill-domain-banner">
+      {domain ? (
+        <AtlasDomainArtwork slug={domain.slug} sizes="auto, (max-width: 50rem) 46vw, 26rem" />
+      ) : null}
+      <h2 id={`domain-${name.replaceAll(" ", "-")}`}>{name}</h2>
+      <span>
+        {count} {count === 1 ? "Skill" : "Skills"}
+      </span>
+    </header>
   );
 }
 
@@ -258,10 +275,7 @@ export function SkillsProgressionSurface() {
                 aria-labelledby={`domain-${group.domain.replaceAll(" ", "-")}`}
                 key={group.domain}
               >
-                <header>
-                  <h2 id={`domain-${group.domain.replaceAll(" ", "-")}`}>{group.domain}</h2>
-                  <span>{group.skills.length} Skills</span>
-                </header>
+                <SkillDomainHeader name={group.domain} count={group.skills.length} />
                 <div className="skill-list">
                   {group.skills.map((skill) => (
                     <SkillRow key={skill.id} skill={skill} browsing={browsing} />

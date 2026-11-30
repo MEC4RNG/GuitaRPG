@@ -41,6 +41,37 @@ test("desktop navigation exposes natural names with presentation-only uppercase"
   );
 });
 
+test("Skills pairs each musical domain with its own responsive illustration", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/skills");
+  const domains = [
+    ["Technique", "technique"],
+    ["Fretboard", "fretboard"],
+    ["Harmony & Theory", "harmony_theory"],
+    ["Rhythm", "rhythm"],
+    ["Ear & Musicianship", "ear_musicianship"],
+    ["Creativity & Expression", "creativity_expression"],
+  ];
+  for (const [name, slug] of domains) {
+    const group = page.getByRole("region", { name, exact: true });
+    const image = group.locator("img.atlas-domain-art");
+    await expect(group.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(image).toHaveAttribute("alt", "");
+    await expect(image).toHaveAttribute("src", `/images/studio-atlas/domains/${slug}.webp`);
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0),
+      )
+      .toBe(true);
+    const selectedPath = await image.evaluate(
+      (node: HTMLImageElement) => new URL(node.currentSrc).pathname,
+    );
+    expect(selectedPath).toBe(`/images/studio-atlas/domains/${slug}-640.webp`);
+  }
+  await expectNoHorizontalOverflow(page);
+});
+
 test("authenticated practice surfaces meet the automated WCAG gate", async ({ page }) => {
   await page.goto("/onboarding");
   await expect(page.getByRole("heading", { name: "Set your starting point." })).toBeVisible({
@@ -175,15 +206,64 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   await expect(menu).toBeHidden();
 });
 
+test("visitor landing loads the composition for each screen and keeps its actions reachable", async ({
+  page,
+}) => {
+  for (const [width, height, image] of [
+    [320, 700, "ridge-portrait.webp"],
+    [390, 844, "ridge-portrait.webp"],
+    [820, 1000, "ridge-medium.webp"],
+    [1440, 900, "ridge-wide.webp"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/prototype/studio-atlas/home");
+    const landing = page.locator(".sa-landing-hero");
+    const art = landing.locator("picture img");
+    await expect(art).toHaveAttribute("alt", "");
+    await expect
+      .poll(() =>
+        art.evaluate((node: HTMLImageElement) =>
+          node.complete && node.naturalWidth > 0 ? new URL(node.currentSrc).pathname : null,
+        ),
+      )
+      .toBe(`/images/studio-atlas/landing/${image}`);
+    const start = landing.getByRole("link", { name: "Start playing" });
+    await expect(start).toHaveAttribute("href", "/onboarding");
+    await expect(start).toBeInViewport({ ratio: 1 });
+    const signIn = landing.getByRole("link", { name: "Sign in to an existing Player" });
+    await expect(signIn).toHaveAttribute("href", "/profile?account=signin");
+    await start.focus();
+    await page.keyboard.press("Tab");
+    await expect(signIn).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
 test("F2 dashboard uses real guest data and prioritizes an open Session", async ({ page }) => {
   test.setTimeout(90_000);
   await completeGuestOnboarding(page);
   await page.goto("/prototype/studio-atlas/home");
   const home = page.locator(".sa-home");
+  await expect(home.getByRole("heading", { name: "Build on a skill you know" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(home.getByRole("link", { name: "Explore your Skills" })).toHaveAttribute(
+    "href",
+    "/skills",
+  );
+  await expect(home.getByRole("heading", { name: "Your progress" })).toHaveCount(0);
+  await expectAccessible(page, "New learner Home");
+  await home.getByRole("button", { name: "Show full dashboard" }).click();
   await expect(home.getByRole("heading", { name: "Your progress" })).toBeVisible({
     timeout: 20_000,
   });
-  await expect(home.getByRole("link", { name: "Protect your progress" })).toBeVisible();
+  const protectGuest = home.getByRole("link", { name: "Protect your progress" });
+  await expect(protectGuest).toBeVisible();
+  await expect(protectGuest).toHaveAttribute("href", "/profile?account=protect");
+  await expect(home.getByRole("link", { name: "Sign in to an existing Player" })).toHaveAttribute(
+    "href",
+    "/profile?account=signin",
+  );
   await expect(home.getByRole("heading", { name: "Character Level 1" })).toBeVisible();
   await expect(home.getByText("0 practice XP", { exact: true })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Workbooks" })).toBeVisible();
@@ -264,7 +344,10 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   const generatedTitle = await title.innerText();
   await expect(reveal.getByRole("heading", { name: "Objective", exact: true })).toBeVisible();
   await expect(reveal.getByRole("heading", { name: "Quest ingredients" })).toBeVisible();
-  await expect(reveal.locator(".atlas-quest-identity")).toBeVisible();
+  const generatedIdentity = reveal.locator(".atlas-quest-identity");
+  await expect(generatedIdentity).toBeVisible();
+  const domainSlug = (await generatedIdentity.getAttribute("data-domain"))!;
+  const domainName = await generatedIdentity.locator("strong").innerText();
   await reveal.getByText(/^Success criteria/).click();
   expect(await reveal.locator(".atlas-quest-criteria li").count()).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Start Practice", exact: true })).toHaveCount(0);
@@ -280,6 +363,23 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(card).toHaveCount(1);
   await expect(card.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
   await expect(card).toHaveAttribute("data-lifecycle", "SAVED");
+  const banner = card.locator(".atlas-quest-identity");
+  await expect(banner).toHaveAttribute("data-domain", domainSlug);
+  await expect(banner.getByText(domainName, { exact: true })).toBeVisible();
+  const artwork = banner.locator("img.atlas-domain-art");
+  const domainArtPath = `/images/studio-atlas/domains/${domainSlug}.webp`;
+  await expect(artwork).toHaveAttribute("alt", "");
+  await expect(artwork).toHaveAttribute("src", domainArtPath);
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(artwork).toBeVisible();
+  await expect
+    .poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  const mapMarker = card.locator(".atlas-stage-marker[data-stage='MAP']");
+  await expect(mapMarker).toHaveText("Map");
+  await expect(
+    mapMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
+  ).toBeVisible();
   await expectAccessible(page, "F3B narrow Quest library");
   await expectNoHorizontalOverflow(page);
   await library.getByLabel("Search loaded Quests").fill("zz-unmatched-musical-title");
@@ -291,9 +391,7 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(card).toHaveCount(0);
   await library.getByLabel("Lifecycle").selectOption("SAVED");
   await expect(card).toHaveCount(1);
-  await library
-    .getByLabel("Musical domain")
-    .selectOption((await card.locator(".atlas-quest-identity").getAttribute("data-domain"))!);
+  await library.getByLabel("Musical domain").selectOption(domainSlug);
   await expect(card).toHaveCount(1);
   await library.getByRole("button", { name: "Clear filters" }).click();
   await card.getByRole("button", { name: /^Archive / }).click();
@@ -305,8 +403,72 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expectAccessible(page, "F3B desktop library");
   await expectNoHorizontalOverflow(page);
   await card.getByRole("link", { name: "Open Quest", exact: true }).click();
+  await expect(page).toHaveURL(/\/workshop\?quest=[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
+  const journeyHeader = page.locator(".journey-header");
+  await expect(journeyHeader.getByText(domainName, { exact: true })).toBeVisible();
+  const journeyArt = journeyHeader.locator("img.atlas-domain-art");
+  await expect(journeyArt).toHaveAttribute("src", domainArtPath);
+  await expect(journeyArt).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  const topics = journeyHeader.locator(".journey-header__topics");
+  const lastTopic = topics.getByRole("button").last();
+  await lastTopic.focus();
+  await page.keyboard.press("Shift+Tab");
+  await topics.evaluate((strip) => (strip.scrollLeft = 0));
+  await page.keyboard.press("Tab");
+  await expect(lastTopic).toBeFocused();
+  await expect
+    .poll(() =>
+      lastTopic.evaluate((button) => {
+        const strip = button.parentElement!.getBoundingClientRect();
+        const chip = button.getBoundingClientRect();
+        return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
+      }),
+    )
+    .toBe(true);
+
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  for (const name of ["Map", "Explore", "Craft"]) {
+    const button = stages.getByRole("button", { name: new RegExp(`\\b${name}\\b`, "i") });
+    await expect(button.locator("svg.atlas-stage-icon[aria-hidden='true']")).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", String(name === "Map"));
+  }
+  const craft = stages.getByRole("button", { name: /Craft/i });
+  await craft.click();
+  await expect(craft).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(stages.getByRole("button", { pressed: true })).toHaveAccessibleName(/Craft/i);
+  await expect(journeyHeader.locator(".journey-header__stat--stage dd")).toHaveText("Craft");
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
+});
+
+test("First notes lets a new guitarist hear and follow a phrase without starting a Session", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/rest/v1/"))
+      writes.push(request.url());
+  });
+  await page.goto("/learn/first-notes");
+  await expect(page.getByRole("heading", { name: "Play your first note" })).toBeVisible();
+  await page.getByRole("link", { name: "Try a fretted note" }).click();
+  await expect(page.getByRole("heading", { name: "Make the note go higher" })).toBeVisible();
+  await page.getByRole("link", { name: "Try a short melody" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Play the opening of Frère Jacques" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "First melody" })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  await expect(page.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "One-string melody");
+  expect(writes).toEqual([]);
 });

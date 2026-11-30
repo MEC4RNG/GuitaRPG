@@ -92,6 +92,157 @@
 .sa-eyebrow {
   color: var(--sa-brand);
 }
+.atlas-stage-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.45rem;
+  border: 1px solid #bd9c62;
+  border-radius: 0.3rem;
+  color: #ffe0a3;
+  background: #122224;
+  font: 650 0.8rem/1.25 var(--sa-font-data);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.atlas-stage-icon {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.atlas-stage-art {
+  position: relative;
+  display: block;
+  min-width: 0;
+  background: #142529;
+}
+.atlas-stage-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--stage-focus);
+}
+.atlas-stage-art[data-stage="MAP"] {
+  --stage-focus: 39% 55%;
+}
+.atlas-stage-art[data-stage="EXPLORE"] {
+  --stage-focus: 28% 61%;
+}
+.atlas-stage-art[data-stage="CRAFT"] {
+  --stage-focus: 61% 68%;
+}
+.atlas-stage-nav {
+  container: atlas-stages / inline-size;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.3rem, 1vw, 0.65rem);
+}
+.atlas-stage-nav .atlas-stage-control {
+  position: relative;
+  display: grid;
+  grid-template: "caption art" 1fr / minmax(0, 1fr) 46%;
+  min-height: 4.6rem;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  text-align: start;
+  border: 1px solid #6d818b;
+  border-radius: 0.5rem;
+  background: #182629;
+  color: #f2eee6;
+}
+.atlas-stage-control .atlas-stage-art {
+  grid-area: art;
+}
+.atlas-stage-control .atlas-stage-caption {
+  grid-area: caption;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-width: 0;
+  gap: 0.12rem;
+  padding: 0.45rem clamp(0.45rem, 1cqi, 0.85rem);
+}
+.atlas-stage-caption .atlas-stage-marker {
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  font:
+    600 1.15rem/1.2 Georgia,
+    "Times New Roman",
+    serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.atlas-stage-caption .atlas-stage-icon {
+  color: #efc880;
+}
+.atlas-stage-control .atlas-stage-caption :is(small, em) {
+  color: #c6d0cd;
+  font:
+    500 0.81rem/1.25 system-ui,
+    sans-serif;
+}
+.atlas-stage-control .atlas-stage-caption em {
+  color: #ffe2a4;
+  font-weight: 650;
+}
+.atlas-stage-nav .atlas-stage-control:is([aria-current="step"], [aria-pressed="true"]) {
+  border-color: #ecc586;
+  color: #ffe2a4;
+  background: #2e3027;
+  box-shadow: none;
+}
+.atlas-stage-control:is([aria-current="step"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 3px solid #ecc586;
+  pointer-events: none;
+}
+.atlas-stage-nav .atlas-stage-control:enabled:hover {
+  border-color: #efcf99;
+}
+.atlas-stage-nav .atlas-stage-control:disabled {
+  cursor: not-allowed;
+}
+.atlas-stage-control:disabled .atlas-stage-art {
+  filter: grayscale(0.8) brightness(0.7);
+}
+@container atlas-stages (max-width: 42rem) {
+  .atlas-stage-nav .atlas-stage-control {
+    grid-template: "art" clamp(2.35rem, 9cqi, 3.25rem) "caption" 1fr / minmax(0, 1fr);
+  }
+  .atlas-stage-control .atlas-stage-caption {
+    padding: 0.4rem 0.15rem;
+    align-content: start;
+    justify-items: center;
+    text-align: center;
+  }
+  .atlas-stage-caption .atlas-stage-marker {
+    gap: 0.25rem;
+    font-size: 1rem;
+  }
+  .atlas-stage-caption .atlas-stage-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  .atlas-stage-caption small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .sa-hero {
   position: relative;
   display: grid;

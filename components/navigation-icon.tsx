@@ -50,6 +50,25 @@ const paths: Record<NavigationItem["icon"], React.ReactNode> = {
       <path d="M20 4h-3a3 3 0 0 0-3 3v13h3a3 3 0 0 1 3 1V4Z" />
     </>
   ),
+  workshop: (
+    <>
+      <path d="m3 15 6-3 6 3 6-3M3 10l6-3 6 3 6-3M9 7v5m6-2v5M3 19l6-3 6 3 6-3" />
+    </>
+  ),
+  workbooks: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 3v18M12 8h4M12 12h4" />
+    </>
+  ),
+  arpeggio: (
+    <>
+      <path d="M4 15v4m6-9v4m6-9v4m0-4 4-2v4" />
+      <ellipse cx="3" cy="19.5" rx="2" ry="1.5" />
+      <ellipse cx="9" cy="14.5" rx="2" ry="1.5" />
+      <ellipse cx="15" cy="9.5" rx="2" ry="1.5" />
+    </>
+  ),
   profile: (
     <>
       <circle cx="12" cy="8" r="3.5" />

@@ -6,7 +6,71 @@ import { completeGuestOnboarding } from "./helpers/player-flow";
 test.beforeEach(async ({ page }) => {
   await completeGuestOnboarding(page);
   await page.goto("/workbooks");
-  await expect(page.getByRole("heading", { name: "Workbooks" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Workbooks", level: 1, exact: true }),
+  ).toBeVisible();
+});
+
+test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
+  page,
+}) => {
+  page.once("dialog", (dialog) => dialog.accept("Linked Workbook"));
+  await page.getByRole("button", { name: "New Workbook" }).click();
+  await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept("Other Workbook"));
+  await page.getByRole("button", { name: "New Workbook" }).click();
+  await expect(page.getByRole("heading", { name: "Other Workbook" })).toBeVisible();
+
+  await page.goto("/prototype/studio-atlas/home");
+  const cover = page.getByRole("link", { name: /Linked Workbook/ });
+  await expect(cover).toHaveAttribute("href", /^\/workbooks\?workbook=[0-9a-f-]+$/);
+  const homeCover = cover.locator(".sa-home-workbook-cover");
+  const stableCover = (await homeCover.getAttribute("data-cover")) ?? "";
+  expect(stableCover).toBeTruthy();
+  const image = homeCover.locator("img");
+  await expect(image).toHaveAttribute("alt", "");
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  const stableSrc = (await image.getAttribute("src")) ?? "";
+  expect(stableSrc).toBeTruthy();
+  await expect(homeCover.locator("source")).toHaveAttribute("srcset", /\d+w,\s*\S+ \d+w/);
+  await cover.click();
+  await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
+  const book = page.locator(".workbook-shelf-cards article.is-selected");
+  await expect(book.getByRole("button", { name: "Linked Workbook" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await book.locator("summary").click();
+  await expect(book.locator(".sa-home-workbook-cover")).toHaveAttribute("data-cover", stableCover);
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  const renamedTitle = "Scales & Modes for Friday Practice";
+  page.once("dialog", (dialog) => dialog.accept(renamedTitle));
+  await book.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toBeVisible();
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  await page.goto("/prototype/studio-atlas/home");
+  const renamedLink = page.getByRole("link", { name: new RegExp(renamedTitle) });
+  await expect(renamedLink.locator(".sa-home-workbook-cover img")).toHaveAttribute(
+    "src",
+    stableSrc,
+  );
+  await renamedLink.click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await book.locator("summary").click();
+  await book.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.getByText("Archived Workbooks (1)")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("status").filter({ hasText: "This Workbook is unavailable." }),
+  ).toBeVisible();
+  await expect(book).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Other Workbook", exact: true })).toBeVisible();
 });
 
 test("creates, autosaves, reloads, archives, restores, and creates a Quick Note", async ({
@@ -264,6 +328,51 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   await page.getByRole("button", { name: "Display", exact: true }).click();
   const display = page.getByRole("article", { name: "Workbook page display" });
   await expect(display).toBeVisible();
+  // The native print action remains available only in read-only Display mode.
+  await page.evaluate(() => {
+    (window as Window & { __printInvoked?: number }).__printInvoked = 0;
+    window.print = () => {
+      (window as Window & { __printInvoked?: number }).__printInvoked! += 1;
+    };
+  });
+  const printAction = page.getByRole("button", {
+    name: "Print or save current Workbook page as PDF",
+  });
+  await expect(printAction).toBeVisible();
+  await expect(printAction).toBeEnabled();
+  const printColors = await printAction.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return { foreground: style.color, background: style.backgroundColor, opacity: style.opacity };
+  });
+  expect(printColors).toEqual({
+    foreground: "rgb(25, 37, 42)",
+    background: "rgb(241, 210, 154)",
+    opacity: "1",
+  });
+  await printAction.click();
+  expect(
+    await page.evaluate(() => (window as Window & { __printInvoked?: number }).__printInvoked),
+  ).toBe(1);
+  await page.emulateMedia({ media: "print" });
+  expect(await display.evaluate((node) => getComputedStyle(node).visibility)).toBe("visible");
+  expect(
+    await page
+      .locator(".workbook-reading-pages")
+      .evaluate((node) => getComputedStyle(node).visibility),
+  ).toBe("hidden");
+  await page.emulateMedia({ media: "screen" });
+  // Display mode styles only the saved musical page. The Pages rail remains
+  // outside the reading surface and continues to offer navigation.
+  const pagesRail = page.getByRole("navigation", { name: "Display pages" });
+  await expect(pagesRail).toBeVisible();
+  await expect(pagesRail.getByRole("heading", { name: "Pages" })).toBeVisible();
+  await expect(pagesRail.getByRole("button", { name: "My musical study" })).toBeVisible();
+  await expect(page.locator(".workbook-reading-workspace .workbook-reading-pages")).toHaveCount(0);
+  expect(
+    await pagesRail.evaluate((element) =>
+      element.parentElement?.classList.contains("workbook-reading-layout"),
+    ),
+  ).toBe(true);
   await expect(
     display.getByRole("table", { name: /Guitar tablature system/ }).first(),
   ).toBeVisible();
@@ -324,13 +433,17 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
   await page.once("dialog", (dialog) => dialog.accept("Shelf notebook"));
   await page.getByRole("button", { name: "New Workbook" }).click();
   const shelf = page.getByRole("complementary", { name: "Workbook library" });
-  await expect(shelf.getByRole("heading", { name: "Workbook shelf" })).toBeVisible();
+  await expect(shelf.getByRole("heading", { name: "Workbook shelf", exact: true })).toHaveCount(0);
+  await expect(shelf.getByRole("searchbox", { name: "Search Workbooks and Pages" })).toBeVisible();
   await expect(shelf.getByRole("button", { name: "Shelf notebook", exact: true })).toBeVisible();
   const editor = page.getByRole("textbox", { name: "Workbook page document" });
   await expect(editor).toBeVisible();
   expect((await shelf.boundingBox())!.y).toBeLessThan((await editor.boundingBox())!.y);
+  const editorTop = () => editor.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  const expandedTop = await editorTop();
   await page.getByRole("button", { name: "Hide library" }).click();
   await expect(shelf).toBeHidden();
+  await expect.poll(editorTop).toBeLessThan(expandedTop);
   await page.getByRole("button", { name: "Show library" }).click();
   await expect(shelf).toBeVisible();
   await page.getByRole("button", { name: "Insert tablature" }).click();
@@ -377,4 +490,84 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
     await expect(display).toBeVisible();
     await expectNoHorizontalOverflow(page);
   }
+});
+
+test("All Pages files a shared original and an independent variation in a practice Workbook", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const name of ["Weekly practice", "First songs"]) {
+    page.once("dialog", (dialog) => dialog.accept(name));
+    await page.getByRole("button", { name: "New Workbook", exact: true }).click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  }
+
+  const saveTitle = async (value: string) => {
+    const field = page.getByLabel("Page title", { exact: true });
+    const persisted = page.waitForResponse(
+      (response) => response.url().includes("/rpc/save_player_workbook_page_v1") && response.ok(),
+    );
+    await field.fill(value);
+    await field.blur();
+    await persisted;
+    await expect(page.locator(".workbook-status")).toContainText("Saved");
+  };
+  await saveTitle("First melody");
+  await page.getByRole("link", { name: "All Pages", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search Pages" }).fill("First melody");
+  await page
+    .getByRole("list", { name: "Available Pages" })
+    .getByRole("button", { name: /First melody/ })
+    .click();
+  const filing = page.getByRole("region", { name: "Organize this Page" });
+  await filing.getByRole("button", { name: "Add link to Workbook", exact: true }).click();
+  await filing.getByLabel("Destination Workbook").selectOption({ label: "Weekly practice" });
+  await filing.getByRole("button", { name: "Add link", exact: true }).click();
+  await expect(filing.getByRole("status")).toContainText("Page linked to Weekly practice.");
+  await filing.getByRole("button", { name: "Make a variation", exact: true }).click();
+  await filing.getByLabel("Destination Workbook").selectOption({ label: "Weekly practice" });
+  await filing.getByLabel("Variation title").fill("My four-note answer");
+  await filing.getByRole("button", { name: "Create variation" }).click();
+  await expect(filing.getByRole("link", { name: "Open My four-note answer" })).toBeVisible();
+
+  await filing.locator("summary").click();
+  await filing.getByRole("link", { name: "Weekly practice", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Weekly practice", exact: true })).toBeVisible();
+  const destinationUrl = page.url();
+  const links = page.getByRole("region", { name: "Linked Pages" });
+  await expect(links.getByRole("link", { name: "First melody", exact: true })).toBeVisible();
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "First page",
+    "My four-note answer",
+  ]);
+  await page.getByRole("button", { name: "My four-note answer", exact: true }).click();
+  await page.getByRole("button", { name: "Page actions" }).click();
+  await page.getByRole("button", { name: "Move page earlier" }).click();
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
+
+  await links.getByRole("link", { name: "First melody", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await saveTitle("Frère Jacques opening");
+  await page.goto(destinationUrl);
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
+  await links.getByRole("link", { name: "Frère Jacques opening", exact: true }).click();
+  await filing.locator("summary").click();
+  await filing.getByRole("button", { name: "Remove link from Weekly practice" }).click();
+  await expect(filing.getByRole("status")).toContainText("Link removed from Weekly practice.");
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Workbook page display" })).toBeVisible();
+  await expect(filing.locator("summary")).toContainText("1 Workbook");
+  await page.goto(destinationUrl);
+  await expect(page.getByRole("heading", { name: "Weekly practice", exact: true })).toBeVisible();
+  await expect(links).toHaveCount(0);
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
 });

@@ -25,7 +25,7 @@ describe("JRN-004-R1 modular workspaces", () => {
   });
 
   it("gates draft Map lessons on preview access while keeping Map-to-Explore navigation non-writing", () => {
-    const page = read("app/quest/[questId]/page.tsx");
+    const page = read("components/quest-workshop.tsx");
     const journey = read("components/quest-journey-surface.tsx");
     const accessCheck = page.indexOf("if (canAccessCodexV2DraftPreview())");
     const draftImport = page.indexOf('await import("@/lib/codex/v2/preview")');
