@@ -40,6 +40,20 @@
     "workbookShelf": {
       "routes": [],
       "status": "Retained artwork, removed from the shelf layout"
+    },
+    "questStages": {
+      "routes": [
+        "/workshop",
+        "/workshop?quest=\u2026",
+        "/quest/[questId]",
+        "/"
+      ],
+      "components": [
+        "WorkshopSurface",
+        "QuestJourneySurface",
+        "StudioAtlasHome"
+      ],
+      "cropCoordinates": "Source image pixels [left, top, right, bottom]"
     }
   },
   "assets": [
@@ -591,6 +605,144 @@
           ],
           "bytes": 220922,
           "sha256": "5aae36e49036381780c4f568cbe268e1acf886e47f234f4b99bace760f1a45b4"
+        }
+      ]
+    },
+    {
+      "id": "ART-025",
+      "usage": "questStages",
+      "slug": "map",
+      "sourcePixels": [
+        1774,
+        887
+      ],
+      "sourceSha256": "2e86bd3de050354fc5864c0e551f3b08d78cfae3cb38e1befd08f17769d61b94",
+      "focalPercent": [
+        40,
+        54
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/stages/map-wide.webp",
+          "pixels": [
+            960,
+            400
+          ],
+          "crop": [
+            0,
+            50,
+            1774,
+            789
+          ],
+          "bytes": 129630,
+          "sha256": "71c0a6f01eb592089df5bd5a85b154abfe0166c43bbad0bdbff35b4a467cb1a6"
+        },
+        {
+          "path": "images/studio-atlas/stages/map-compact.webp",
+          "pixels": [
+            480,
+            240
+          ],
+          "crop": [
+            152,
+            72,
+            1752,
+            872
+          ],
+          "bytes": 46848,
+          "sha256": "c5082720b89952d19a5b6d61573981bd4597354b579d380b34520b7b7b56ddc1"
+        }
+      ]
+    },
+    {
+      "id": "ART-026",
+      "usage": "questStages",
+      "slug": "explore",
+      "sourcePixels": [
+        1942,
+        809
+      ],
+      "sourceSha256": "6d1f81469bc0fcd0a37e93da6ff04af1afd49b554e4ef5c88f008fc780c31904",
+      "focalPercent": [
+        24,
+        62
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/stages/explore-wide.webp",
+          "pixels": [
+            960,
+            400
+          ],
+          "crop": [
+            0,
+            0,
+            1942,
+            809
+          ],
+          "bytes": 147314,
+          "sha256": "d8aeb77a0043581571f1a9fc813f4074759aff73710642ae708cd1f38dff7a65"
+        },
+        {
+          "path": "images/studio-atlas/stages/explore-compact.webp",
+          "pixels": [
+            480,
+            240
+          ],
+          "crop": [
+            0,
+            56,
+            1480,
+            796
+          ],
+          "bytes": 48006,
+          "sha256": "8c26da97de6d63d6e2648e8a6b1e28e9c710d76b22ff0d4cc8b177d6d74c8ff6"
+        }
+      ]
+    },
+    {
+      "id": "ART-027",
+      "usage": "questStages",
+      "slug": "craft",
+      "sourcePixels": [
+        1942,
+        809
+      ],
+      "sourceSha256": "961a7824527ff7487d426e3c9ded9c770b9eac9051f4538acb0538ec093af81b",
+      "focalPercent": [
+        57,
+        68
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/stages/craft-wide.webp",
+          "pixels": [
+            960,
+            400
+          ],
+          "crop": [
+            0,
+            0,
+            1942,
+            809
+          ],
+          "bytes": 132632,
+          "sha256": "3d31e87a35688a4a38a57b74163f2c0fcfe13aa41872142aecadae1769d2c65f"
+        },
+        {
+          "path": "images/studio-atlas/stages/craft-compact.webp",
+          "pixels": [
+            480,
+            240
+          ],
+          "crop": [
+            110,
+            38,
+            1640,
+            803
+          ],
+          "bytes": 44948,
+          "sha256": "44ef9fb669331eea994f705a642ecebe186b1d825918acfb01a7ade21299c88a"
         }
       ]
     },

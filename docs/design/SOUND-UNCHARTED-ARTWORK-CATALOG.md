@@ -8,6 +8,8 @@ The preview now uses individual scene masters for all six Musical Domains (ART-0
 
 The shelf uses five unlettered covers: Fretboard (ART-034), Quick Notes quill (ART-037), Composition (ART-047), Ear Training (ART-048), and Scales (ART-049). The standard covers are reusable visual identities. The saved name appears as live text, including for renamed Quick Notes. The ART-033 reading-room banner was removed to bring the books and editor higher on the page. The illustration and the titled Harmony and Rhythm masters remain available for future use.
 
+Map, Explore and Craft now use individual scenic illustrations (ART-025–027) in the Workshop, Quest Journey and Home’s Recent Quests. Map shows the unfolded route, Explore the guitar at a waterfall camp, and Craft the open score on a writing desk. Each has a wide and a compact WebP crop. The stage symbols and labels are live interface elements.
+
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
 - **P1:** second-pass polish or supporting assets.

@@ -11,7 +11,7 @@ import { CodexV2Reference } from "@/components/codex-v2-reference";
 import type { CodexV2ReferenceBlock, LearningLevel } from "@/lib/codex/v2/content";
 import { WorkbookPagePicker } from "./workbook-page-picker";
 import { WorkbookPersistenceSurface } from "@/components/workbook-persistence-surface";
-import { AtlasStageMarker } from "@/components/studio-atlas-primitives";
+import { AtlasStageArtwork, AtlasStageMarker } from "@/components/studio-atlas-primitives";
 import { AtlasQuestIdentity } from "@/components/studio-atlas-quest-elements";
 import { AtlasLessonActivity } from "@/components/studio-atlas-lesson-activity";
 import {
@@ -883,7 +883,10 @@ export function QuestJourneySurface({
           Wait for your Workbook to show Saved before switching pages, stages or starting practice.
         </p>
       ) : null}
-      <nav className="mec-navigator" aria-label="Quest Journey stages">
+      <nav
+        className={atlas ? "mec-navigator atlas-stage-nav" : "mec-navigator"}
+        aria-label="Quest Journey stages"
+      >
         {stages.map((stage) => {
           const copy = journeyStageContent[stage];
           const current = journey.currentStage === stage;
@@ -893,13 +896,26 @@ export function QuestJourneySurface({
               type="button"
               aria-pressed={current}
               data-stage={atlas ? stage : undefined}
-              className={current ? "mec-stage is-current" : "mec-stage"}
+              className={`mec-stage${current ? " is-current" : ""}${atlas ? " atlas-stage-control" : ""}`}
               disabled={pending || archived || editorPending}
               onClick={() => void chooseStage(stage)}
             >
-              {atlas ? <AtlasStageMarker stage={stage} /> : <span>{copy.label}</span>}
-              <small>{copy.verb}</small>
-              {current ? <em>Current stage</em> : null}
+              {atlas ? (
+                <>
+                  <AtlasStageArtwork stage={stage} />
+                  <span className="atlas-stage-caption">
+                    <AtlasStageMarker stage={stage} />
+                    <small>{copy.verb}</small>
+                    {current ? <em>Current stage</em> : null}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>{copy.label}</span>
+                  <small>{copy.verb}</small>
+                  {current ? <em>Current stage</em> : null}
+                </>
+              )}
             </button>
           );
         })}

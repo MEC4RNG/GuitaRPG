@@ -7,6 +7,18 @@ test("a musical experiment carries into a saved, editable Workshop Page", async 
   await page.goto("/workshop");
   const workshop = page.getByRole("article", { name: "Workshop", exact: true });
   await expect(workshop.getByRole("heading", { name: "Frère Jacques" })).toBeVisible();
+  const stages = workshop.getByRole("navigation", { name: "Workshop stages" });
+  for (const stage of ["Map", "Explore", "Craft"]) {
+    const image = stages.getByRole("button", { name: stage, exact: true }).locator("picture img");
+    await expect(image).toHaveAttribute("alt", "");
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) =>
+          img.complete && img.naturalWidth > 0 ? new URL(img.currentSrc).pathname : "",
+        ),
+      )
+      .toMatch(new RegExp(`/stages/${stage.toLowerCase()}-(compact|wide)\\.webp$`));
+  }
   await expect(workshop.getByRole("link", { name: "All Pages", exact: true })).toHaveAttribute(
     "href",
     "/workbooks?view=pages",

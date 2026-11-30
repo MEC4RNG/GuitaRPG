@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
@@ -22,6 +23,38 @@ const stageGlyphs: Record<QuestJourneyStage, ReactNode> = {
     </>
   ),
 };
+
+export function AtlasStageArtwork({
+  stage,
+  placement = "navigator",
+}: {
+  stage: QuestJourneyStage;
+  placement?: "navigator" | "card";
+}) {
+  const base = `/images/studio-atlas/stages/${stage.toLowerCase()}`;
+  const sizes =
+    placement === "card"
+      ? "auto, (max-width: 36rem) 95vw, 24rem"
+      : "(max-width: 46rem) 32vw, (max-width: 68rem) 16vw, 12rem";
+
+  return (
+    <picture className="atlas-stage-art" data-stage={stage}>
+      <source
+        type="image/webp"
+        srcSet={`${base}-compact.webp 480w, ${base}-wide.webp 960w`}
+        sizes={sizes}
+      />
+      <Image
+        src={`${base}-compact.webp`}
+        alt=""
+        width={480}
+        height={240}
+        loading={placement === "card" ? "lazy" : "eager"}
+        unoptimized
+      />
+    </picture>
+  );
+}
 
 export function AtlasStageMarker({ stage }: { stage: QuestJourneyStage }) {
   return (

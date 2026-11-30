@@ -18,6 +18,7 @@ import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import {
   AtlasBrand,
   AtlasDomainIcon,
+  AtlasStageArtwork,
   AtlasStageMarker,
   AtlasStatus,
   type AtlasDomain,
@@ -478,7 +479,7 @@ export function StudioAtlasHome() {
                       href={`/quest/${quest.id}`}
                     >
                       <span className="sa-home-quest-banner">
-                        <span className="sa-home-quest-art" aria-hidden="true" />
+                        <AtlasStageArtwork stage={quest.stage} placement="card" />
                         <AtlasStageMarker stage={quest.stage} />
                       </span>
                       <span className="sa-home-quest-caption">
