@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useRouter } from "next/navigation";
 import { CodexV2Reference } from "./codex-v2-reference";
 import { codexWorkshopHref, type CodexQuestContext } from "@/lib/workbook/context";
@@ -272,7 +273,7 @@ export function CodexV2Entry({
           </button>
         ) : null}
       </div>
-      <header className="cv2-entry-hero" data-art={entry.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % 9}>
+      <header className="cv2-entry-hero" data-art={codexSkillArtPanel(entry.slug)}>
         <div className="cv2-entry-artwork" aria-hidden="true" />
         <span className="cv2-eyebrow">
           Sound Uncharted · {entry.kind.toLocaleLowerCase()} Codex
