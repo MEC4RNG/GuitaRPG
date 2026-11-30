@@ -295,6 +295,18 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   await page.getByRole("button", { name: "Display", exact: true }).click();
   const display = page.getByRole("article", { name: "Workbook page display" });
   await expect(display).toBeVisible();
+  // Display mode styles only the saved musical page. The Pages rail remains
+  // outside the reading surface and continues to offer navigation.
+  const pagesRail = page.getByRole("navigation", { name: "Display pages" });
+  await expect(pagesRail).toBeVisible();
+  await expect(pagesRail.getByRole("heading", { name: "Pages" })).toBeVisible();
+  await expect(pagesRail.getByRole("button", { name: "My musical study" })).toBeVisible();
+  await expect(page.locator(".workbook-reading-workspace .workbook-reading-pages")).toHaveCount(0);
+  await expect(
+    pagesRail.evaluate((element) =>
+      element.parentElement?.classList.contains("workbook-reading-layout"),
+    ),
+  ).resolves.toBe(true);
   await expect(
     display.getByRole("table", { name: /Guitar tablature system/ }).first(),
   ).toBeVisible();
