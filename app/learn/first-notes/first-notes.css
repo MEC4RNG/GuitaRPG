@@ -1,0 +1,101 @@
+.first-notes {
+  max-width: 75rem;
+  gap: 1.05rem;
+}
+.first-notes > .text-link {
+  justify-self: start;
+}
+.first-notes-hero {
+  display: grid;
+  align-content: center;
+  gap: 0.55rem;
+  min-height: 11rem;
+  padding: clamp(1rem, 3vw, 2.35rem);
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: var(--sa-radius);
+  background:
+    linear-gradient(100deg, #132527 18%, rgb(19 37 39 / 94%) 49%, rgb(19 37 39 / 51%)),
+    url("/images/studio-atlas/domains/fretboard.webp") right 55% / cover;
+}
+.first-notes-hero h1 {
+  font: 400 clamp(1.8rem, 4vw, 3rem)/1.12 var(--sa-font-display);
+}
+.first-notes-hero > p:last-child {
+  max-width: 57ch;
+}
+.first-notes-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.first-notes-parts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  color: var(--sa-text);
+  border: 1px solid var(--sa-border-control);
+  border-radius: 0.4rem;
+}
+.first-notes-parts a[aria-current="step"] {
+  background: var(--sa-brand);
+  color: var(--sa-canvas);
+  font-weight: 700;
+}
+.first-notes-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.first-notes-instructions,
+.first-notes-example {
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+}
+.first-notes-instructions {
+  color: var(--sa-paper-text);
+  background: var(--sa-paper);
+  border-radius: var(--sa-radius);
+}
+.first-notes-instructions ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.first-notes-instructions li + li {
+  margin-top: 0.75rem;
+}
+.first-notes-instructions li::marker {
+  font-weight: 700;
+  color: var(--sa-paper-accent);
+}
+.first-notes-example {
+  align-content: start;
+  gap: 0.5rem;
+}
+.first-notes-example audio {
+  width: 100%;
+  max-width: 21rem;
+  margin-top: 0.35rem;
+}
+.first-notes-frets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0;
+}
+.first-notes-frets li {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font: 600 1.15rem var(--sa-font-data);
+  color: var(--sa-brand);
+  border: 1px solid var(--sa-border-control);
+  border-radius: 0.4rem;
+}
+@media (max-width: 52rem) {
+  .first-notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,19 +1,19 @@
 import Link from "next/link";
 
-import { MOBILE_NAVIGATION_ITEMS, isRouteActive } from "@/lib/navigation";
+import type { NavigationItem } from "@/lib/navigation";
 
 import { NavigationIcon } from "./navigation-icon";
 
 type MobileNavProps = {
-  pathname: string;
+  items: NavigationItem[];
+  activeHref?: string;
 };
 
-export function MobileNav({ pathname }: MobileNavProps) {
+export function MobileNav({ items, activeHref }: MobileNavProps) {
   return (
     <nav className="mobile-nav" aria-label="Mobile navigation">
-      {MOBILE_NAVIGATION_ITEMS.map((item) => {
-        const active = isRouteActive(pathname, item.href);
-
+      {items.map((item) => {
+        const active = activeHref === item.href;
         return (
           <Link
             className={[
@@ -30,7 +30,7 @@ export function MobileNav({ pathname }: MobileNavProps) {
             <span className="mobile-nav__icon">
               <NavigationIcon icon={item.icon} />
             </span>
-            <span>{item.label}</span>
+            <span>{item.shortLabel ?? item.label}</span>
           </Link>
         );
       })}

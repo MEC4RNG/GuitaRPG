@@ -1,49 +1,123 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { getNavigationItem, getSurfaceForPath } from "@/lib/navigation";
+import {
+  findActiveNavigationItem,
+  getNavigationItem,
+  NAVIGATION_GROUPS,
+  studioNavigationGroups,
+} from "@/lib/navigation";
 
 import { MobileNav } from "./mobile-nav";
+import { MobileNavigationMenu } from "./mobile-navigation-menu";
 import { Sidebar } from "./sidebar";
 import { CodexPeekProvider } from "./codex-peek";
 
 type AppShellProps = {
   children: ReactNode;
+  atlasAvailable?: boolean;
+  atlasDefault?: boolean;
+  arpeggioBuilder?: boolean;
 };
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({
+  children,
+  atlasAvailable = false,
+  atlasDefault = false,
+  arpeggioBuilder = false,
+}: AppShellProps) {
+  const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
-  const surface = getSurfaceForPath(pathname);
-  const current = getNavigationItem(pathname);
+  const firstNotes = pathname === "/learn/first-notes";
+  const atlas =
+    atlasAvailable &&
+    (atlasDefault ||
+      pathname === "/prototype/studio-atlas/home" ||
+      firstNotes ||
+      pathname === "/workshop");
+  const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";
+  const groups = atlas ? studioNavigationGroups(atlasHome, arpeggioBuilder) : NAVIGATION_GROUPS;
+  const items = groups.flatMap((group) => group.items);
+  const active = findActiveNavigationItem(pathname, items);
+  const current = active ?? getNavigationItem(pathname);
+  const surface = current.surface;
+  const groupLabel = firstNotes
+    ? "Develop"
+    : groups.find((group) => active && group.items.includes(active))?.label;
+  const workspaceTitle =
+    pathname === "/workbooks"
+      ? "Sound Uncharted · Workbooks"
+      : firstNotes
+        ? "First notes"
+        : atlas && pathname === "/onboarding"
+          ? "Player setup"
+          : atlas && pathname.startsWith("/session/")
+            ? "Practice session"
+            : current.label;
+  const workbookWorkspace = pathname === "/workbooks";
   const prototypeClass =
     pathname === "/prototype/workbook" || pathname === "/workbooks"
       ? " app-shell--workbook-prototype"
       : "";
 
   return (
-    <div className={`app-shell app-shell--${surface}${prototypeClass}`} data-surface={surface}>
+    <div
+      className={`app-shell app-shell--${surface}${prototypeClass}${workbookWorkspace ? " app-shell--workbook-workspace" : ""}${atlas ? " app-shell--atlas" : ""}${atlas && collapsed ? " app-shell--atlas-compact" : ""}`}
+      data-surface={surface}
+    >
       <CodexPeekProvider>
         <div className="app-shell__frame">
           <a className="skip-link" href="#main-content">
             Skip to content
           </a>
 
-          <Sidebar pathname={pathname} />
+          <Sidebar
+            groups={groups}
+            activeHref={active?.href}
+            atlas={atlas}
+            atlasHome={atlasHome}
+            collapsed={collapsed}
+            onToggle={() => setCollapsed((value) => !value)}
+          />
 
           <div className="app-shell__workspace">
             <header className="topbar">
               <div>
-                <span className="topbar__eyebrow">
-                  {surface === "lab"
-                    ? "PRACTICE LAB"
-                    : surface === "codex"
-                      ? "CODEX"
-                      : "INSTRUMENT HUD"}
-                </span>
-                <strong>{current.label}</strong>
+                {atlas ? (
+                  groupLabel && <span className="topbar__eyebrow">{groupLabel}</span>
+                ) : (
+                  <span className="topbar__eyebrow">
+                    {surface === "lab"
+                      ? "PRACTICE LAB"
+                      : surface === "codex"
+                        ? "CODEX"
+                        : "INSTRUMENT HUD"}
+                  </span>
+                )}
+                <strong>{workspaceTitle}</strong>
               </div>
+              {workbookWorkspace ? (
+                <nav className="workbook-app-navigation" aria-label="Application navigation">
+                  {items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={item.href === active?.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  {!atlas && (
+                    <Link href="/workbooks" aria-current="page">
+                      Workbooks
+                    </Link>
+                  )}
+                </nav>
+              ) : null}
+              <MobileNavigationMenu key={pathname} groups={groups} activeHref={active?.href} />
             </header>
 
             <main className="app-content" id="main-content" tabIndex={-1}>
@@ -51,7 +125,7 @@ export function AppShell({ children }: AppShellProps) {
             </main>
           </div>
 
-          <MobileNav pathname={pathname} />
+          <MobileNav items={items.filter((item) => item.mobile)} activeHref={active?.href} />
         </div>
       </CodexPeekProvider>
     </div>

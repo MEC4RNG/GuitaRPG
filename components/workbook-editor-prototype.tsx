@@ -14,6 +14,10 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin } from "@tiptap/pm/state";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
+import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { readActivityBlock, workbookActivities } from "@/lib/workbook/codex-activity";
+import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
+import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
 import { ChordFretboardSvg, TabStringGuideSvg } from "@/components/workbook-musical-svg";
 
 import {
@@ -46,6 +50,7 @@ type WorkbookEditorPrototypeProps = {
   workbookTitle?: string;
   initialActivePageId?: string;
   persistent?: boolean;
+  singlePage?: boolean;
   onSavePage?: (page: WorkbookEditorPage, requestId: string) => Promise<WorkbookSaveResult>;
   onCreatePage?: (title: string, document: WorkbookDocumentV1) => Promise<WorkbookEditorPage>;
   onDuplicatePage?: (pageId: string) => Promise<WorkbookEditorPage>;
@@ -135,6 +140,7 @@ function GuitarTabView({
   const [fret, setFret] = useState("0");
   const [fretError, setFretError] = useState("");
   const [pendingRemoval, setPendingRemoval] = useState<number | null>(null);
+  const [pendingTabDelete, setPendingTabDelete] = useState(false);
   const edit = (state: TabNote["state"] | "EMPTY", explicitFret?: number, target = selected) => {
     const next = structuredClone(blockRef.current);
     const targetEvent = next.events[target.event];
@@ -358,7 +364,9 @@ function GuitarTabView({
                               setFret(note?.state === "FRETTED" ? String(note.fret) : "0");
                               setPendingRemoval(null);
                               setFretError("");
-                              focusEvent.currentTarget.select();
+                              if (focusEvent.currentTarget.value) {
+                                focusEvent.currentTarget.select();
+                              }
                             }}
                             onChange={(changeEvent) => {
                               const value = changeEvent.target.value.trim().toLowerCase();
@@ -477,9 +485,6 @@ function GuitarTabView({
           <button type="button" onClick={duplicate}>
             Duplicate tab
           </button>
-          <button type="button" className="danger-quiet" onClick={deleteNode}>
-            Delete tab
-          </button>
         </div>
       </details>
       <div className="workbook-tab-primary-actions" contentEditable={false}>
@@ -497,6 +502,21 @@ function GuitarTabView({
         {pendingRemoval === selected.event ? (
           <button type="button" onClick={() => setPendingRemoval(null)}>
             Cancel removal
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={pendingTabDelete ? "danger-quiet" : ""}
+          onClick={() => {
+            if (pendingTabDelete) deleteNode();
+            else setPendingTabDelete(true);
+          }}
+        >
+          {pendingTabDelete ? "Confirm remove tablature" : "Remove tablature"}
+        </button>
+        {pendingTabDelete ? (
+          <button type="button" onClick={() => setPendingTabDelete(false)}>
+            Cancel
           </button>
         ) : null}
       </div>
@@ -557,6 +577,7 @@ function ChordDiagramView({
   const [barreFret, setBarreFret] = useState("1");
   const [barreFinger, setBarreFinger] = useState("");
   const [barreError, setBarreError] = useState("");
+  const [pendingDiagramDelete, setPendingDiagramDelete] = useState(false);
   useEffect(() => {
     blockRef.current = block;
   }, [block]);
@@ -833,9 +854,21 @@ function ChordDiagramView({
         <button type="button" onClick={() => setString("MUTED")}>
           Clear position
         </button>
-        <button type="button" className="danger-quiet" onClick={deleteNode}>
-          Delete chord
+        <button
+          type="button"
+          className={pendingDiagramDelete ? "danger-quiet" : ""}
+          onClick={() => {
+            if (pendingDiagramDelete) deleteNode();
+            else setPendingDiagramDelete(true);
+          }}
+        >
+          {pendingDiagramDelete ? "Confirm remove diagram" : "Remove diagram"}
         </button>
+        {pendingDiagramDelete ? (
+          <button type="button" onClick={() => setPendingDiagramDelete(false)}>
+            Cancel
+          </button>
+        ) : null}
       </div>
       <details className="workbook-chord-barres" contentEditable={false}>
         <summary>Barres ({block.barres.length})</summary>
@@ -932,6 +965,20 @@ function ChordDiagramView({
 }
 
 function UnsupportedView({ node }: NodeViewProps) {
+  const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
+  const activity = useMemo(() => readActivityBlock(node.attrs.original), [node.attrs.original]);
+  if (activity)
+    return (
+      <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
+        <WorkbookActivitySummary activity={activity} />
+      </NodeViewWrapper>
+    );
+  if (phrase)
+    return (
+      <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
+        <WorkbookArpeggioTab phrase={phrase} />
+      </NodeViewWrapper>
+    );
   return (
     <NodeViewWrapper className="workbook-unsupported" role="note" contentEditable={false}>
       <strong>Unsupported block preserved</strong>
@@ -992,6 +1039,7 @@ export function WorkbookEditorPrototype({
   workbookTitle = "Guitar ideas",
   initialActivePageId,
   persistent = false,
+  singlePage = false,
   onSavePage,
   onCreatePage,
   onDuplicatePage,
@@ -1009,6 +1057,8 @@ export function WorkbookEditorPrototype({
       },
     [initialPages],
   );
+  const initialDocumentPage =
+    initialPages?.find((page) => page.id === initialActivePageId) ?? initialPage;
   const [pages, setPages] = useState<WorkbookEditorPage[]>(initialPages ?? [initialPage]);
   const [activePageId, setActivePageId] = useState(
     initialPages?.some((page) => page.id === initialActivePageId)
@@ -1028,12 +1078,23 @@ export function WorkbookEditorPrototype({
   const markDirty = (pageId: string) => {
     changeVersionRef.current.set(pageId, (changeVersionRef.current.get(pageId) ?? 0) + 1);
     setDirtyPageIds((current) => new Set(current).add(pageId));
-    if (persistent) setStatus("Unsaved changes");
+    if (persistent) {
+      setStatus("Unsaved changes");
+      onPendingChange?.(true);
+    }
   };
   const [jsonText, setJsonText] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
   const pagesRef = useRef(pages);
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
+  const activities = useMemo(
+    () => (persistent && activePage ? workbookActivities(activePage.document) : []),
+    [persistent, activePage],
+  );
+  const activeArpeggio = useMemo(
+    () => (persistent && activePage ? readWorkbookArpeggio(activePage.document) : null),
+    [persistent, activePage],
+  );
   const activeIndex = Math.max(
     0,
     pages.findIndex((page) => page.id === activePageId),
@@ -1079,7 +1140,10 @@ export function WorkbookEditorPrototype({
       ChordDiagram,
       UnsupportedBlock,
     ],
-    content: workbookToEditorJson(initialPage.document),
+    // Use the actual initial active Page, not always the first Page in a Workbook.
+    // A directly reopened Codex/Explore Page must hydrate its own complete
+    // document without briefly mounting another Page's content.
+    content: workbookToEditorJson(initialDocumentPage.document),
     editorProps: {
       attributes: { class: "workbook-prosemirror", "aria-label": "Workbook page document" },
       transformPastedHTML: (html) => html.replace(/<script[\s\S]*?<\/script>/gi, ""),
@@ -1284,17 +1348,17 @@ export function WorkbookEditorPrototype({
   };
   const insertMusical = (type: "tab" | "chord") => {
     const block = type === "tab" ? emptyTabBlock() : emptyChordBlock();
-    editor
-      .chain()
-      .focus()
-      .insertContent([
-        {
-          type: type === "tab" ? "guitarTab" : "chordDiagram",
-          attrs: { blockId: block.id, block },
-        },
-        { type: "paragraph", attrs: { blockId: createId() } },
-      ])
-      .run();
+    // Tiptap's focus command schedules a later focus on mobile WebKit. That
+    // can steal focus from a tab cell selected immediately after insertion.
+    // Insert at the existing editor selection and restore focus synchronously.
+    const inserted = editor.commands.insertContent([
+      {
+        type: type === "tab" ? "guitarTab" : "chordDiagram",
+        attrs: { blockId: block.id, block },
+      },
+      { type: "paragraph", attrs: { blockId: createId() } },
+    ]);
+    if (inserted) editor.view.focus();
   };
   const exportJson = () => {
     const document = editorJsonToWorkbook(editor.getJSON());
@@ -1311,7 +1375,7 @@ export function WorkbookEditorPrototype({
     );
     const anchor = window.document.createElement("a");
     anchor.href = href;
-    anchor.download = "guitarpg-workbook.json";
+    anchor.download = "sound-uncharted-workbook.json";
     anchor.click();
     URL.revokeObjectURL(href);
     setStatus("Document JSON downloaded to this device");
@@ -1380,7 +1444,13 @@ export function WorkbookEditorPrototype({
           <span className="eyebrow">
             {persistent ? "Player workbook" : "Non-production prototype"}
           </span>
-          <h1 id="workbook-title">{persistent ? workbookTitle : "Interactive Workbook Editor"}</h1>
+          {singlePage ? (
+            <h2 id="workbook-title">{workbookTitle}</h2>
+          ) : (
+            <h1 id="workbook-title">
+              {persistent ? workbookTitle : "Interactive Workbook Editor"}
+            </h1>
+          )}
           <p>
             {persistent
               ? "Your structured pages autosave after the server accepts each revision."
@@ -1402,115 +1472,135 @@ export function WorkbookEditorPrototype({
           </button>
         ) : null}
       </p>
-      <div className="workbook-layout">
-        <nav
-          className="workbook-pages"
-          aria-label={persistent ? "Workbook pages" : "Temporary workbook pages"}
-        >
-          <div className="workbook-pages__heading">
-            <h2>Pages</h2>
-            <span className="workbook-page-position">
-              Page {activeIndex + 1} of {pages.length}
-            </span>
-          </div>
-          <div className="workbook-page-strip" aria-label="Workbook page selectors">
-            {pages.map((page, index) => (
-              <div className="workbook-page-selector" key={page.id}>
+      <div
+        className={singlePage ? "workbook-layout workbook-layout--single-page" : "workbook-layout"}
+      >
+        {!singlePage && (
+          <nav
+            className="workbook-pages"
+            aria-label={persistent ? "Workbook pages" : "Temporary workbook pages"}
+          >
+            <div className="workbook-pages__heading">
+              <h2>Pages</h2>
+              <span className="workbook-page-position">
+                Page {activeIndex + 1} of {pages.length}
+              </span>
+            </div>
+            <div className="workbook-page-strip" aria-label="Workbook page selectors">
+              {pages.map((page, index) => (
+                <div className="workbook-page-selector" key={page.id}>
+                  <button
+                    type="button"
+                    className={page.id === activePageId ? "is-active" : ""}
+                    aria-label={page.title}
+                    aria-current={page.id === activePageId ? "page" : undefined}
+                    onClick={() => switchPage(page.id)}
+                  >
+                    <span className="workbook-page-number" aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="workbook-page-label">{page.title}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
+              + New page
+            </button>
+            <div
+              className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
+              ref={pageActionsRef}
+            >
+              <button
+                className="workbook-page-actions__toggle"
+                type="button"
+                aria-expanded={pageActionsOpen}
+                aria-controls="workbook-page-actions-menu"
+                onClick={() => setPageActionsOpen((open) => !open)}
+              >
+                Page actions <span aria-hidden="true">▾</span>
+              </button>
+              <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
+                {persistent ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={activeIndex === 0 || dirtyPageIds.size > 0}
+                      onClick={() => {
+                        setPageActionsOpen(false);
+                        void movePage(activePageId, -1);
+                      }}
+                    >
+                      Move page earlier
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
+                      onClick={() => {
+                        setPageActionsOpen(false);
+                        void movePage(activePageId, 1);
+                      }}
+                    >
+                      Move page later
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="button"
-                  className={page.id === activePageId ? "is-active" : ""}
-                  aria-label={page.title}
-                  aria-current={page.id === activePageId ? "page" : undefined}
-                  onClick={() => switchPage(page.id)}
+                  onClick={() => {
+                    setPageActionsOpen(false);
+                    void duplicatePage();
+                  }}
                 >
-                  <span className="workbook-page-number" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="workbook-page-label">{page.title}</span>
+                  Duplicate page
+                </button>
+                <button
+                  type="button"
+                  disabled={pages.length === 1}
+                  onClick={() => {
+                    setPageActionsOpen(false);
+                    void deletePage();
+                  }}
+                >
+                  Delete page
                 </button>
               </div>
-            ))}
-          </div>
-          <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
-            + New page
-          </button>
-          <div
-            className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
-            ref={pageActionsRef}
-          >
-            <button
-              className="workbook-page-actions__toggle"
-              type="button"
-              aria-expanded={pageActionsOpen}
-              aria-controls="workbook-page-actions-menu"
-              onClick={() => setPageActionsOpen((open) => !open)}
-            >
-              Page actions <span aria-hidden="true">▾</span>
-            </button>
-            <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
-              {persistent ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={activeIndex === 0 || dirtyPageIds.size > 0}
-                    onClick={() => {
-                      setPageActionsOpen(false);
-                      void movePage(activePageId, -1);
-                    }}
-                  >
-                    Move page earlier
-                  </button>
-                  <button
-                    type="button"
-                    disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
-                    onClick={() => {
-                      setPageActionsOpen(false);
-                      void movePage(activePageId, 1);
-                    }}
-                  >
-                    Move page later
-                  </button>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => {
-                  setPageActionsOpen(false);
-                  void duplicatePage();
-                }}
-              >
-                Duplicate page
-              </button>
-              <button
-                type="button"
-                disabled={pages.length === 1}
-                onClick={() => {
-                  setPageActionsOpen(false);
-                  void deletePage();
-                }}
-              >
-                Delete page
-              </button>
             </div>
-          </div>
-        </nav>
+          </nav>
+        )}
         <div className="workbook-editor-area">
           <label className="workbook-page-title">
             Page title
             <input
               value={activePage.title}
-              onChange={(event) =>
+              onChange={(event) => {
+                const title = event.target.value;
                 setPages((items) =>
-                  items.map((page) =>
-                    page.id === activePageId ? { ...page, title: event.target.value } : page,
-                  ),
-                )
-              }
-              onBlur={() => {
+                  items.map((page) => (page.id === activePageId ? { ...page, title } : page)),
+                );
                 if (persistent) markDirty(activePageId);
               }}
             />
           </label>
+          {activities.length > 0 &&
+            (dirtyPageIds.size > 0 ? (
+              <p>Saving your edits…</p>
+            ) : (
+              activities.map(({ activity, id }) => (
+                <p key={id}>
+                  <WorkbookActivityLink activity={activity} pageId={activePageId} blockId={id} />
+                </p>
+              ))
+            ))}
+          {activeArpeggio && (
+            <p>
+              {dirtyPageIds.size === 0 ? (
+                <WorkbookArpeggioLink pageId={activePageId} />
+              ) : (
+                "Save pending · the builder link will be available when your edits are saved."
+              )}
+            </p>
+          )}
           <div className="workbook-toolbar" role="toolbar" aria-label="Workbook editing tools">
             <button
               type="button"
@@ -1623,7 +1713,7 @@ export function WorkbookEditorPrototype({
                 spellCheck={false}
                 value={jsonText}
                 onChange={(event) => setJsonText(event.target.value)}
-                placeholder="Exported GUITARPG_WORKBOOK_DOCUMENT_V1 appears here"
+                placeholder="Exported workbook document JSON appears here"
               />
             </label>
           </section>
