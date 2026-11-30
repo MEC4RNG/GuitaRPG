@@ -6,7 +6,9 @@ import { completeGuestOnboarding } from "./helpers/player-flow";
 test.beforeEach(async ({ page }) => {
   await completeGuestOnboarding(page);
   await page.goto("/workbooks");
-  await expect(page.getByRole("heading", { name: "Workbooks" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Workbooks", level: 1, exact: true }),
+  ).toBeVisible();
 });
 
 test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
