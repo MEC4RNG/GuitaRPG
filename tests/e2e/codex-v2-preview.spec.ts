@@ -1572,3 +1572,22 @@ test("F4E dictionary keeps the selected definition reachable at phone widths", a
   await expect(list.getByRole("button", { name: "Tonic", exact: true })).toBeVisible();
   await expectAccessible(page, "F4E narrow dictionary");
 });
+
+
+test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usable", async ({ page }) => {
+  await page.goto("/prototype/codex-v2");
+  const library = page.locator(".cv2-library--atlas");
+  const cards = library.locator(".cv2-card");
+  await expect(cards).toHaveCount(9);
+  await expect(cards.first().getByRole("button", { name: "Explore this Skill" })).toBeVisible();
+  await expect(cards.first()).toHaveCSS("border-left-width", "4px");
+  await page.getByRole("button", { name: "Explore this Skill" }).first().click();
+  await expect(library.locator(".cv2-entry-tabs")).toBeVisible();
+  await expect(library.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  await expect(library.locator(".cv2-level-controls")).toBeVisible();
+  await expect(library.locator(".cv2-modules .cv2-module").first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Studio Atlas Codex lesson styling on phone");
+});
