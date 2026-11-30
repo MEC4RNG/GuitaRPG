@@ -79,6 +79,14 @@
       ],
       "component": "AtlasQuestDiscovery",
       "cropCoordinates": "Source image pixels [left, top, right, bottom]"
+    },
+    "dashboardDailyQuest": {
+      "routes": [
+        "/",
+        "/prototype/studio-atlas/home"
+      ],
+      "component": "StudioAtlasHome",
+      "state": "Player viewing the full dashboard"
     }
   },
   "assets": [
@@ -142,6 +150,41 @@
           ],
           "bytes": 139302,
           "sha256": "576d5c6b4dfa0eaf035980221118524e2b568fa89d85d9df79713c3f8e8f2aa4"
+        }
+      ]
+    },
+    {
+      "id": "ART-004",
+      "usage": "dashboardDailyQuest",
+      "slug": "daily-waypoint",
+      "sourceFilename": "Daily Canyon Waypoint.png",
+      "sourceSha256": "6eab18cecc70e7e4074dce8e8c54cec83497dee0b42b0d44842009ac2d5da47b",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "focalPercent": [
+        80,
+        52
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/dashboard/daily-waypoint-480.webp",
+          "pixels": [
+            480,
+            270
+          ],
+          "bytes": 15368,
+          "sha256": "7f12310ddf8e3769b2b403aa1fc1fba9290516cb2b50150f4f86d8b68878ed5a"
+        },
+        {
+          "path": "images/studio-atlas/dashboard/daily-waypoint-960.webp",
+          "pixels": [
+            960,
+            540
+          ],
+          "bytes": 46970,
+          "sha256": "82ee59358ae6e0ae0193374002220958d33616f77953f1bb599c3193136755de"
         }
       ]
     },
