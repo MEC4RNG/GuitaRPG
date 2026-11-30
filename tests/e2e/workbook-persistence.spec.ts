@@ -22,10 +22,41 @@ test("a Workbook link opens the chosen book and a stale link leaves the shelf un
   await page.goto("/prototype/studio-atlas/home");
   const cover = page.getByRole("link", { name: /Linked Workbook/ });
   await expect(cover).toHaveAttribute("href", /^\/workbooks\?workbook=[0-9a-f-]+$/);
+  const homeCover = cover.locator(".sa-home-workbook-cover");
+  const stableCover = (await homeCover.getAttribute("data-cover")) ?? "";
+  expect(stableCover).toBeTruthy();
+  const image = homeCover.locator("img");
+  await expect(image).toHaveAttribute("alt", "");
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  const stableSrc = (await image.getAttribute("src")) ?? "";
+  expect(stableSrc).toBeTruthy();
+  await expect(homeCover.locator("source")).toHaveAttribute("srcset", /\d+w,\s*\S+ \d+w/);
   await cover.click();
   await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
   const book = page.locator(".workbook-shelf-cards article.is-selected");
   await expect(book.getByRole("button", { name: "Linked Workbook" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await book.locator("summary").click();
+  await expect(book.locator(".sa-home-workbook-cover")).toHaveAttribute("data-cover", stableCover);
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  const renamedTitle = "Scales & Modes for Friday Practice";
+  page.once("dialog", (dialog) => dialog.accept(renamedTitle));
+  await book.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toBeVisible();
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  await page.goto("/prototype/studio-atlas/home");
+  const renamedLink = page.getByRole("link", { name: new RegExp(renamedTitle) });
+  await expect(renamedLink.locator(".sa-home-workbook-cover img")).toHaveAttribute(
+    "src",
+    stableSrc,
+  );
+  await renamedLink.click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toHaveAttribute(
     "aria-current",
     "true",
   );

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import contract from "@/domain/ux/studio-atlas-candidate.json";
+import { WorkbookShelfJacket } from "./workbook-cover";
 import {
   AtlasBrand,
   AtlasButton,
@@ -49,6 +50,35 @@ export function StudioAtlasGallery() {
         Design-system preview only. Illustrative content; no Player data or changes to the active
         application theme.
       </p>
+      <section id="workbook-shelf-preview" aria-labelledby="sa-workbook-shelf-title">
+        <div className="sa-section-title wb-shelf-banner">
+          <h2 id="sa-workbook-shelf-title">Workbook shelf</h2>
+          <p>These examples show how your own titles appear on the shelf.</p>
+        </div>
+        <ul className="wb-shelf-preview-grid">
+          <li>
+            <WorkbookShelfJacket
+              id="00000000-0000-4000-8000-000000000003"
+              kind="WORKBOOK"
+              title="Friday Practice"
+            />
+          </li>
+          <li>
+            <WorkbookShelfJacket
+              id="00000000-0000-4000-8000-000000000005"
+              kind="WORKBOOK"
+              title="Chord Changes for My First Set"
+            />
+          </li>
+          <li>
+            <WorkbookShelfJacket
+              id="00000000-0000-4000-8000-000000000008"
+              kind="QUICK_NOTES"
+              title="Ideas from Rehearsal"
+            />
+          </li>
+        </ul>
+      </section>
       <section aria-labelledby="sa-colors">
         <h2 id="sa-colors">The palette</h2>
         <div className="sa-swatches">

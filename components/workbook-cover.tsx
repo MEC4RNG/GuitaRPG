@@ -1,31 +1,34 @@
 import Image from "next/image";
 
-const workbookCovers = ["fretboard", "waveform", "harmony"] as const;
-const workbookRibbons = ["brass", "teal", "wine", "slate"] as const;
+type WorkbookIdentity = { id: string; kind: string };
 
-export function WorkbookCover({ id, kind }: { id: string; kind: string }) {
-  // Workbook UUIDs keep these details stable across edits and changes in recency.
-  const seed = Number.parseInt(id.slice(-8), 16);
-  const quickNotes = kind === "QUICK_NOTES";
-  const cover = quickNotes ? "quill" : workbookCovers[seed % workbookCovers.length];
-  const ribbon = quickNotes
-    ? "brass"
-    : workbookRibbons[Math.floor(seed / workbookCovers.length) % workbookRibbons.length];
+const covers = ["fretboard", "scales", "composition", "ear-training"] as const;
+
+export function WorkbookCover({ id, kind, sizes = "96px" }: WorkbookIdentity & { sizes?: string }) {
+  // Use identity rather than the editable title or the position on the shelf.
+  const seed = Number.parseInt(id.slice(-8), 16) || 0;
+  const cover = kind === "QUICK_NOTES" ? "quill" : covers[seed % covers.length];
+  const base = `/images/studio-atlas/workbooks/${cover}`;
 
   return (
-    <span
-      className="sa-home-workbook-cover"
-      data-cover={cover}
-      data-ribbon={ribbon}
-      aria-hidden="true"
-    >
-      <Image
-        src={`/images/studio-atlas/workbooks/${cover}.webp`}
-        alt=""
-        width={228}
-        height={312}
-        unoptimized
-      />
+    <span className="sa-home-workbook-cover" data-cover={cover} aria-hidden="true">
+      <picture>
+        <source srcSet={`${base}-300.webp 300w, ${base}-600.webp 600w`} sizes={sizes} />
+        <Image src={`${base}-300.webp`} alt="" width={300} height={400} unoptimized />
+      </picture>
+    </span>
+  );
+}
+
+export function WorkbookShelfJacket({ id, kind, title }: WorkbookIdentity & { title: string }) {
+  return (
+    <span className="wb-shelf-jacket">
+      <span className="wb-shelf-display">
+        <WorkbookCover id={id} kind={kind} sizes="144px" />
+      </span>
+      <span className="wb-shelf-title" dir="auto">
+        {title}
+      </span>
     </span>
   );
 }

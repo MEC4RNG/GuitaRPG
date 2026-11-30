@@ -87,38 +87,6 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.sa-home-workbook-cover {
-  --ribbon-color: #c3a46d;
-  position: relative;
-  display: block;
-  width: 100%;
-  isolation: isolate;
-}
-.sa-home-workbook-cover[data-ribbon="teal"] {
-  --ribbon-color: #75aaa1;
-}
-.sa-home-workbook-cover[data-ribbon="wine"] {
-  --ribbon-color: #c37c80;
-}
-.sa-home-workbook-cover[data-ribbon="slate"] {
-  --ribbon-color: #96adbf;
-}
-.sa-home-workbook-cover::after {
-  content: "";
-  position: absolute;
-  right: 24%;
-  bottom: -1%;
-  z-index: -1;
-  width: 9%;
-  height: 10%;
-  background: var(--ribbon-color);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
-}
-.sa-home-workbook-cover img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .sa-home-workbook-caption {
   display: grid;
   gap: 0.35rem;

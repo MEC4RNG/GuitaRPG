@@ -24,6 +24,7 @@ import {
 } from "@/lib/workshop/material";
 import { WorkbookDisplay } from "./workbook-display";
 import type { WorkbookEditorPage, WorkbookSaveResult } from "./workbook-editor-prototype";
+import { WorkbookCover } from "./workbook-cover";
 import { WorkbookPagePicker } from "./workbook-page-picker";
 import { WorkbookSave } from "./workbook-save";
 import { AtlasStageMarker } from "./studio-atlas-primitives";
@@ -240,6 +241,7 @@ function WorkshopWorkspace({
     }
   });
   const [selectedBook, setSelectedBook] = useState("");
+  const shelfBook = books.find((book) => book.id === selectedBook);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [saveEpoch, setSaveEpoch] = useState(0);
@@ -367,7 +369,10 @@ function WorkshopWorkspace({
           {state === "ready" && library.owner && (
             <>
               {books.length > 0 && (
-                <label>
+                <label className="workshop-book-filter">
+                  {shelfBook ? (
+                    <WorkbookCover id={shelfBook.id} kind={shelfBook.kind} sizes="36px" />
+                  ) : null}
                   <span className="workshop-visually-hidden">Choose a Workbook</span>
                   <select
                     value={selectedBook}

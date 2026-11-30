@@ -11,7 +11,7 @@ import {
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { WorkbookDisplay } from "./workbook-display";
 import { WorkbookPagePicker } from "./workbook-page-picker";
-import { WorkbookCover } from "./workbook-cover";
+import { WorkbookShelfJacket } from "./workbook-cover";
 import { WorkbookPageFiling } from "./workbook-page-filing";
 import { WorkbookAssociations } from "./workbook-associations";
 import { starterWorkbookDocument } from "@/lib/workbook/document-v1";
@@ -1353,7 +1353,7 @@ export function WorkbookPersistenceSurface({
             aria-label="Workbook library"
             hidden={allPages || focusMode || !libraryOpen}
           >
-            <div className="workbook-shelf-heading">
+            <div className="workbook-shelf-heading wb-shelf-banner">
               <div>
                 <h2>Workbook shelf</h2>
                 <p>Choose a notebook to open its pages in the editor below.</p>
@@ -1426,10 +1426,16 @@ export function WorkbookPersistenceSurface({
                         selectWorkbook(workbook.id);
                       }}
                     >
-                      <WorkbookCover id={workbook.id} kind={workbook.kind} />
-                      <span>{workbook.title}</span>
+                      <WorkbookShelfJacket
+                        id={workbook.id}
+                        kind={workbook.kind}
+                        title={workbook.title}
+                      />
                     </button>
                     <small>
+                      {selectedId === workbook.id && (
+                        <span className="wb-shelf-current">Current · </span>
+                      )}
                       {workbook.kind === "QUICK_NOTES"
                         ? "Quick Notes"
                         : `Updated ${new Date(workbook.updated_at).toLocaleDateString()}`}
@@ -1637,7 +1643,10 @@ export function WorkbookPersistenceSurface({
                         ))}
                       </nav>
                     ) : null}
-                    <section className="workbook-reading-workspace workbook-print-target" aria-label="Display mode">
+                    <section
+                      className="workbook-reading-workspace workbook-print-target"
+                      aria-label="Display mode"
+                    >
                       <header className="workbook-reading-heading">
                         <div>
                           <span className="eyebrow">{selected.title} · Saved page</span>

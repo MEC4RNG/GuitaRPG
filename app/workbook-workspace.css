@@ -321,9 +321,6 @@
   font-size: 1rem;
   font-weight: 650;
 }
-.workbook-shelf-cards .sa-home-workbook-cover {
-  flex: 0 0 2.8rem;
-}
 
 
 /* DESIGN-002 · Studio Atlas: the Workbooks room.
@@ -477,7 +474,7 @@
   white-space: nowrap;
 }
 .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.75rem), 1fr));
   gap: .9rem;
 }
 .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards > article {
@@ -499,30 +496,13 @@
   border-color: rgba(224,188,128,.7);
 }
 .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards > article.is-selected {
-  border-color: #e4bd7a;
-  border-left-width: 4px;
-  box-shadow: inset 0 0 0 1px rgba(228,189,122,.35), 0 0 0 2px rgba(228,189,122,.1);
+  border-color: #81c9b6;
+  box-shadow: inset 0 0 0 1px #81c9b6;
 }
 .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards > article > button:first-child {
   width: 100%;
-  display: grid;
-  grid-template-columns: minmax(4.2rem, 33%) minmax(0,1fr);
-  align-items: center;
-  gap: 1rem;
-  min-height: 7rem;
-  padding: .2rem;
-  text-align: left;
-  color: #f3e5ce;
-  font-family: var(--sa-font-display);
-  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
-  font-weight: 600;
-  line-height: 1.35;
-}
-.app-shell--atlas .workbook-library--redesign .workbook-shelf-cards .sa-home-workbook-cover {
-  width: 100%;
-  max-width: 7rem;
-  min-width: 0;
-  filter: drop-shadow(5px 7px 4px rgba(0,0,0,.32));
+  display: block;
+  padding: 0;
 }
 .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards > article small {
   display: block;

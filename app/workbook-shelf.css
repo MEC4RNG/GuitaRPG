@@ -1,0 +1,140 @@
+/* Workbooks share one cover at every size, with the player's title set in live type. */
+.sa-home-workbook-cover {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 3% 5% 5% 3%;
+  background-color: #263134;
+  box-shadow: 0 3px 7px rgb(0 0 0 / 32%);
+  overflow: hidden;
+}
+.sa-home-workbook-cover picture,
+.sa-home-workbook-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wb-shelf-jacket {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  width: 100%;
+}
+.wb-shelf-display {
+  display: grid;
+  place-items: end center;
+  min-width: 0;
+  padding: 0.75rem 0.5rem 0.55rem;
+  border-radius: 0.35rem 0.35rem 0 0;
+  border-bottom: 3px solid #65503b;
+  background:
+    radial-gradient(ellipse at 50% 96%, rgb(193 150 83 / 16%), transparent 70%),
+    linear-gradient(#132327, #203033);
+  box-shadow: 0 1px #b0915a;
+}
+.wb-shelf-display .sa-home-workbook-cover {
+  width: min(100%, 9rem);
+}
+.wb-shelf-title {
+  display: block;
+  min-width: 0;
+  padding: 0 0.2rem 0.4rem;
+  color: #f4e4c4;
+  text-align: center;
+  font: 500 1.15rem/1.25 var(--sa-font-display, Georgia, serif);
+  overflow-wrap: anywhere;
+}
+.wb-shelf-current {
+  color: #9ddfca;
+  font-weight: 700;
+}
+.workbook-shelf-cards > article > button:focus-visible {
+  outline: 2px solid #b0e4d7;
+  outline-offset: 2px;
+}
+#workbook-shelf-preview {
+  scroll-margin-top: 5rem;
+}
+.wb-shelf-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.75rem), 1fr));
+  gap: 0.9rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.wb-shelf-preview-grid > li {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid #655a46;
+  border-radius: 0.6rem;
+  background: #17292d;
+}
+.wb-shelf-banner,
+.workbook-library--redesign .workbook-shelf-heading.wb-shelf-banner {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  justify-content: normal;
+  gap: 0.35rem;
+  min-height: 8rem;
+  padding: clamp(0.9rem, 2.75vw, 1.6rem);
+  padding-right: 44%;
+  border: 1px solid #655a46;
+  border-radius: 0.5rem;
+  background: #112227;
+  overflow: hidden;
+}
+.wb-shelf-banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 59%;
+  background: url("/images/studio-atlas/workbooks/shelf-room-wide.webp") 78% 46% / cover;
+  mask-image: linear-gradient(to right, transparent, black 23%);
+}
+.wb-shelf-banner p,
+.workbook-library--redesign .wb-shelf-banner p {
+  margin: 0.25rem 0 0;
+  max-width: 48ch;
+  color: #e0d9c9;
+}
+.workbook-library--redesign .wb-shelf-banner h2,
+.studio-atlas .wb-shelf-banner h2 {
+  margin: 0;
+  color: #f5e6cb;
+}
+@media (max-width: 38rem) {
+  .wb-shelf-preview-grid,
+  .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr));
+    gap: 0.6rem;
+  }
+  .wb-shelf-preview-grid > li,
+  .app-shell--atlas .workbook-library--redesign .workbook-shelf-cards > article {
+    padding: 0.55rem;
+  }
+  .wb-shelf-display .sa-home-workbook-cover {
+    width: min(100%, 6.5rem);
+  }
+  .wb-shelf-title {
+    font-size: 1.05rem;
+  }
+  .wb-shelf-banner,
+  .workbook-library--redesign .workbook-shelf-heading.wb-shelf-banner {
+    padding: 0.85rem;
+    padding-top: 5.4rem;
+  }
+  .wb-shelf-banner::before {
+    width: 100%;
+    height: 4.75rem;
+    background-image: url("/images/studio-atlas/workbooks/shelf-room-compact.webp");
+    background-position: 60% 57%;
+    mask-image: linear-gradient(black 75%, transparent);
+  }
+}
