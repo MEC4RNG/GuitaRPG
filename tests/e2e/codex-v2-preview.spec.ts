@@ -1234,7 +1234,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   const craft = page.locator(".craft-workspace");
   await expect(craft.getByLabel("Craft mode")).toBeVisible();
   const material = craft.locator(".atlas-craft-material");
-  await material.locator("summary").click();
+  await material.locator("summary").filter({ hasText: "Develop material from Explore" }).click();
   await expect(material.getByText("Hear the other degrees", { exact: true })).toBeVisible();
   await material.getByRole("button", { name: "Develop this page" }).click();
   await expect(craft.getByLabel("Page title")).toHaveValue("Hear the other degrees");
