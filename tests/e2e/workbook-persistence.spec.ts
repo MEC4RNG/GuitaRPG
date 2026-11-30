@@ -6,7 +6,9 @@ import { completeGuestOnboarding } from "./helpers/player-flow";
 test.beforeEach(async ({ page }) => {
   await completeGuestOnboarding(page);
   await page.goto("/workbooks");
-  await expect(page.getByRole("heading", { name: "Workbooks" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Workbooks", level: 1, exact: true }),
+  ).toBeVisible();
 });
 
 test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
@@ -22,10 +24,41 @@ test("a Workbook link opens the chosen book and a stale link leaves the shelf un
   await page.goto("/prototype/studio-atlas/home");
   const cover = page.getByRole("link", { name: /Linked Workbook/ });
   await expect(cover).toHaveAttribute("href", /^\/workbooks\?workbook=[0-9a-f-]+$/);
+  const homeCover = cover.locator(".sa-home-workbook-cover");
+  const stableCover = (await homeCover.getAttribute("data-cover")) ?? "";
+  expect(stableCover).toBeTruthy();
+  const image = homeCover.locator("img");
+  await expect(image).toHaveAttribute("alt", "");
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  const stableSrc = (await image.getAttribute("src")) ?? "";
+  expect(stableSrc).toBeTruthy();
+  await expect(homeCover.locator("source")).toHaveAttribute("srcset", /\d+w,\s*\S+ \d+w/);
   await cover.click();
   await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
   const book = page.locator(".workbook-shelf-cards article.is-selected");
   await expect(book.getByRole("button", { name: "Linked Workbook" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await book.locator("summary").click();
+  await expect(book.locator(".sa-home-workbook-cover")).toHaveAttribute("data-cover", stableCover);
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  const renamedTitle = "Scales & Modes for Friday Practice";
+  page.once("dialog", (dialog) => dialog.accept(renamedTitle));
+  await book.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toBeVisible();
+  await expect(book.locator(".sa-home-workbook-cover img")).toHaveAttribute("src", stableSrc);
+  await page.goto("/prototype/studio-atlas/home");
+  const renamedLink = page.getByRole("link", { name: new RegExp(renamedTitle) });
+  await expect(renamedLink.locator(".sa-home-workbook-cover img")).toHaveAttribute(
+    "src",
+    stableSrc,
+  );
+  await renamedLink.click();
+  await expect(book.getByRole("button", { name: renamedTitle, exact: true })).toHaveAttribute(
     "aria-current",
     "true",
   );
@@ -396,13 +429,17 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
   await page.once("dialog", (dialog) => dialog.accept("Shelf notebook"));
   await page.getByRole("button", { name: "New Workbook" }).click();
   const shelf = page.getByRole("complementary", { name: "Workbook library" });
-  await expect(shelf.getByRole("heading", { name: "Workbook shelf" })).toBeVisible();
+  await expect(shelf.getByRole("heading", { name: "Workbook shelf", exact: true })).toHaveCount(0);
+  await expect(shelf.getByRole("searchbox", { name: "Search Workbooks and Pages" })).toBeVisible();
   await expect(shelf.getByRole("button", { name: "Shelf notebook", exact: true })).toBeVisible();
   const editor = page.getByRole("textbox", { name: "Workbook page document" });
   await expect(editor).toBeVisible();
   expect((await shelf.boundingBox())!.y).toBeLessThan((await editor.boundingBox())!.y);
+  const editorTop = () => editor.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  const expandedTop = await editorTop();
   await page.getByRole("button", { name: "Hide library" }).click();
   await expect(shelf).toBeHidden();
+  await expect.poll(editorTop).toBeLessThan(expandedTop);
   await page.getByRole("button", { name: "Show library" }).click();
   await expect(shelf).toBeVisible();
   await page.getByRole("button", { name: "Insert tablature" }).click();

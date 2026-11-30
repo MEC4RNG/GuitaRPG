@@ -154,6 +154,16 @@
   gap: 0.3rem;
   font-weight: 600;
 }
+.workshop-shelf-line .workshop-book-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.workshop-book-filter .sa-home-workbook-cover {
+  flex: 0 0 2.25rem;
+}
 .workshop-stage-body :is(select, textarea, input),
 .workshop-shelf select {
   width: 100%;

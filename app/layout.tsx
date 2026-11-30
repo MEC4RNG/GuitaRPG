@@ -17,6 +17,7 @@ import "./studio-atlas-mec.css";
 import "./studio-atlas-quests.css";
 import "./studio-atlas-codex.css";
 import "./studio-atlas-skills.css";
+import "./workbook-shelf.css";
 
 export const metadata: Metadata = {
   title: {

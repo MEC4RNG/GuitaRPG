@@ -27,6 +27,19 @@
         "/prototype/codex-v2"
       ],
       "component": "CodexV2Library"
+    },
+    "workbookCovers": {
+      "routes": [
+        "/workbooks",
+        "/",
+        "/workshop",
+        "/prototype/studio-atlas#workbook-shelf-preview"
+      ],
+      "component": "WorkbookCover"
+    },
+    "workbookShelf": {
+      "routes": [],
+      "status": "Retained artwork, removed from the shelf layout"
     }
   },
   "assets": [
@@ -578,6 +591,233 @@
           ],
           "bytes": 220922,
           "sha256": "5aae36e49036381780c4f568cbe268e1acf886e47f234f4b99bace760f1a45b4"
+        }
+      ]
+    },
+    {
+      "id": "ART-033",
+      "usage": "workbookShelf",
+      "source": "Sound Uncharted: Musical Adventure Library.png",
+      "sourceSha256": "751afe443575185311cb8afe00aa821f2988dbbb620fd11a07c145e42b7d22d4",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "focalPercent": [
+        78,
+        46
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/shelf-room-wide.webp",
+          "pixels": [
+            1440,
+            306
+          ],
+          "bytes": 99772,
+          "sha256": "647c93868dfbf273908916bb22044ced17b992dab2d3a962bfb54d932112c430",
+          "sourceCrop": [
+            0,
+            0,
+            1672,
+            355
+          ]
+        },
+        {
+          "path": "images/studio-atlas/workbooks/shelf-room-compact.webp",
+          "pixels": [
+            532,
+            470
+          ],
+          "bytes": 65864,
+          "sha256": "1afa4826b46409dd4fc72f2f66070dd035bb1661f255ab936ea44d3aa4fa4156",
+          "sourceCrop": [
+            1140,
+            410,
+            1672,
+            880
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ART-034",
+      "usage": "workbookCovers",
+      "slug": "fretboard",
+      "orientation": "portrait",
+      "sourceSha256": "58cefe94d6a84fe4a6f69b4b2b355c554e6594e94f86e875001a067a7bf69f82",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/fretboard-300.webp",
+          "pixels": [
+            300,
+            400
+          ],
+          "bytes": 54520,
+          "sha256": "d5582618b347b0b6939480a2b62aae7339526b3503627dcb95db03b74dd9f119"
+        },
+        {
+          "path": "images/studio-atlas/workbooks/fretboard-600.webp",
+          "pixels": [
+            600,
+            800
+          ],
+          "bytes": 203930,
+          "sha256": "63fe1961c15978fd887231cabe3082dd4b771872ca3709233d3b7c24b98044a0"
+        }
+      ]
+    },
+    {
+      "id": "ART-037",
+      "usage": "workbookCovers",
+      "slug": "quill",
+      "orientation": "portrait",
+      "sourceSha256": "d1f938fe750942f855de2b4bdba916cf06b518d8bf26b974708e762fef60c5a4",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/quill-300.webp",
+          "pixels": [
+            300,
+            400
+          ],
+          "bytes": 39936,
+          "sha256": "ab2a346ddba2e8fe9f3e524a426ffb91ac282357c931d9cb24655f5f2478ae47"
+        },
+        {
+          "path": "images/studio-atlas/workbooks/quill-600.webp",
+          "pixels": [
+            600,
+            800
+          ],
+          "bytes": 164816,
+          "sha256": "e63d29df71cca5506c0bb41fa55c778bdcb4321b3c0759e273172066f38d035b"
+        }
+      ],
+      "sourceCrop": [
+        31,
+        22,
+        1036,
+        1362
+      ]
+    },
+    {
+      "id": "ART-047",
+      "usage": "workbookCovers",
+      "slug": "composition",
+      "orientation": "portrait",
+      "sourceSha256": "4c57e0d6235b7a2846b70355d390cd503a26359437afa46084032a4a06a3cae0",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/composition-300.webp",
+          "pixels": [
+            300,
+            400
+          ],
+          "bytes": 45968,
+          "sha256": "9445705bea9ac430901574957878f771211eda264fb58263002e64bf7f7bce6b"
+        },
+        {
+          "path": "images/studio-atlas/workbooks/composition-600.webp",
+          "pixels": [
+            600,
+            800
+          ],
+          "bytes": 170478,
+          "sha256": "9e7a36af61ce510f624154b4e57b7006396bb11f12456b22cfda02bfdbddfe06"
+        }
+      ]
+    },
+    {
+      "id": "ART-048",
+      "usage": "workbookCovers",
+      "slug": "ear-training",
+      "orientation": "portrait",
+      "sourceSha256": "d7013a28c3a03561f9a26f35604ca60fb6c40e254a74f5e85c5dbb28b5079011",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/ear-training-300.webp",
+          "pixels": [
+            300,
+            400
+          ],
+          "bytes": 54144,
+          "sha256": "8f0e5a848763fa47b75e13644d89e43aa281f3828ca35ea3c19ee9a93edc91e3"
+        },
+        {
+          "path": "images/studio-atlas/workbooks/ear-training-600.webp",
+          "pixels": [
+            600,
+            800
+          ],
+          "bytes": 194934,
+          "sha256": "96ceb0682451b9785ce9512dfe9a6d2ff8331171698a70cf50e98b381b2188b8"
+        }
+      ]
+    },
+    {
+      "id": "ART-049",
+      "usage": "workbookCovers",
+      "slug": "scales",
+      "orientation": "portrait",
+      "sourceSha256": "499de194c7a9db4b79c9180a3b65e3154c9f859f8963d560f84515b6ab3b5c8f",
+      "sourcePixels": [
+        1086,
+        1448
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workbooks/scales-300.webp",
+          "pixels": [
+            300,
+            400
+          ],
+          "bytes": 56818,
+          "sha256": "688d19f2aa0c90692a36d8cae317b2f27c50dc9612e514fd864fbf0eb2aa51af"
+        },
+        {
+          "path": "images/studio-atlas/workbooks/scales-600.webp",
+          "pixels": [
+            600,
+            800
+          ],
+          "bytes": 205956,
+          "sha256": "97e76b42e2c66b80332a9a92211c46356e5ed4f9762ad9a0dda8c1a93feff137"
         }
       ]
     }
