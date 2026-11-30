@@ -597,3 +597,63 @@
     transition: none;
   }
 }
+
+
+/* Display mode transforms the reading canvas only; Pages remain a library rail. */
+.app-shell--atlas .workbook-library--redesign .workbook-reading-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-layout .workbook-reading-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: .4rem;
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--wb-outline);
+  border-radius: .55rem;
+  background: #102229;
+  color: #ebddc5;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-pages h3 {
+  margin: 0 0 .35rem;
+  padding: .15rem .35rem .55rem;
+  border-bottom: 1px solid var(--wb-outline);
+  color: #f0d5a8;
+  font-family: var(--sa-font-display);
+  font-size: 1.2rem;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-pages button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .65rem .75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border: 1px solid transparent;
+  border-radius: .4rem;
+  background: transparent;
+  color: #e1dfd5;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-pages button[aria-current="page"] {
+  border-color: var(--wb-outline);
+  background: rgba(205, 168, 106, .16);
+  color: #fff0d0;
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-pages button:hover,
+.app-shell--atlas .workbook-library--redesign .workbook-reading-pages button:focus-visible {
+  border-color: var(--wb-brass);
+  background: rgba(205, 168, 106, .1);
+}
+.app-shell--atlas .workbook-library--redesign .workbook-reading-layout .workbook-reading-workspace {
+  min-width: 0;
+}
+@media (min-width: 54rem) {
+  .app-shell--atlas .workbook-library--redesign .workbook-reading-layout:has(.workbook-reading-pages) {
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  }
+}
