@@ -41,6 +41,37 @@ test("desktop navigation exposes natural names with presentation-only uppercase"
   );
 });
 
+test("Skills pairs each musical domain with its own responsive illustration", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/skills");
+  const domains = [
+    ["Technique", "technique"],
+    ["Fretboard", "fretboard"],
+    ["Harmony & Theory", "harmony_theory"],
+    ["Rhythm", "rhythm"],
+    ["Ear & Musicianship", "ear_musicianship"],
+    ["Creativity & Expression", "creativity_expression"],
+  ];
+  for (const [name, slug] of domains) {
+    const group = page.getByRole("region", { name, exact: true });
+    const image = group.locator("img.atlas-domain-art");
+    await expect(group.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(image).toHaveAttribute("alt", "");
+    await expect(image).toHaveAttribute("src", `/images/studio-atlas/domains/${slug}.webp`);
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0),
+      )
+      .toBe(true);
+    const selectedPath = await image.evaluate(
+      (node: HTMLImageElement) => new URL(node.currentSrc).pathname,
+    );
+    expect(selectedPath).toBe(`/images/studio-atlas/domains/${slug}-640.webp`);
+  }
+  await expectNoHorizontalOverflow(page);
+});
+
 test("authenticated practice surfaces meet the automated WCAG gate", async ({ page }) => {
   await page.goto("/onboarding");
   await expect(page.getByRole("heading", { name: "Set your starting point." })).toBeVisible({

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AtlasDomainArtwork } from "./atlas-domain-artwork";
 import Link from "next/link";
 import {
   AtlasCompass,
@@ -36,13 +36,14 @@ export function AtlasQuestIdentity({
         data-domain={domain?.slug}
       >
         {domain ? (
-          <Image
-            src={`/images/studio-atlas/domains/${domain.slug}.webp`}
-            width={720}
-            height={314}
-            alt=""
-            className="atlas-domain-art"
-            unoptimized
+          <AtlasDomainArtwork
+            slug={domain.slug}
+            sizes={
+              journeyHeader
+                ? "(max-width: 38rem) 100vw, (max-width: 75rem) 65vw, 58rem"
+                : "auto, (max-width: 40rem) 100vw, 24rem"
+            }
+            eager={journeyHeader}
           />
         ) : null}
         <span className="atlas-library-domain">

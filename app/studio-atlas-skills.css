@@ -97,9 +97,32 @@
 .skills-progression .skill-filters select {
   min-width: 0;
 }
-.skills-progression .skill-domain > header {
-  flex-wrap: wrap;
+.skills-progression .skill-domain-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: clamp(6rem, 10vw, 8rem);
+  padding: 0.85rem clamp(0.9rem, 3vw, 1.6rem);
+  border: 1px solid #796d50;
+  border-radius: 0.75rem;
+  background: #142629;
+  color: #f7efde;
 }
-.skills-progression .skill-domain > header h2 {
+.skills-progression .skill-domain-banner h2 {
+  max-width: 55%;
   overflow-wrap: anywhere;
+  font: 400 clamp(1.3rem, 3vw, 2rem)/1.1 Georgia, serif;
+}
+.skills-progression .skill-domain-banner > span {
+  color: #e0d3b8;
+  font-size: 0.875rem;
+}
+.skills-progression .skill-domain-banner .atlas-domain-art {
+  inset: 0 0 0 auto;
+  width: min(46%, 26rem);
+  mask-image: linear-gradient(to right, transparent, black 20%);
 }
