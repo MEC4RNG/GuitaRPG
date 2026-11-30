@@ -115,7 +115,9 @@
 .skills-progression .skill-domain-banner h2 {
   max-width: 55%;
   overflow-wrap: anywhere;
-  font: 400 clamp(1.3rem, 3vw, 2rem)/1.1 Georgia, serif;
+  font:
+    400 clamp(1.3rem, 3vw, 2rem)/1.1 Georgia,
+    serif;
 }
 .skills-progression .skill-domain-banner > span {
   color: #e0d3b8;
