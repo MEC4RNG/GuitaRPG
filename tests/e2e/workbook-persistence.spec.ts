@@ -295,6 +295,25 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   await page.getByRole("button", { name: "Display", exact: true }).click();
   const display = page.getByRole("article", { name: "Workbook page display" });
   await expect(display).toBeVisible();
+  // The native print action remains available only in read-only Display mode.
+  await page.evaluate(() => {
+    (window as Window & { __printInvoked?: number }).__printInvoked = 0;
+    window.print = () => {
+      (window as Window & { __printInvoked?: number }).__printInvoked! += 1;
+    };
+  });
+  const printAction = page.getByRole("button", { name: "Print or save current Workbook page as PDF" });
+  await expect(printAction).toBeVisible();
+  await printAction.click();
+  expect(await page.evaluate(() => (window as Window & { __printInvoked?: number }).__printInvoked)).toBe(1);
+  await page.emulateMedia({ media: "print" });
+  expect(await display.evaluate((node) => getComputedStyle(node).visibility)).toBe("visible");
+  expect(
+    await page.getByRole("navigation", { name: "Display pages" }).evaluate(
+      (node) => getComputedStyle(node).visibility,
+    ),
+  ).toBe("hidden");
+  await page.emulateMedia({ media: "screen" });
   // Display mode styles only the saved musical page. The Pages rail remains
   // outside the reading surface and continues to offer navigation.
   const pagesRail = page.getByRole("navigation", { name: "Display pages" });
