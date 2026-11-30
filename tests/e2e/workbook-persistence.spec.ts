@@ -335,7 +335,9 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
       (window as Window & { __printInvoked?: number }).__printInvoked! += 1;
     };
   });
-  const printAction = page.getByRole("button", { name: "Print or save current Workbook page as PDF" });
+  const printAction = page.getByRole("button", {
+    name: "Print or save current Workbook page as PDF",
+  });
   await expect(printAction).toBeVisible();
   await expect(printAction).toBeEnabled();
   const printColors = await printAction.evaluate((button) => {
@@ -348,13 +350,15 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
     opacity: "1",
   });
   await printAction.click();
-  expect(await page.evaluate(() => (window as Window & { __printInvoked?: number }).__printInvoked)).toBe(1);
+  expect(
+    await page.evaluate(() => (window as Window & { __printInvoked?: number }).__printInvoked),
+  ).toBe(1);
   await page.emulateMedia({ media: "print" });
   expect(await display.evaluate((node) => getComputedStyle(node).visibility)).toBe("visible");
   expect(
-    await page.locator(".workbook-reading-pages").evaluate(
-      (node) => getComputedStyle(node).visibility,
-    ),
+    await page
+      .locator(".workbook-reading-pages")
+      .evaluate((node) => getComputedStyle(node).visibility),
   ).toBe("hidden");
   await page.emulateMedia({ media: "screen" });
   // Display mode styles only the saved musical page. The Pages rail remains

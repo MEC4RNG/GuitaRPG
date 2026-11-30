@@ -1573,8 +1573,9 @@ test("F4E dictionary keeps the selected definition reachable at phone widths", a
   await expectAccessible(page, "F4E narrow dictionary");
 });
 
-
-test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usable", async ({ page }) => {
+test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usable", async ({
+  page,
+}) => {
   await page.goto("/prototype/codex-v2");
   const library = page.locator(".cv2-library--atlas");
   const cards = library.locator(".cv2-card");
@@ -1592,8 +1593,9 @@ test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usa
   await expectAccessible(page, "Studio Atlas Codex lesson styling on phone");
 });
 
-
-test("DESIGN-004 keeps illustrated Skill imagery decorative and within the responsive layout", async ({ page }) => {
+test("DESIGN-004 keeps illustrated Skill imagery decorative and within the responsive layout", async ({
+  page,
+}) => {
   await page.goto("/prototype/codex-v2");
   const cards = page.locator(".cv2-card");
   await expect(cards).toHaveCount(9);
