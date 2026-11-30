@@ -1533,17 +1533,6 @@ export function WorkbookPersistenceSurface({
               </p>
             )}
             <div className="workbook-workspace-controls">
-              {showingDisplay && acceptedPage && (
-                <button
-                  type="button"
-                  className="action-button action-button--secondary workbook-print-action"
-                  onClick={() => window.print()}
-                  aria-label="Print or save current Workbook page as PDF"
-                  title="Opens your browser print dialog. Choose Save as PDF as the destination."
-                >
-                  Print / Save as PDF
-                </button>
-              )}
               {!allPages && !context && showingDisplay && acceptedPage && (
                 <Link
                   className="action-button action-button--secondary"
@@ -1649,9 +1638,20 @@ export function WorkbookPersistenceSurface({
                       </nav>
                     ) : null}
                     <section className="workbook-reading-workspace workbook-print-target" aria-label="Display mode">
-                      <header>
-                        <span className="eyebrow">{selected.title} · Saved page</span>
-                        <h2>{acceptedPage.title}</h2>
+                      <header className="workbook-reading-heading">
+                        <div>
+                          <span className="eyebrow">{selected.title} · Saved page</span>
+                          <h2>{acceptedPage.title}</h2>
+                        </div>
+                        <button
+                          type="button"
+                          className="action-button action-button--secondary workbook-print-action"
+                          onClick={() => window.print()}
+                          aria-label="Print or save current Workbook page as PDF"
+                          title="Opens your browser print dialog. Choose Save as PDF as the destination."
+                        >
+                          Print / Save as PDF
+                        </button>
                       </header>
                       <WorkbookDisplay document={acceptedPage.document} pageId={acceptedPage.id} />
                     </section>
