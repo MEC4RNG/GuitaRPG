@@ -304,6 +304,16 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   });
   const printAction = page.getByRole("button", { name: "Print or save current Workbook page as PDF" });
   await expect(printAction).toBeVisible();
+  await expect(printAction).toBeEnabled();
+  const printColors = await printAction.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return { foreground: style.color, background: style.backgroundColor, opacity: style.opacity };
+  });
+  expect(printColors).toEqual({
+    foreground: "rgb(25, 37, 42)",
+    background: "rgb(241, 210, 154)",
+    opacity: "1",
+  });
   await printAction.click();
   expect(await page.evaluate(() => (window as Window & { __printInvoked?: number }).__printInvoked)).toBe(1);
   await page.emulateMedia({ media: "print" });
