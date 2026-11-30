@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -360,6 +361,22 @@ function WorkshopWorkspace({
           All Pages
         </Link>
         <p>Take a musical idea from your first listen to a phrase of your own.</p>
+        <picture className="workshop-studio-art">
+          <source
+            media="(max-width: 40rem)"
+            srcSet="/images/studio-atlas/workshop/studio-compact.webp"
+            width={360}
+            height={338}
+          />
+          <Image
+            src="/images/studio-atlas/workshop/studio-wide.webp"
+            width={780}
+            height={280}
+            loading="eager"
+            unoptimized
+            alt=""
+          />
+        </picture>
       </header>
       <section className="workshop-shelf" aria-labelledby="workshop-shelf-title">
         <div className="workshop-shelf-line">

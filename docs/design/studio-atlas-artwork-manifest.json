@@ -63,6 +63,14 @@
       "component": "StudioAtlasHome",
       "state": "Signed-out visitor",
       "source": "Separate landscape and portrait originals"
+    },
+    "standaloneWorkshop": {
+      "routes": [
+        "/workshop"
+      ],
+      "component": "WorkshopSurface",
+      "state": "Standalone Workshop with starter material, Codex material or a Workbook Page",
+      "cropCoordinates": "Source image pixels [left, top, right, bottom]"
     }
   },
   "assets": [
@@ -815,6 +823,54 @@
           ],
           "bytes": 44948,
           "sha256": "44ef9fb669331eea994f705a642ecebe186b1d825918acfb01a7ade21299c88a"
+        }
+      ]
+    },
+    {
+      "id": "ART-032",
+      "usage": "standaloneWorkshop",
+      "slug": "sunset-composers-workshop",
+      "orientation": "landscape",
+      "sourceFilename": "Sunset Composer\u2019s Workshop.png",
+      "sourceSha256": "2b9545fdb41d08b990d32e2108d72a7e1f5b35e44dfafb212d5e73fa7ac4df9b",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "focalPercent": [
+        66,
+        53
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/workshop/studio-wide.webp",
+          "pixels": [
+            780,
+            280
+          ],
+          "crop": [
+            0,
+            205,
+            1672,
+            805
+          ],
+          "bytes": 80214,
+          "sha256": "eccea9c0b3adc4674f189470a1a81234c0df82d2b165613786f0c937be48e2f8"
+        },
+        {
+          "path": "images/studio-atlas/workshop/studio-compact.webp",
+          "pixels": [
+            360,
+            338
+          ],
+          "crop": [
+            957,
+            175,
+            1660,
+            835
+          ],
+          "bytes": 44366,
+          "sha256": "083c36bd528caced79b0e796c89575cc6f8ebeef73c42a5dc30981febc525903"
         }
       ]
     },
