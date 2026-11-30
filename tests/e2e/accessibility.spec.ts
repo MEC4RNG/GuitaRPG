@@ -166,8 +166,12 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   let signups = 0;
+  const dailyArtworkRequests: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/auth/v1/signup")) signups += 1;
+    if (request.url().includes("/images/studio-atlas/dashboard/daily-waypoint-")) {
+      dailyArtworkRequests.push(request.url());
+    }
   });
   await page.goto("/prototype/studio-atlas/home");
   await expect(page.getByRole("link", { name: "Start playing" })).toBeVisible({ timeout: 15_000 });
@@ -204,6 +208,7 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   await expect(menu.getByRole("link", { name: "Workbooks" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
+  expect(dailyArtworkRequests).toEqual([]);
 });
 
 test("visitor landing loads the composition for each screen and keeps its actions reachable", async ({
@@ -252,6 +257,8 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
     "/skills",
   );
   await expect(home.getByRole("heading", { name: "Your progress" })).toHaveCount(0);
+  const daily = home.getByRole("region", { name: "Boredom Buster" });
+  await expect(daily).toHaveCount(0);
   await expectAccessible(page, "New learner Home");
   await home.getByRole("button", { name: "Show full dashboard" }).click();
   await expect(home.getByRole("heading", { name: "Your progress" })).toBeVisible({
@@ -268,8 +275,17 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
   await expect(home.getByText("0 practice XP", { exact: true })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Workbooks" })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Quests" })).toBeVisible();
-  await expect(home.getByRole("heading", { name: "Boredom Buster" })).toBeVisible();
-  await expect(home.getByRole("link", { name: "Explore today\'s challenge" })).toHaveAttribute(
+  const waypoint = daily.locator("img");
+  await waypoint.scrollIntoViewIfNeeded();
+  await expect(waypoint).toHaveAttribute("alt", "");
+  await expect
+    .poll(() =>
+      waypoint.evaluate((image: HTMLImageElement) =>
+        image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : null,
+      ),
+    )
+    .toMatch(/^\/images\/studio-atlas\/dashboard\/daily-waypoint-(480|960)\.webp$/);
+  await expect(daily.getByRole("link", { name: "Explore today's challenge" })).toHaveAttribute(
     "href",
     "/generate?daily=1",
   );
@@ -290,6 +306,7 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
     { timeout: 20_000 },
   );
   await expect(home.getByRole("link", { name: "Quick Quest", exact: true })).toHaveCount(0);
+  await expect(daily.getByText(/current Session/i)).toBeVisible();
   await expect(home.getByRole("link", { name: "Explore today\'s challenge" })).toHaveCount(0);
   await expect(home.locator(".sa-home-quest-card").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

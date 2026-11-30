@@ -417,8 +417,77 @@
   margin-top: 1.25rem;
 }
 .sa-boredom-buster {
+  --daily-ink: #102123;
+  container: daily-quest / inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-color: var(--sa-brand);
-  background: linear-gradient(90deg, var(--sa-panel), var(--sa-raised));
+  background: var(--daily-ink);
+}
+.sa-daily-quest-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  pointer-events: none;
+}
+.sa-daily-quest-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 78% 50%;
+}
+.sa-daily-quest-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    rgb(11 27 30 / 96%) 0%,
+    rgb(11 27 30 / 90%) 38%,
+    rgb(11 27 30 / 66%) 57%,
+    transparent 80%
+  );
+}
+.sa-daily-quest-heading,
+.sa-daily-quest-details {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  min-width: 0;
+}
+.sa-daily-quest-details {
+  width: 100%;
+  gap: 0.85rem;
+}
+.sa-daily-quest-details p {
+  max-width: min(29ch, 66%);
+  color: #e0e8e5;
+  line-height: 1.5;
+}
+@container daily-quest (max-width: 21rem) {
+  .sa-daily-quest-art {
+    bottom: auto;
+    height: 6.5rem;
+  }
+  .sa-daily-quest-art img {
+    object-fit: contain;
+    object-position: right center;
+  }
+  .sa-daily-quest-art::after {
+    background:
+      linear-gradient(0deg, var(--daily-ink), transparent 34%),
+      linear-gradient(90deg, rgb(11 27 30 / 95%) 0%, rgb(11 27 30 / 82%) 48%, transparent 78%);
+  }
+  .sa-daily-quest-heading {
+    align-content: center;
+    min-height: 4.75rem;
+  }
+  .sa-daily-quest-details p {
+    max-width: 100%;
+  }
 }
 .sa-home-details {
   display: grid;

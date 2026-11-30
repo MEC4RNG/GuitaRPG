@@ -16,6 +16,8 @@ The standalone Workshop uses *Sunset Composer’s Workshop* (ART-032) across the
 
 Quest Discovery uses three ART-028 illustrations on the Generator’s **Choose your direction** cards. A traveler overlooks a ridge for Quick Quest, an open music book anchors Recommended Training, and a lantern marks a canyon waypoint for Boredom Buster. Each card has 480- and 960-pixel WebP versions. The selected mode, descriptions and actions are live text. The Quest Library uses the existing musical domain art for saved Quests.
 
+The full Player dashboard uses a companion illustration for Boredom Buster (ART-004). A brass lantern lights a folded map and guitar pick at dusk in the same sandstone canyon. The shadowed side leaves room for the daily challenge title and action. The card links to the daily Quest Generator when the Player has no open Session.
+
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
 - **P1:** second-pass polish or supporting assets.
@@ -39,7 +41,7 @@ Quest Discovery uses three ART-028 illustrations on the Generator’s **Choose y
 | ART-001 | P0 | Global / Home | Guest landing hero | Upgrade existing | 2400×1200 (2:1) | Cinematic mountain journey, guitar + luminous trail; left text-safe zone | home-ridgeline.webp; guitar-horizon.webp |
 | ART-002 | P0 | Global / Home | Landing mobile hero crop | New companion | 1200×1600 (3:4) | Separate vertical composition, focal guitar/compass below header | existing compact crops are not equivalent |
 | ART-003 | P1 | Dashboard | Signed-in player welcome scene | Upgrade existing | 2400×960 (5:2) | Intimate overlook/practice base camp; open right side for modules | home-guitar-wide.webp; home-guitar-compact.webp |
-| ART-004 | P1 | Dashboard | Boredom Buster / Daily Quest card | New | 1400×900 (14:9) | Small illuminated waypoint/one-minute challenge; readable overlay-safe corner | currently UI card |
+| ART-004 | P1 | Dashboard | Boredom Buster / Daily Quest card | Integrated in review preview | 1400×900 (14:9) | Canyon waypoint at dusk with a lit lantern, field map and guitar pick | `dashboard/daily-waypoint-{480,960}.webp` |
 | ART-005 | P1 | Onboarding / First Notes | First melody / first guitar scene | Upgrade existing | 1800×1000 (9:5) | Welcoming close-up real six-string guitar, visible fret range, no fake instructional notes | domains/fretboard.webp currently used |
 | ART-006 | P2 | Onboarding | Choose your musical path hero | Planned | 1800×1000 (9:5) | Three paths for goals, illustrated exploration routes; do not encode selection in artwork | not yet illustrated |
 | ART-007 | P0 | Musical domains | Technique | Replace/upgrade existing | 1600×1000 (8:5) | Performer's picking/fretting hands, tactile guitar detail, energetic precision | domains/technique.webp |
