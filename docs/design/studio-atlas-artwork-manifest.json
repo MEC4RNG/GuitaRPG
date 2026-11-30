@@ -38,11 +38,8 @@
       "component": "WorkbookCover"
     },
     "workbookShelf": {
-      "routes": [
-        "/workbooks",
-        "/prototype/studio-atlas#workbook-shelf-preview"
-      ],
-      "class": "wb-shelf-banner"
+      "routes": [],
+      "status": "Retained artwork, removed from the shelf layout"
     }
   },
   "assets": [

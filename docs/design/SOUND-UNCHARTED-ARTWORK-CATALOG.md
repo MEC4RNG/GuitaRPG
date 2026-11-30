@@ -6,7 +6,7 @@
 
 The preview now uses individual scene masters for all six Musical Domains (ART-007–012), the Codex masthead (ART-013) and all nine foundational Skills (ART-014–022). The register below records the original audit. The [integration manifest](studio-atlas-artwork-manifest.json) records the shipped WebP sizes, focal points, source and derivative checksums, placements and review status.
 
-The Workbook shelf now uses the ART-033 reading-room illustration and five unlettered covers: Fretboard (ART-034), Quick Notes quill (ART-037), Composition (ART-047), Ear Training (ART-048), and Scales (ART-049). The standard covers are reusable visual identities. The saved name appears as live text, including for renamed Quick Notes. The titled Harmony and Rhythm masters remain available for future use.
+The shelf uses five unlettered covers: Fretboard (ART-034), Quick Notes quill (ART-037), Composition (ART-047), Ear Training (ART-048), and Scales (ART-049). The standard covers are reusable visual identities. The saved name appears as live text, including for renamed Quick Notes. The ART-033 reading-room banner was removed to bring the books and editor higher on the page. The illustration and the titled Harmony and Rhythm masters remain available for future use.
 
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.

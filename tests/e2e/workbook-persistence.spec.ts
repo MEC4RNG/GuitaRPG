@@ -427,13 +427,17 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
   await page.once("dialog", (dialog) => dialog.accept("Shelf notebook"));
   await page.getByRole("button", { name: "New Workbook" }).click();
   const shelf = page.getByRole("complementary", { name: "Workbook library" });
-  await expect(shelf.getByRole("heading", { name: "Workbook shelf" })).toBeVisible();
+  await expect(shelf.getByRole("heading", { name: "Workbook shelf", exact: true })).toHaveCount(0);
+  await expect(shelf.getByRole("searchbox", { name: "Search Workbooks and Pages" })).toBeVisible();
   await expect(shelf.getByRole("button", { name: "Shelf notebook", exact: true })).toBeVisible();
   const editor = page.getByRole("textbox", { name: "Workbook page document" });
   await expect(editor).toBeVisible();
   expect((await shelf.boundingBox())!.y).toBeLessThan((await editor.boundingBox())!.y);
+  const editorTop = () => editor.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  const expandedTop = await editorTop();
   await page.getByRole("button", { name: "Hide library" }).click();
   await expect(shelf).toBeHidden();
+  await expect.poll(editorTop).toBeLessThan(expandedTop);
   await page.getByRole("button", { name: "Show library" }).click();
   await expect(shelf).toBeVisible();
   await page.getByRole("button", { name: "Insert tablature" }).click();

@@ -51,10 +51,7 @@ export function StudioAtlasGallery() {
         application theme.
       </p>
       <section id="workbook-shelf-preview" aria-labelledby="sa-workbook-shelf-title">
-        <div className="sa-section-title wb-shelf-banner">
-          <h2 id="sa-workbook-shelf-title">Workbook shelf</h2>
-          <p>These examples show how your own titles appear on the shelf.</p>
-        </div>
+        <h2 id="sa-workbook-shelf-title">Workbook shelf</h2>
         <ul className="wb-shelf-preview-grid">
           <li>
             <WorkbookShelfJacket

@@ -1182,7 +1182,6 @@ export function WorkbookPersistenceSurface({
     >
       <header className="workbook-library__header">
         <div>
-          <span className="eyebrow">Private Player workspace · preview</span>
           <h1 id="workbook-library-title">Workbooks</h1>
           {selected && !allPages ? (
             <p className="workbook-current-title">Open: {selected.title}</p>
@@ -1331,7 +1330,7 @@ export function WorkbookPersistenceSurface({
           Protected Player · accepted revisions are available after sign-in on another device.
         </p>
       )}
-      <p role="status" className="workbook-library__message">
+      <p role="status" className={message ? "workbook-library__message" : "sr-only"}>
         {message}
       </p>
       {pagesIndex ? (
@@ -1353,22 +1352,31 @@ export function WorkbookPersistenceSurface({
             aria-label="Workbook library"
             hidden={allPages || focusMode || !libraryOpen}
           >
-            <div className="workbook-shelf-heading wb-shelf-banner">
-              <div>
-                <h2>Workbook shelf</h2>
-                <p>Choose a notebook to open its pages in the editor below.</p>
-              </div>
-              <span>{workbooks.filter((item) => !item.archived_at).length} active</span>
+            <div className="workbook-shelf-tools">
+              <label className="workbook-library__search">
+                Search Workbooks and Pages
+                <input
+                  type="search"
+                  value={librarySearch}
+                  onChange={(event) => setLibrarySearch(event.target.value)}
+                  placeholder="Search your library"
+                />
+              </label>
+              <details className="workbook-library__recent">
+                <summary>Recent pages</summary>
+                {recentPages.map((page) => (
+                  <button
+                    type="button"
+                    key={`recent-${page.id}`}
+                    onClick={() => {
+                      selectWorkbook(page.workbook_id, page.id);
+                    }}
+                  >
+                    {page.title}
+                  </button>
+                ))}
+              </details>
             </div>
-            <label className="workbook-library__search">
-              Search Workbooks and Pages
-              <input
-                type="search"
-                value={librarySearch}
-                onChange={(event) => setLibrarySearch(event.target.value)}
-                placeholder="Search your library"
-              />
-            </label>
             {query ? (
               <section className="workbook-search-results" aria-label="Matching pages">
                 <h2>Matching pages ({matchingPages.length})</h2>
@@ -1393,21 +1401,7 @@ export function WorkbookPersistenceSurface({
                 )}
               </section>
             ) : null}
-            <details className="workbook-library__recent">
-              <summary>Recent pages</summary>
-              {recentPages.map((page) => (
-                <button
-                  type="button"
-                  key={`recent-${page.id}`}
-                  onClick={() => {
-                    selectWorkbook(page.workbook_id, page.id);
-                  }}
-                >
-                  {page.title}
-                </button>
-              ))}
-            </details>
-            <h2>Active</h2>
+            <h2>Active Workbooks ({workbooks.filter((item) => !item.archived_at).length})</h2>
             {filteredWorkbooks.filter((item) => !item.archived_at).length ? null : (
               <p>No matching Workbooks.</p>
             )}
