@@ -54,9 +54,81 @@
         "StudioAtlasHome"
       ],
       "cropCoordinates": "Source image pixels [left, top, right, bottom]"
+    },
+    "visitorLanding": {
+      "routes": [
+        "/",
+        "/prototype/studio-atlas/home"
+      ],
+      "component": "StudioAtlasHome",
+      "state": "Signed-out visitor",
+      "source": "Separate landscape and portrait originals"
     }
   },
   "assets": [
+    {
+      "id": "ART-001",
+      "usage": "visitorLanding",
+      "slug": "ridge-landscape",
+      "orientation": "landscape",
+      "sourceFilename": "Sound Uncharted: Musical Mountain Vista.png",
+      "sourceSha256": "c9714c4c02f57fd6278bef14b59bf8bec2254ac56f26c3450318580f1cb77342",
+      "sourcePixels": [
+        1774,
+        887
+      ],
+      "focalPercent": [
+        77,
+        38
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/landing/ridge-wide.webp",
+          "pixels": [
+            1600,
+            800
+          ],
+          "bytes": 347060,
+          "sha256": "69773880b173a0ef2878326f5110e128ee67f464497cdeb0653e0fd21722598b"
+        },
+        {
+          "path": "images/studio-atlas/landing/ridge-medium.webp",
+          "pixels": [
+            1000,
+            500
+          ],
+          "bytes": 174450,
+          "sha256": "1d63c49611e9d4099062550bae10b4dbe9afac85c0dd95673228542195d1afba"
+        }
+      ]
+    },
+    {
+      "id": "ART-002",
+      "usage": "visitorLanding",
+      "slug": "ridge-portrait",
+      "orientation": "portrait",
+      "sourceFilename": "Guitar Trails Through the Mist.png",
+      "sourceSha256": "9beb9d9534dea7af168253c070917d70a64649b054a50004d257b7a58bc8d088",
+      "sourcePixels": [
+        941,
+        1672
+      ],
+      "focalPercent": [
+        45,
+        46
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/landing/ridge-portrait.webp",
+          "pixels": [
+            540,
+            959
+          ],
+          "bytes": 139302,
+          "sha256": "576d5c6b4dfa0eaf035980221118524e2b568fa89d85d9df79713c3f8e8f2aa4"
+        }
+      ]
+    },
     {
       "id": "ART-007",
       "usage": "domains",

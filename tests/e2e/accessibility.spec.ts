@@ -206,6 +206,39 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   await expect(menu).toBeHidden();
 });
 
+test("visitor landing loads the composition for each screen and keeps its actions reachable", async ({
+  page,
+}) => {
+  for (const [width, height, image] of [
+    [320, 700, "ridge-portrait.webp"],
+    [390, 844, "ridge-portrait.webp"],
+    [820, 1000, "ridge-medium.webp"],
+    [1440, 900, "ridge-wide.webp"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/prototype/studio-atlas/home");
+    const landing = page.locator(".sa-landing-hero");
+    const art = landing.locator("picture img");
+    await expect(art).toHaveAttribute("alt", "");
+    await expect
+      .poll(() =>
+        art.evaluate((node: HTMLImageElement) =>
+          node.complete && node.naturalWidth > 0 ? new URL(node.currentSrc).pathname : null,
+        ),
+      )
+      .toBe(`/images/studio-atlas/landing/${image}`);
+    const start = landing.getByRole("link", { name: "Start playing" });
+    await expect(start).toHaveAttribute("href", "/onboarding");
+    await expect(start).toBeInViewport({ ratio: 1 });
+    const signIn = landing.getByRole("link", { name: "Sign in to an existing Player" });
+    await expect(signIn).toHaveAttribute("href", "/profile?account=signin");
+    await start.focus();
+    await page.keyboard.press("Tab");
+    await expect(signIn).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
 test("F2 dashboard uses real guest data and prioritizes an open Session", async ({ page }) => {
   test.setTimeout(90_000);
   await completeGuestOnboarding(page);
