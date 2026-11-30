@@ -309,7 +309,7 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   await page.emulateMedia({ media: "print" });
   expect(await display.evaluate((node) => getComputedStyle(node).visibility)).toBe("visible");
   expect(
-    await page.getByRole("navigation", { name: "Display pages" }).evaluate(
+    await page.locator(".workbook-reading-pages").evaluate(
       (node) => getComputedStyle(node).visibility,
     ),
   ).toBe("hidden");
