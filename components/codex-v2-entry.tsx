@@ -272,7 +272,8 @@ export function CodexV2Entry({
           </button>
         ) : null}
       </div>
-      <header className="cv2-entry-hero">
+      <header className="cv2-entry-hero" data-art={entry.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % 9}>
+        <div className="cv2-entry-artwork" aria-hidden="true" />
         <span className="cv2-eyebrow">
           Sound Uncharted · {entry.kind.toLocaleLowerCase()} Codex
         </span>
