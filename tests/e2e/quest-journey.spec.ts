@@ -219,10 +219,16 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(
     craftMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
   ).toBeVisible();
-  await expect(recentQuest.locator(".sa-home-quest-art")).toHaveCSS(
-    "background-image",
-    /\/images\/studio-atlas\/quests\/craft\.webp/,
-  );
+  const craftArt = recentQuest.locator("picture img");
+  await expect(craftArt).toHaveAttribute("alt", "");
+  await craftArt.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      craftArt.evaluate((image: HTMLImageElement) =>
+        image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : "",
+      ),
+    )
+    .toMatch(/^\/images\/studio-atlas\/stages\/craft-(?:compact|wide)\.webp$/);
   await recentQuest.click();
   await expect(page).toHaveURL(`/quest/${questId}`);
   const stages = page.getByRole("navigation", { name: "Quest Journey stages" });

@@ -27,7 +27,7 @@ import type { WorkbookEditorPage, WorkbookSaveResult } from "./workbook-editor-p
 import { WorkbookCover } from "./workbook-cover";
 import { WorkbookPagePicker } from "./workbook-page-picker";
 import { WorkbookSave } from "./workbook-save";
-import { AtlasStageMarker } from "./studio-atlas-primitives";
+import { AtlasStageArtwork, AtlasStageMarker } from "./studio-atlas-primitives";
 
 const Editor = dynamic(
   () => import("./workbook-editor-prototype").then((module) => module.WorkbookEditorPrototype),
@@ -355,13 +355,11 @@ function WorkshopWorkspace({
   return (
     <article className="studio-atlas workshop" aria-labelledby="workshop-title">
       <header className="workshop-header">
-        <div>
-          <h1 id="workshop-title">Workshop</h1>
-          <p>Take a musical idea from your first listen to a phrase of your own.</p>
-        </div>
+        <h1 id="workshop-title">Workshop</h1>
         <Link className="sa-button sa-button--secondary" href="/workbooks?view=pages">
           All Pages
         </Link>
+        <p>Take a musical idea from your first listen to a phrase of your own.</p>
       </header>
       <section className="workshop-shelf" aria-labelledby="workshop-shelf-title">
         <div className="workshop-shelf-line">
@@ -435,17 +433,21 @@ function WorkshopWorkspace({
           </ShelfPicker>
         )}
       </section>
-      <nav className="workshop-stages" aria-label="Workshop stages">
+      <nav className="atlas-stage-nav workshop-stages" aria-label="Workshop stages">
         {workshopStages.map((item) => (
           <button
             key={item}
             type="button"
             aria-current={stage === item ? "step" : undefined}
             disabled={pending && item !== stage}
+            className="atlas-stage-control"
             data-stage={item}
             onClick={() => showStage(item)}
           >
-            <AtlasStageMarker stage={stages[item]} />
+            <AtlasStageArtwork stage={stages[item]} />
+            <span className="atlas-stage-caption">
+              <AtlasStageMarker stage={stages[item]} />
+            </span>
           </button>
         ))}
       </nav>

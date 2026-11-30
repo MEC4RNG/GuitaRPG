@@ -147,21 +147,10 @@
   background-color: #102021;
   border-bottom: 1px solid #a78755;
 }
-.sa-home-quest-art {
+.sa-home-quest-banner .atlas-stage-art {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-position: center;
-  background-size: cover;
-}
-.sa-home-quest-card[data-stage="Map"] .sa-home-quest-art {
-  background-image: url("/images/studio-atlas/quests/map.webp");
-}
-.sa-home-quest-card[data-stage="Explore"] .sa-home-quest-art {
-  background-image: url("/images/studio-atlas/quests/explore.webp");
-}
-.sa-home-quest-card[data-stage="Craft"] .sa-home-quest-art {
-  background-image: url("/images/studio-atlas/quests/craft.webp");
 }
 .sa-home-quest-banner .atlas-stage-marker {
   margin: 0.65rem;
