@@ -302,11 +302,11 @@ test("JRN-UX-001 displays an accepted page without edit controls and retains its
   await expect(pagesRail.getByRole("heading", { name: "Pages" })).toBeVisible();
   await expect(pagesRail.getByRole("button", { name: "My musical study" })).toBeVisible();
   await expect(page.locator(".workbook-reading-workspace .workbook-reading-pages")).toHaveCount(0);
-  await expect(
-    pagesRail.evaluate((element) =>
+  expect(
+    await pagesRail.evaluate((element) =>
       element.parentElement?.classList.contains("workbook-reading-layout"),
     ),
-  ).resolves.toBe(true);
+  ).toBe(true);
   await expect(
     display.getByRole("table", { name: /Guitar tablature system/ }).first(),
   ).toBeVisible();
