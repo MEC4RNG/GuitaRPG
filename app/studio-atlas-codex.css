@@ -644,10 +644,10 @@
 }
 .cv2-library--atlas .cv2-card-artwork,
 .cv2-library--atlas .cv2-entry-artwork {
-  background-image: url("/images/studio-atlas/codex/skill-atlas.svg");
-  background-size: 300% 300%;
+  background-image: var(--codex-art-image, url("/images/studio-atlas/codex/skill-0.svg"));
+  background-size: cover;
   background-repeat: no-repeat;
-  background-position: var(--codex-art-x) var(--codex-art-y);
+  background-position: center center;
 }
 .cv2-library--atlas .cv2-card-artwork {
   align-self: stretch;
@@ -736,10 +736,10 @@
   height: 6rem;
   border: 1px solid rgba(218,183,122,.35);
   border-radius: .5rem;
-  background-image: url("/images/studio-atlas/codex/skill-atlas.svg");
-  background-size: 300% 300%;
+  background-image: var(--codex-art-image, url("/images/studio-atlas/codex/skill-0.svg"));
+  background-size: cover;
   background-repeat: no-repeat;
-  background-position: var(--codex-art-x) var(--codex-art-y);
+  background-position: center center;
   box-shadow: 0 6px 14px rgba(0,0,0,.15);
   pointer-events: none;
 }
@@ -763,4 +763,53 @@
   .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
     display: none;
   }
+}
+
+/* DESIGN-005-R1: each panel is its own correctly framed asset. 
+   Unlike the nine-up sprite, standalone 4:3 images center independently
+   at every card, hero and lesson-header aspect ratio. */
+.cv2-library--atlas .cv2-card[data-art="0"],
+.cv2-library--atlas .cv2-entry-hero[data-art="0"],
+.cv2-library--atlas .cv2-entry[data-art="0"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-0.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="1"],
+.cv2-library--atlas .cv2-entry-hero[data-art="1"],
+.cv2-library--atlas .cv2-entry[data-art="1"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-1.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="2"],
+.cv2-library--atlas .cv2-entry-hero[data-art="2"],
+.cv2-library--atlas .cv2-entry[data-art="2"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-2.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="3"],
+.cv2-library--atlas .cv2-entry-hero[data-art="3"],
+.cv2-library--atlas .cv2-entry[data-art="3"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-3.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="4"],
+.cv2-library--atlas .cv2-entry-hero[data-art="4"],
+.cv2-library--atlas .cv2-entry[data-art="4"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-4.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="5"],
+.cv2-library--atlas .cv2-entry-hero[data-art="5"],
+.cv2-library--atlas .cv2-entry[data-art="5"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-5.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="6"],
+.cv2-library--atlas .cv2-entry-hero[data-art="6"],
+.cv2-library--atlas .cv2-entry[data-art="6"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-6.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="7"],
+.cv2-library--atlas .cv2-entry-hero[data-art="7"],
+.cv2-library--atlas .cv2-entry[data-art="7"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-7.svg");
+}
+.cv2-library--atlas .cv2-card[data-art="8"],
+.cv2-library--atlas .cv2-entry-hero[data-art="8"],
+.cv2-library--atlas .cv2-entry[data-art="8"] {
+  --codex-art-image: url("/images/studio-atlas/codex/skill-8.svg");
 }
