@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useEffect, useMemo, useState } from "react";
 import type { CodexV2Entry as Entry, CodexV2Term, LearningLevel } from "@/lib/codex/v2/content";
 import { canonicalCodexHref, canonicalCodexName } from "@/lib/codex/v2/content";
@@ -245,7 +246,7 @@ export function CodexV2Library({
           ) : null}
           <div className="cv2-cards">
             {results.map((entry) => (
-              <article className="cv2-card" key={entry.slug} data-art={entry.slug.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % 9}>
+              <article className="cv2-card" key={entry.slug} data-art={codexSkillArtPanel(entry.slug)}>
                 <div className="cv2-card-artwork" aria-hidden="true" />
                 <span className="cv2-eyebrow">
                   {domainsByEntry.get(entry.entity_id) ?? "Other"} · {entry.modules.length} draft
