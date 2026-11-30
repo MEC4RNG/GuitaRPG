@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getWorkbookSaveClient } from "@/lib/workbook/save-page";
 import {
@@ -25,8 +25,9 @@ import {
 } from "@/lib/workshop/material";
 import { WorkbookDisplay } from "./workbook-display";
 import type { WorkbookEditorPage, WorkbookSaveResult } from "./workbook-editor-prototype";
-import { WorkbookCover } from "./workbook-cover";
-import { WorkbookPagePicker } from "./workbook-page-picker";
+import { WorkshopWorkbookNavigation } from "./workshop-workbook-navigation";
+import { starterWorkbook } from "@/lib/workbook/frere-jacques";
+import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookSave } from "./workbook-save";
 import { AtlasStageArtwork, AtlasStageMarker } from "./studio-atlas-primitives";
 
@@ -124,39 +125,6 @@ export function WorkshopSurface(props: Props) {
   );
 }
 
-function ShelfPicker({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  // The picker mounts from a user gesture. Use a native modal on small screens
-  // so search results and the on-screen keyboard can share the height.
-  const [compact] = useState(() => window.matchMedia("(max-width: 600px)").matches);
-  const modal = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = modal.current;
-    if (!dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  if (!compact) return children;
-  return (
-    <dialog
-      ref={modal}
-      className="workshop-page-sheet"
-      aria-labelledby="workshop-sheet-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-    >
-      <div className="workshop-shelf-line">
-        <h2 id="workshop-sheet-title">Choose a Page</h2>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-
 function NoteStrip({ frets }: { frets: number[] }) {
   return (
     <ol className="workshop-notes" aria-label="High E string, frets in playing order">
@@ -185,9 +153,9 @@ function WorkshopReference({
           <NoteStrip frets={[0, 2, 4, 0]} />
           <audio
             controls
-            preload="none"
-            src="/audio/first-notes/melody.mp3"
-            aria-label="Frère Jacques reference, played twice"
+            preload="metadata"
+            src={firstMelodyRecording.src}
+            aria-label={firstMelodyRecording.label}
           />
         </>
       )}
@@ -217,7 +185,6 @@ function WorkshopWorkspace({
   refreshLibrary: () => void;
   acceptPage: (owner: string, page: WorkbookPageRow) => void;
 }) {
-  const router = useRouter();
   const query = useSearchParams();
   const activeStage = query.get("stage");
   const stage = workshopStages.includes(activeStage as WorkshopStage)
@@ -241,25 +208,27 @@ function WorkshopWorkspace({
       return emptyWorkshopDraft();
     }
   });
-  const [selectedBook, setSelectedBook] = useState("");
-  const shelfBook = books.find((book) => book.id === selectedBook);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [browsedBook, setBrowsedBook] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [saveEpoch, setSaveEpoch] = useState(0);
   const displayRef = useRef<HTMLHeadingElement>(null);
   const savedDraft = activePages.find((page) => page.id === draftPageId);
+  const openPage = stage === "craft" && savedDraft ? savedDraft : sourcePage;
+  const selectedBook = browsedBook ?? openPage?.workbook_id ?? "";
   const experiment = material.experiments[draft.experiment] ?? material.experiments[0];
   const referenceTitle = sourcePageId && !sourcePage ? "Workbook Page" : material.title;
   const sourceUnavailable = Boolean(sourcePageId && !sourcePage);
-  const filteredPages = !selectedBook
-    ? activePages
-    : activePages.filter(
-        (page) =>
-          page.workbook_id === selectedBook ||
-          library.snapshot?.pageLinks?.some(
-            (link) => link.workbookId === selectedBook && link.pageId === page.id,
-          ),
-      );
+  const starterPage =
+    !sourcePageId && material.kind === "melody"
+      ? starterWorkbook.pages.find((page) => page.stage === stage)
+      : undefined;
+  const starterGuide = starterPage ? (
+    <div className="workshop-page-guide">
+      {starterPage.steps.map((step) => (
+        <p key={step}>{step}</p>
+      ))}
+    </div>
+  ) : null;
   useEffect(() => {
     if (state !== "ready" || sourceUnavailable) return;
     try {
@@ -370,351 +339,306 @@ function WorkshopWorkspace({
           />
           <Image
             src="/images/studio-atlas/workshop/studio-wide.webp"
-            width={780}
-            height={280}
+            width={1600}
+            height={460}
             loading="eager"
             unoptimized
             alt=""
           />
         </picture>
       </header>
-      <section className="workshop-shelf" aria-labelledby="workshop-shelf-title">
-        <div className="workshop-shelf-line">
-          <h2 id="workshop-shelf-title">Workbook shelf</h2>
-          {state === "ready" && library.owner && (
-            <>
-              {books.length > 0 && (
-                <label className="workshop-book-filter">
-                  {shelfBook ? (
-                    <WorkbookCover id={shelfBook.id} kind={shelfBook.kind} sizes="36px" />
-                  ) : null}
-                  <span className="workshop-visually-hidden">Choose a Workbook</span>
-                  <select
-                    value={selectedBook}
-                    disabled={pending}
-                    onChange={(e) => {
-                      setSelectedBook(e.target.value);
-                      setPickerOpen(true);
-                    }}
-                  >
-                    <option value="">All Workbooks</option>
-                    {books.map((book) => (
-                      <option key={book.id} value={book.id}>
-                        {book.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {activePages.length > 0 ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  aria-expanded={pickerOpen}
-                  onClick={() => setPickerOpen((open) => !open)}
-                >
-                  {pickerOpen ? "Close Page picker" : "Use an existing Page"}
-                </button>
-              ) : (
-                <span>Your first saved Page will appear here.</span>
-              )}
-            </>
-          )}
-          {state === "loading" && <span role="status">Loading your shelf…</span>}
-          {state === "failed" && (
-            <>
-              <span>Your shelf could not be loaded.</span>
-              <button type="button" onClick={refreshLibrary}>
-                Retry shelf
+      <div className="workshop-layout">
+        <WorkshopWorkbookNavigation
+          stage={stage}
+          isStarter={Boolean(starterPage) && !(stage === "craft" && savedDraft)}
+          books={books}
+          pages={activePages}
+          links={library.snapshot?.pageLinks}
+          currentPage={openPage}
+          selectedBook={selectedBook}
+          onSelectBook={setBrowsedBook}
+          owner={library.owner}
+          state={state}
+          pending={pending}
+          onRetry={refreshLibrary}
+        />
+        <div className="workshop-workspace">
+          <nav className="atlas-stage-nav workshop-stages" aria-label="Workshop stages">
+            {workshopStages.map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-current={stage === item ? "step" : undefined}
+                disabled={pending && item !== stage}
+                className="atlas-stage-control"
+                data-stage={item}
+                onClick={() => showStage(item)}
+              >
+                <AtlasStageArtwork stage={stages[item]} />
+                <span className="atlas-stage-caption">
+                  <AtlasStageMarker stage={stages[item]} />
+                </span>
               </button>
-            </>
-          )}
-          {state === "ready" && !library.owner && (
-            <Link className="text-link" href="/onboarding?next=/workshop">
-              Set up a Player to save Pages
-            </Link>
-          )}
-        </div>
-        {pickerOpen && library.owner && (
-          <ShelfPicker onClose={() => setPickerOpen(false)}>
-            <WorkbookPagePicker
-              compact
-              pages={filteredPages}
-              workbooks={books}
-              disabled={pending}
-              onSelect={(page) => {
-                setPickerOpen(false);
-                router.push(`/workshop?page=${page.id}&stage=${stage}`);
-              }}
-            />
-          </ShelfPicker>
-        )}
-      </section>
-      <nav className="atlas-stage-nav workshop-stages" aria-label="Workshop stages">
-        {workshopStages.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-current={stage === item ? "step" : undefined}
-            disabled={pending && item !== stage}
-            className="atlas-stage-control"
-            data-stage={item}
-            onClick={() => showStage(item)}
-          >
-            <AtlasStageArtwork stage={stages[item]} />
-            <span className="atlas-stage-caption">
-              <AtlasStageMarker stage={stages[item]} />
-            </span>
-          </button>
-        ))}
-      </nav>
-      {state === "loading" && stage !== "map" ? (
-        <p role="status">Preparing your Workshop…</p>
-      ) : sourceUnavailable ? (
-        <section className="sa-panel">
-          <h2>{state === "loading" ? "Loading your Page…" : "This Page is unavailable"}</h2>
-          {state !== "loading" && (
-            <>
-              <p>Choose an active Page from your shelf, or start with the first melody.</p>
-              <Link className="text-link" href="/workshop">
-                Open Frère Jacques
-              </Link>
-            </>
-          )}
-        </section>
-      ) : (
-        <div className="workshop-body">
-          <section className="workshop-stage-body" aria-labelledby="workshop-stage-title">
-            <div className="workshop-stage-heading">
-              <p className="sa-eyebrow">{stageNames[stage]}</p>
-              <h2 ref={displayRef} tabIndex={-1} id="workshop-stage-title">
-                {stage === "map"
-                  ? referenceTitle
-                  : stage === "explore"
-                    ? "Try a musical experiment"
-                    : savedDraft
+            ))}
+          </nav>
+          {state === "loading" && stage !== "map" ? (
+            <p role="status">Preparing your Workshop…</p>
+          ) : sourceUnavailable ? (
+            <section className="sa-panel">
+              <h2>{state === "loading" ? "Loading your Page…" : "This Page is unavailable"}</h2>
+              {state !== "loading" && (
+                <>
+                  <p>Choose an active Page from your shelf, or start with the first melody.</p>
+                  <Link className="text-link" href="/workshop">
+                    Open Frère Jacques
+                  </Link>
+                </>
+              )}
+            </section>
+          ) : (
+            <div className="workshop-body">
+              <section className="workshop-stage-body" aria-labelledby="workshop-stage-title">
+                <div className="workshop-stage-heading">
+                  <p className="sa-eyebrow">
+                    {stageNames[stage]}
+                    {starterPage && (stage !== "craft" || !savedDraft)
+                      ? ` · ${starterWorkbook.title}`
+                      : ""}
+                  </p>
+                  <h2 ref={displayRef} tabIndex={-1} id="workshop-stage-title">
+                    {stage === "craft" && savedDraft
                       ? savedDraft.title
-                      : "Make it your own"}
-              </h2>
-            </div>
-            {stage === "map" && (
-              <>
-                <WorkshopReference material={material} page={sourcePage} />
-                {material.instructions.some((line) => line !== material.description) && (
-                  <ol>
-                    {material.instructions
-                      .filter((line) => line !== material.description)
-                      .map((line, i) => (
-                        <li key={i}>{line}</li>
-                      ))}
-                  </ol>
-                )}
-                <div className="workshop-actions">
-                  <button
-                    className="sa-button sa-button--primary"
-                    type="button"
-                    onClick={() => showStage("explore")}
-                  >
-                    Explore this idea
-                  </button>
+                      : (starterPage?.title ??
+                        (stage === "map"
+                          ? referenceTitle
+                          : stage === "explore"
+                            ? "Try a musical experiment"
+                            : "Make it your own"))}
+                  </h2>
                 </div>
-                {material.kind !== "page" && saveForm}
-              </>
-            )}
-            {stage !== "map" && (
-              <details className="workshop-reference">
-                <summary>Reference · {referenceTitle}</summary>
-                <WorkshopReference material={material} page={sourcePage} />
-              </details>
-            )}
-            {stage === "explore" && (
-              <>
-                <label>
-                  Choose an experiment
-                  <select
-                    value={draft.experiment}
-                    onChange={(e) => setDraft({ ...draft, experiment: Number(e.target.value) })}
-                  >
-                    {material.experiments.map((option, i) => (
-                      <option key={i} value={i}>
-                        {option.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p>{experiment.prompt}</p>
-                {material.kind === "melody" && draft.experiment === 0 && (
+                {(stage === "explore" || (stage === "craft" && !savedDraft)) && starterGuide}
+                {stage === "map" && (
                   <>
-                    <label>
-                      Final note
-                      <select
-                        value={draft.ending}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            ending: Number(e.target.value),
-                            frets:
-                              draft.frets.join(",") === [0, 2, 4, draft.ending].join(",")
-                                ? [0, 2, 4, Number(e.target.value)]
-                                : draft.frets,
-                          })
-                        }
+                    <WorkshopReference material={material} page={sourcePage} />
+                    {starterGuide}
+                    {!starterGuide &&
+                      material.instructions.some((line) => line !== material.description) && (
+                        <ol>
+                          {material.instructions
+                            .filter((line) => line !== material.description)
+                            .map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                        </ol>
+                      )}
+                    <div className="workshop-actions">
+                      <button
+                        className="sa-button sa-button--primary"
+                        type="button"
+                        onClick={() => showStage("explore")}
                       >
-                        <option value={0}>Open E</option>
-                        <option value={2}>Fret 2 · F♯</option>
-                        <option value={4}>Fret 4 · G♯</option>
-                      </select>
-                    </label>
-                    <NoteStrip frets={[0, 2, 4, draft.ending]} />
+                        Explore this idea
+                      </button>
+                    </div>
+                    {material.kind !== "page" && saveForm}
                   </>
                 )}
-                <label>
-                  What did you notice?
-                  <textarea
-                    value={draft.observation}
-                    maxLength={2000}
-                    rows={2}
-                    onChange={(e) => setDraft({ ...draft, observation: e.target.value })}
-                  />
-                </label>
-                <button
-                  className="sa-button sa-button--primary"
-                  type="button"
-                  onClick={() => showStage("craft")}
-                >
-                  Take this idea to Craft
-                </button>
-                {saveForm}
-              </>
-            )}
-            {stage === "craft" && (
-              <>
-                <div className="workshop-carry">
-                  <strong>From Explore · {experiment.title}</strong>
-                  {material.kind === "melody" && (
-                    <NoteStrip frets={[0, 2, 4, draft.experiment === 0 ? draft.ending : 0]} />
-                  )}
-                  {draft.observation && <p>{draft.observation}</p>}
-                </div>
-                {draftPageId && !savedDraft ? (
-                  <div role="status">
-                    {state === "loading" ? (
-                      <p>Opening the saved Page…</p>
-                    ) : (
+                {stage !== "map" && (
+                  <details className="workshop-reference">
+                    <summary>Reference · {referenceTitle}</summary>
+                    <WorkshopReference material={material} page={sourcePage} />
+                  </details>
+                )}
+                {stage === "explore" && (
+                  <>
+                    <label>
+                      Choose an experiment
+                      <select
+                        value={draft.experiment}
+                        onChange={(e) => setDraft({ ...draft, experiment: Number(e.target.value) })}
+                      >
+                        {material.experiments.map((option, i) => (
+                          <option key={i} value={i}>
+                            {option.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p>{experiment.prompt}</p>
+                    {material.kind === "melody" && draft.experiment === 0 && (
                       <>
-                        <p>This saved Page is unavailable in your shelf.</p>
-                        <button type="button" onClick={() => showStage("craft", null)}>
-                          Return to my idea
-                        </button>
+                        <label>
+                          Final note
+                          <select
+                            value={draft.ending}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                ending: Number(e.target.value),
+                                frets:
+                                  draft.frets.join(",") === [0, 2, 4, draft.ending].join(",")
+                                    ? [0, 2, 4, Number(e.target.value)]
+                                    : draft.frets,
+                              })
+                            }
+                          >
+                            <option value={0}>Open E</option>
+                            <option value={2}>Fret 2 · F♯</option>
+                            <option value={4}>Fret 4 · G♯</option>
+                          </select>
+                        </label>
+                        <NoteStrip frets={[0, 2, 4, draft.ending]} />
                       </>
                     )}
-                  </div>
-                ) : (
-                  !savedDraft && (
-                    <>
-                      {material.kind === "melody" && (
-                        <fieldset>
-                          <legend>Write a four-note answer on high E</legend>
-                          <div className="workshop-answer">
-                            {draft.frets.map((fret, i) => (
-                              <label key={i}>
-                                Beat {i + 1}
-                                <select
-                                  value={fret}
-                                  onChange={(e) =>
-                                    setDraft({
-                                      ...draft,
-                                      frets: draft.frets.map((note, n) =>
-                                        n === i ? Number(e.target.value) : note,
-                                      ),
-                                    })
-                                  }
-                                >
-                                  {Array.from({ length: 25 }, (_, n) => (
-                                    <option value={n} key={n}>
-                                      {n === 0 ? "0 · Open" : n}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      )}
-                      <label>
-                        {material.kind === "melody"
-                          ? "Composition notes"
-                          : "Describe your musical answer"}
-                        <textarea
-                          rows={3}
-                          value={draft.answer}
-                          maxLength={2000}
-                          onChange={(e) => setDraft({ ...draft, answer: e.target.value })}
-                        />
-                      </label>
-                      <p className="workshop-hint">
-                        Save a Page to continue in the full tablature and chord editor.
-                      </p>
-                      {saveForm}
-                      {sourcePage && (
-                        <button type="button" onClick={() => showStage("craft", sourcePage.id)}>
-                          Edit the original Page
-                        </button>
-                      )}
-                    </>
-                  )
+                    <label>
+                      What did you notice?
+                      <textarea
+                        value={draft.observation}
+                        maxLength={2000}
+                        rows={2}
+                        onChange={(e) => setDraft({ ...draft, observation: e.target.value })}
+                      />
+                    </label>
+                    <button
+                      className="sa-button sa-button--primary"
+                      type="button"
+                      onClick={() => showStage("craft")}
+                    >
+                      Take this idea to Craft
+                    </button>
+                    {saveForm}
+                  </>
                 )}
-              </>
-            )}
-          </section>
-          {savedDraft && (stage === "craft" || pending) && (
-            <section
-              hidden={stage !== "craft"}
-              aria-label="Craft Page editor"
-              className="workshop-editor"
-            >
-              <Editor
-                key={savedDraft.id}
-                singlePage
-                persistent
-                initialPages={[savedDraft]}
-                initialActivePageId={savedDraft.id}
-                workbookTitle={
-                  books.find((book) => book.id === savedDraft.workbook_id)?.title ?? "Workbook"
-                }
-                onSavePage={saveEditedPage}
-                onPendingChange={setPending}
-              />
-              <div className="workshop-actions">
-                <Link
-                  className="text-link"
-                  href={`/workbooks?view=pages&page=${savedDraft.id}`}
-                  onClick={(e) => {
-                    if (pending) e.preventDefault();
-                  }}
+                {stage === "craft" && (
+                  <>
+                    <div className="workshop-carry">
+                      <strong>From Explore · {experiment.title}</strong>
+                      {material.kind === "melody" && (
+                        <NoteStrip frets={[0, 2, 4, draft.experiment === 0 ? draft.ending : 0]} />
+                      )}
+                      {draft.observation && <p>{draft.observation}</p>}
+                    </div>
+                    {draftPageId && !savedDraft ? (
+                      <div role="status">
+                        {state === "loading" ? (
+                          <p>Opening the saved Page…</p>
+                        ) : (
+                          <>
+                            <p>This saved Page is unavailable in your shelf.</p>
+                            <button type="button" onClick={() => showStage("craft", null)}>
+                              Return to my idea
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      !savedDraft && (
+                        <>
+                          {material.kind === "melody" && (
+                            <fieldset>
+                              <legend>Write a four-note answer on high E</legend>
+                              <div className="workshop-answer">
+                                {draft.frets.map((fret, i) => (
+                                  <label key={i}>
+                                    Beat {i + 1}
+                                    <select
+                                      value={fret}
+                                      onChange={(e) =>
+                                        setDraft({
+                                          ...draft,
+                                          frets: draft.frets.map((note, n) =>
+                                            n === i ? Number(e.target.value) : note,
+                                          ),
+                                        })
+                                      }
+                                    >
+                                      {Array.from({ length: 25 }, (_, n) => (
+                                        <option value={n} key={n}>
+                                          {n === 0 ? "0 · Open" : n}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          )}
+                          <label>
+                            {material.kind === "melody"
+                              ? "Composition notes"
+                              : "Describe your musical answer"}
+                            <textarea
+                              rows={3}
+                              value={draft.answer}
+                              maxLength={2000}
+                              onChange={(e) => setDraft({ ...draft, answer: e.target.value })}
+                            />
+                          </label>
+                          <p className="workshop-hint">
+                            Save a Page to continue in the full tablature and chord editor.
+                          </p>
+                          {saveForm}
+                          {sourcePage && (
+                            <button type="button" onClick={() => showStage("craft", sourcePage.id)}>
+                              Edit the original Page
+                            </button>
+                          )}
+                        </>
+                      )
+                    )}
+                  </>
+                )}
+              </section>
+              {savedDraft && (stage === "craft" || pending) && (
+                <section
+                  hidden={stage !== "craft"}
+                  aria-label="Craft Page editor"
+                  className="workshop-editor"
                 >
-                  View in All Pages
-                </Link>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setDraft((current) => ({
-                      ...current,
-                      answer: "",
-                      frets: [0, 2, 4, current.experiment === 0 ? current.ending : 0],
-                    }));
-                    setSaveEpoch((n) => n + 1);
-                    showStage("craft", null);
-                  }}
-                >
-                  Start another answer
-                </button>
-              </div>
-            </section>
+                  <Editor
+                    key={savedDraft.id}
+                    singlePage
+                    persistent
+                    initialPages={[savedDraft]}
+                    initialActivePageId={savedDraft.id}
+                    workbookTitle={
+                      books.find((book) => book.id === savedDraft.workbook_id)?.title ?? "Workbook"
+                    }
+                    onSavePage={saveEditedPage}
+                    onPendingChange={setPending}
+                  />
+                  <div className="workshop-actions">
+                    <Link
+                      className="text-link"
+                      href={`/workbooks?view=pages&page=${savedDraft.id}`}
+                      onClick={(e) => {
+                        if (pending) e.preventDefault();
+                      }}
+                    >
+                      View in All Pages
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        setDraft((current) => ({
+                          ...current,
+                          answer: "",
+                          frets: [0, 2, 4, current.experiment === 0 ? current.ending : 0],
+                        }));
+                        setSaveEpoch((n) => n + 1);
+                        showStage("craft", null);
+                      }}
+                    >
+                      Start another answer
+                    </button>
+                  </div>
+                </section>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </article>
   );
 }

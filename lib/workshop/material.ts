@@ -10,6 +10,7 @@ import {
   buildLessonWorkbookDocument,
   type CodexLessonWorkbookSource,
 } from "@/lib/workbook/lesson-template";
+import { firstMelodyRecordingBlock } from "@/lib/workbook/reference-recording";
 import type { WorkbookPageRow } from "@/lib/workbook/repository";
 
 export const workshopStages = ["map", "explore", "craft"] as const;
@@ -190,7 +191,10 @@ export function workshopDocument(
         paragraph(material.sourceHref),
         ...material.instructions.filter((line) => line !== material.description).map(paragraph),
       ];
-  if (material.kind === "melody") base.push(phrase([0, 2, 4, 0]));
+  if (material.kind === "melody") {
+    if (material.key === firstMelody.key) base.push(firstMelodyRecordingBlock());
+    base.push(phrase([0, 2, 4, 0]));
+  }
   if (stage !== "map") {
     const experiment = material.experiments[draft.experiment] ?? material.experiments[0];
     base.push(heading(experiment.title), paragraph(experiment.prompt));

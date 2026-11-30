@@ -12,7 +12,7 @@ Map, Explore and Craft now use individual scenic illustrations (ART-025–027) i
 
 The signed-out Home page pairs two original illustrations. The desktop panorama, *Sound Uncharted: Musical Mountain Vista* (ART-001), follows the seated guitarist’s gaze across the valley to the illuminated mountain. The phone composition, *Guitar Trails Through the Mist* (ART-002), arranges the traveler and the mountain vertically. Both use live headings and links. Source names, dimensions, and delivery sizes are in the integration manifest.
 
-The standalone Workshop header uses *Sunset Composer’s Workshop* (ART-032). The wide crop shows the electric guitar, writing desk and recording console. The phone crop focuses on the monitor, speaker and illuminated desk lamp. The `Workshop` heading and `All Pages` link remain live interface elements. This artwork also appears when a Codex entry or Workbook Page opens in the standalone Workshop.
+The standalone Workshop uses *Sunset Composer’s Workshop* (ART-032) across the desktop masthead. The panorama shows the guitar, the valley through the window and the recording console. Phones use a closer view of the studio equipment. The image introduces the workspace above its Workbook navigation and Map, Explore and Craft controls. This artwork also appears when a Codex entry or Workbook Page opens in the standalone Workshop.
 
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
@@ -95,6 +95,6 @@ The standalone Workshop header uses *Sunset Composer’s Workshop* (ART-032). Th
 - **Batch A (6):** ART-007–ART-012 canonical Musical Domains. These are reused throughout Home, Quest, Codex and Skills.
 - **Batch B (9):** ART-014–ART-022 foundational Codex Skills. Each separate high-detail master with deliberate composition and crop.
 - **Batch C (3):** ART-025–ART-027 Map / Explore / Craft stage banners. These set the visual language for Quest Journey and Workshop.
-- **Batch D (4), integrated in preview:** ART-001–ART-002 landing desktop/mobile, ART-013 Codex masthead, ART-032 compact Workshop header.
+- **Batch D (4), integrated in preview:** ART-001–ART-002 landing desktop/mobile, ART-013 Codex masthead, ART-032 Workshop panorama.
 - **Batch E:** P1 covers, discovery thumbnails, progression and utility supporting art.
 - **Later:** P2 Composer Studio, skill constellation, unlocks/avatars, achievement badges.

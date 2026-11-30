@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessible, expectNoHorizontalOverflow } from "./helpers/accessibility";
 import { completeGuestOnboarding } from "./helpers/player-flow";
 
-test("the standalone Workshop header serves the right illustration and keeps the stages in view", async ({
+test("the Workshop gives Workbook navigation and the current stage their own space", async ({
   page,
 }) => {
   for (const [width, height, crop] of [
@@ -28,15 +28,89 @@ test("the standalone Workshop header serves the right illustration and keeps the
       "href",
       "/workbooks?view=pages",
     );
+    const navigator = workshop.getByRole("navigation", { name: "Workbook navigation" });
+    if (width === 1440) {
+      const topNav = page.getByRole("navigation", { name: "Application navigation" });
+      await expect(topNav).toBeVisible();
+      const header = await workshop.locator("header").first().boundingBox();
+      const banner = await scene.boundingBox();
+      const pane = await navigator.boundingBox();
+      const stages = await workshop
+        .getByRole("navigation", { name: "Workshop stages" })
+        .boundingBox();
+      expect(banner!.width).toBeGreaterThanOrEqual(header!.width * 0.95);
+      expect(pane!.x + pane!.width).toBeLessThanOrEqual(stages!.x + 1);
+    } else {
+      const toggle = navigator.getByRole("button", { name: /^Workbooks/ });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.click();
+      await expect(navigator.getByRole("link", { name: "Open starter Workbook" })).toBeVisible();
+    }
     await expectNoHorizontalOverflow(page);
   }
 });
 
+test("a visitor can read the prepared Frère Jacques Workbook and play its reference", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workshop");
+  const navigator = page.getByRole("navigation", { name: "Workbook navigation" });
+  await navigator.getByRole("link", { name: "Open starter Workbook" }).click();
+  await expect(page).toHaveURL(/\/workbooks\/frere-jacques\/listen$/);
+  const audio = page.locator("main audio");
+  await expect(audio).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+  await audio.evaluate(async (player: HTMLAudioElement) => {
+    player.muted = true;
+    await player.play();
+  });
+  await expect
+    .poll(() => audio.evaluate((player: HTMLAudioElement) => player.currentTime))
+    .toBeGreaterThan(0);
+  await audio.evaluate((player: HTMLAudioElement) => player.pause());
+  await page
+    .getByRole("link", { name: /Try a different ending/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/workbooks\/frere-jacques\/experiment$/);
+  await page
+    .getByRole("link", { name: /Write your answer/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/workbooks\/frere-jacques\/compose$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Write your answer" })).toBeVisible();
+});
+
+test("a personal copy keeps the starter Workbook recording", async ({ page }) => {
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { name: "Set your starting point." })).toBeVisible();
+  await page.goto("/workbooks/frere-jacques/listen");
+  await page.getByRole("button", { name: "Save this page to a workbook" }).click();
+  const save = page.getByRole("form", { name: "Save page to a workbook" });
+  await save.getByRole("combobox").selectOption("quick-notes");
+  await save.getByLabel("Page title").fill("My listening notes");
+  await save.getByRole("button", { name: "Save as new page" }).click();
+  await page.getByRole("link", { name: "Open saved page" }).click();
+  const display = page.getByRole("article", { name: "Workbook page display" });
+  if (!(await display.isVisible()))
+    await page.getByRole("button", { name: "Display", exact: true }).click();
+  await expect(display.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+});
+
 test("a musical experiment carries into a saved, editable Workshop Page", async ({ page }) => {
-  await completeGuestOnboarding(page);
+  await page.goto("/onboarding");
+  await expect(page.getByRole("heading", { name: "Set your starting point." })).toBeVisible();
+  const skip = page.getByRole("button", { name: "Skip setup and play" });
+  if (await skip.isVisible()) {
+    await skip.click();
+    await expect(page.getByText("PLAYER READY")).toBeVisible();
+  } else {
+    await completeGuestOnboarding(page);
+  }
   await page.goto("/workshop");
   const workshop = page.getByRole("article", { name: "Workshop", exact: true });
-  await expect(workshop.getByRole("heading", { name: "Frère Jacques" })).toBeVisible();
+  await expect(workshop.getByRole("heading", { name: "Hear the opening" })).toBeVisible();
   const stages = workshop.getByRole("navigation", { name: "Workshop stages" });
   for (const stage of ["Map", "Explore", "Craft"]) {
     const image = stages.getByRole("button", { name: stage, exact: true }).locator("picture img");

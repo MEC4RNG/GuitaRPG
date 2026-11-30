@@ -31,13 +31,15 @@ export function AppShell({
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const workbookRoute = pathname === "/workbooks" || pathname.startsWith("/workbooks/");
   const firstNotes = pathname === "/learn/first-notes";
   const atlas =
     atlasAvailable &&
     (atlasDefault ||
       pathname === "/prototype/studio-atlas/home" ||
       firstNotes ||
-      pathname === "/workshop");
+      pathname === "/workshop" ||
+      pathname.startsWith("/workbooks/"));
   const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";
   const groups = atlas ? studioNavigationGroups(atlasHome, arpeggioBuilder) : NAVIGATION_GROUPS;
   const items = groups.flatMap((group) => group.items);
@@ -47,17 +49,16 @@ export function AppShell({
   const groupLabel = firstNotes
     ? "Develop"
     : groups.find((group) => active && group.items.includes(active))?.label;
-  const workspaceTitle =
-    pathname === "/workbooks"
-      ? "Sound Uncharted · Workbooks"
-      : firstNotes
-        ? "First notes"
-        : atlas && pathname === "/onboarding"
-          ? "Player setup"
-          : atlas && pathname.startsWith("/session/")
-            ? "Practice session"
-            : current.label;
-  const workbookWorkspace = pathname === "/workbooks";
+  const workspaceTitle = workbookRoute
+    ? "Sound Uncharted · Workbooks"
+    : firstNotes
+      ? "First notes"
+      : atlas && pathname === "/onboarding"
+        ? "Player setup"
+        : atlas && pathname.startsWith("/session/")
+          ? "Practice session"
+          : current.label;
+  const workbookWorkspace = workbookRoute || (atlas && pathname === "/workshop");
   const prototypeClass =
     pathname === "/prototype/workbook" || pathname === "/workbooks"
       ? " app-shell--workbook-prototype"
@@ -84,7 +85,9 @@ export function AppShell({
           />
 
           <div className="app-shell__workspace">
-            <header className="topbar">
+            <header
+              className={atlas && pathname === "/workshop" ? "topbar topbar--workshop" : "topbar"}
+            >
               <div>
                 {atlas ? (
                   groupLabel && <span className="topbar__eyebrow">{groupLabel}</span>

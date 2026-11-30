@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getCodexEntry } from "@/lib/codex/catalog-v1";
 import { readCodexV2DraftPreview } from "@/lib/codex/v2/preview";
 import { hasLessonSource, lessonSourceFromModule } from "@/lib/workbook/lesson-template";
+import { firstMelodyRecordingBlock } from "@/lib/workbook/reference-recording";
 import type { WorkbookClient } from "@/lib/workbook/repository";
 import { createWorkbookSavePage, finishWorkbookSave } from "@/lib/workbook/save-page";
 import {
@@ -43,6 +44,8 @@ describe("Workshop musical handoff", () => {
     );
     expect(JSON.stringify(craft)).toContain(draft.observation);
     expect(JSON.stringify(craft)).toContain(draft.answer);
+    expect(source.blocks).toContainEqual(firstMelodyRecordingBlock());
+    expect(craft.blocks).toContainEqual(firstMelodyRecordingBlock());
     expect(source.blocks.filter((block) => block.type === "guitar_tab")).toHaveLength(1);
     expect(JSON.stringify(source)).not.toContain(draft.observation);
   });
@@ -53,6 +56,7 @@ describe("Workshop musical handoff", () => {
     const material = codexMaterial(getCodexEntry("skills", entry.slug)!, lesson);
     const doc = workshopDocument(material, "map", emptyWorkshopDraft());
     expect(hasLessonSource(doc, lesson.moduleId)).toBe(true);
+    expect(doc.blocks).not.toContainEqual(firstMelodyRecordingBlock());
     expect(material.experiments[0].prompt).toContain(lesson.exercises[0].setup);
     expect(JSON.stringify(doc)).toContain(lesson.exercises[0].selfCheck);
   });
