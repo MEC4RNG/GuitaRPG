@@ -1597,35 +1597,45 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
   await page.goto("/prototype/codex-v2");
   const cards = page.locator(".cv2-card");
   await expect(cards).toHaveCount(9);
-  // The illustration is editorially chosen for the musical skill, never a hash.
-  await expect(cards.filter({ has: page.getByRole("heading", { name: "Scale-Degree Recognition" }) })).toHaveAttribute("data-art", "0");
-  await expect(cards.filter({ has: page.getByRole("heading", { name: "Triad Construction" }) })).toHaveAttribute("data-art", "1");
-  await expect(cards.filter({ has: page.getByRole("heading", { name: "Subdivision Control" }) })).toHaveAttribute("data-art", "2");
-  await expect(cards.first().locator(".cv2-card-artwork")).toBeVisible();
-  for (let index = 0; index < 9; index++) {
-    const artAsset = await page.request.get(`/images/studio-atlas/codex/skill-${index}.svg`);
-    expect(artAsset.ok()).toBe(true);
-    expect(artAsset.headers()["content-type"]).toContain("image/svg+xml");
+  const skillNames = [
+    "Scale-Degree Recognition",
+    "Triad Construction",
+    "Subdivision Control",
+    "Note Location",
+    "Interval Recognition",
+    "Arpeggio Sequencing",
+    "Scale Mapping",
+    "Chord Inversion Navigation",
+    "Voice Leading",
+  ];
+  for (const [index, name] of skillNames.entries()) {
+    const card = cards.filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect(card).toHaveAttribute("data-art", String(index));
+    const art = card.locator(".cv2-card-artwork img");
+    const slug = name.toLowerCase().replaceAll(" ", "-");
+    await expect(art).toHaveAttribute("alt", "");
+    await art.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        art.evaluate((image: HTMLImageElement) => ({
+          loaded: image.complete && image.naturalWidth > 0,
+          url: new URL(image.currentSrc || location.href).pathname,
+        })),
+      )
+      .toEqual({
+        loaded: true,
+        url: expect.stringMatching(new RegExp(`/${slug}-(640|1280)\\.webp$`)),
+      });
+    await expect(art).toHaveCSS("object-position", "50% 50%");
   }
-  const framedCard = cards.filter({
-    has: page.getByRole("heading", { name: "Scale-Degree Recognition" }),
-  }).locator(".cv2-card-artwork");
-  const artStyle = await framedCard.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      image: style.backgroundImage,
-      size: style.backgroundSize,
-      position: style.backgroundPosition,
-    };
+  const scaleDegreeCard = cards.filter({
+    has: page.getByRole("heading", { name: skillNames[0], exact: true }),
   });
-  expect(artStyle.image).toContain("skill-0.svg");
-  expect(artStyle.size).toBe("cover");
-  expect(artStyle.position).toBe("50% 50%");
-  await cards.first().getByRole("button", { name: "Explore this Skill" }).click();
-  await expect(page.locator(".cv2-entry-artwork")).toBeVisible();
-  expect(
-    await page.locator(".cv2-entry-artwork").evaluate((node) => getComputedStyle(node).backgroundPosition),
-  ).toBe("50% 50%");
+  await scaleDegreeCard.getByRole("button", { name: "Explore this Skill" }).click();
+  const entryArt = page.locator(".cv2-entry-artwork img");
+  await expect(entryArt).toBeVisible();
+  await expect(entryArt).toHaveAttribute("src", /scale-degree-recognition-640\.webp$/);
+  await expect(entryArt).toHaveCSS("object-position", "50% 50%");
   await expect(page.getByRole("link", { name: "Open this skill in Workshop" })).toBeVisible();
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   await expect(page.locator(".cv2-entry[data-art] .cv2-panel-heading").first()).toBeVisible();

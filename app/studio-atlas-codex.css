@@ -387,7 +387,8 @@
   flex-direction: column;
   min-width: 0;
   gap: .7rem;
-  padding: clamp(1rem, 2vw, 1.35rem);
+  --card-padding: clamp(1rem, 2vw, 1.35rem);
+  padding: var(--card-padding);
   overflow: hidden;
   border: 1px solid rgba(218,183,122,.3);
   border-left: 4px solid var(--atlas-moss);
@@ -397,13 +398,6 @@
     linear-gradient(150deg, #203b3c, #10252e);
   box-shadow: 0 10px 22px rgba(0,0,0,.13);
   transition: border-color 150ms ease, transform 150ms ease;
-}
-.cv2-library--atlas .cv2-card::before {
-  content: "";
-  width: 2.4rem;
-  height: .18rem;
-  border-radius: 2rem;
-  background: var(--atlas-brass);
 }
 .cv2-library--atlas .cv2-card:hover,
 .cv2-library--atlas .cv2-card:focus-within {
@@ -636,180 +630,101 @@
   }
 }
 
-
-/* DESIGN-004: actual musical-atlas artwork, cropped consistently from a nine-scene asset. */
-.cv2-library--atlas .cv2-card {
-  --codex-art-x: 0%;
-  --codex-art-y: 0%;
-}
-.cv2-library--atlas .cv2-card-artwork,
-.cv2-library--atlas .cv2-entry-artwork {
-  background-image: var(--codex-art-image, url("/images/studio-atlas/codex/skill-0.svg"));
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center center;
+/* Each card and Skill entry uses an individual scene with a centered subject. */
+.cv2-library--atlas picture img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
 }
 .cv2-library--atlas .cv2-card-artwork {
-  align-self: stretch;
   flex: none;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 12.5rem;
-  margin: -1.35rem -1.35rem .35rem;
-  width: calc(100% + 2.7rem);
-  border-bottom: 1px solid rgba(218,183,122,.38);
-  box-shadow: inset 0 -14px 25px rgba(10,25,32,.35);
+  display: block;
+  aspect-ratio: 8 / 5;
+  max-height: 16rem;
+  margin: calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding)) 0.35rem;
+  border-bottom: 1px solid var(--atlas-rule);
+  overflow: hidden;
 }
-.cv2-library--atlas .cv2-card::before { display: none; }
-.cv2-library--atlas .cv2-entry-hero {
+.cv2-library--atlas .cv2-library-header::after,
+.cv2-library--atlas .cv2-entry-hero:has(.cv2-entry-artwork)::after {
+  display: none;
+}
+.cv2-masthead-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #10181b;
+}
+.cv2-library--atlas .cv2-masthead-art img {
+  object-position: center 65%;
+}
+.cv2-library--atlas .cv2-library-header:has(.cv2-masthead-art) {
+  align-content: center;
+  min-height: clamp(16rem, 24vw, 23rem);
+  grid-template-columns: minmax(0, 1fr);
+  padding-right: 45%;
+}
+@media (min-width: 48rem) {
+  .cv2-masthead-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #10181b 2%, rgb(16 24 27 / 94%) 38%, rgb(16 24 27 / 83%) 55%, transparent 75%);
+  }
+}
+.cv2-library--atlas .cv2-entry-hero:has(.cv2-entry-artwork) {
   min-height: 14rem;
-  padding-right: clamp(1.3rem, 31%, 25rem);
+  padding-right: clamp(1.3rem, 38%, 26rem);
 }
-.cv2-library--atlas .cv2-entry-artwork {
+.cv2-entry-artwork {
   position: absolute;
-  z-index: -1;
-  right: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0 0 0 auto;
   width: min(35%, 23rem);
-  border-left: 1px solid rgba(218,183,122,.4);
-  opacity: .82;
-  pointer-events: none;
-  mask-image: linear-gradient(to right, transparent, black 17%);
+  border-left: 1px solid var(--atlas-rule);
+  mask-image: linear-gradient(to right, transparent, black 15%);
 }
-.cv2-library--atlas .cv2-card[data-art="0"],
-.cv2-library--atlas .cv2-entry-hero[data-art="0"] { --codex-art-x: 0%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-card[data-art="1"],
-.cv2-library--atlas .cv2-entry-hero[data-art="1"] { --codex-art-x: 50%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-card[data-art="2"],
-.cv2-library--atlas .cv2-entry-hero[data-art="2"] { --codex-art-x: 100%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-card[data-art="3"],
-.cv2-library--atlas .cv2-entry-hero[data-art="3"] { --codex-art-x: 0%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-card[data-art="4"],
-.cv2-library--atlas .cv2-entry-hero[data-art="4"] { --codex-art-x: 50%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-card[data-art="5"],
-.cv2-library--atlas .cv2-entry-hero[data-art="5"] { --codex-art-x: 100%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-card[data-art="6"],
-.cv2-library--atlas .cv2-entry-hero[data-art="6"] { --codex-art-x: 0%; --codex-art-y: 100%; }
-.cv2-library--atlas .cv2-card[data-art="7"],
-.cv2-library--atlas .cv2-entry-hero[data-art="7"] { --codex-art-x: 50%; --codex-art-y: 100%; }
-.cv2-library--atlas .cv2-card[data-art="8"],
-.cv2-library--atlas .cv2-entry-hero[data-art="8"] { --codex-art-x: 100%; --codex-art-y: 100%; }
-@media (max-width: 47.99rem) {
-  .cv2-library--atlas .cv2-card-artwork {
-    margin: -1rem -1rem .2rem;
-    width: calc(100% + 2rem);
-    max-height: 13rem;
-  }
-  .cv2-library--atlas .cv2-entry-hero { padding-right: 1.1rem; padding-top: 8.5rem; }
-  .cv2-library--atlas .cv2-entry-artwork {
-    top: 0;
-    bottom: auto;
-    width: 100%;
-    height: 8rem;
-    border-left: 0;
-    border-bottom: 1px solid rgba(218,183,122,.35);
-    mask-image: linear-gradient(to bottom, black 65%, transparent);
-  }
-}
-
-
-/* Illustration detail in lesson / discovery headings.
-   No diagrams are used as graded musical reference: the interactive tools
-   remain the canonical representation of pitch, fret and rhythm. */
-.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading,
-.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading {
+.cv2-library--atlas .cv2-panel-heading:has(.cv2-lesson-artwork) {
   position: relative;
-  isolation: isolate;
   min-height: 7rem;
-  padding: .3rem 8.25rem 1rem 0;
-  border-bottom: 1px solid var(--atlas-rule, rgba(211,176,116,.32));
+  padding: 0.3rem 8.25rem 1rem 0;
+  border-bottom: 1px solid var(--atlas-rule);
 }
-.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading::after,
-.cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
-  content: "";
+.cv2-lesson-artwork {
   position: absolute;
-  z-index: -1;
-  right: 0;
-  top: 0;
+  inset: 0 0 auto auto;
   width: 7.25rem;
   height: 6rem;
-  border: 1px solid rgba(218,183,122,.35);
-  border-radius: .5rem;
-  background-image: var(--codex-art-image, url("/images/studio-atlas/codex/skill-0.svg"));
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center center;
-  box-shadow: 0 6px 14px rgba(0,0,0,.15);
-  pointer-events: none;
+  border: 1px solid var(--atlas-rule);
+  border-radius: 0.5rem;
+  overflow: hidden;
 }
-.cv2-library--atlas .cv2-entry[data-art="0"] { --codex-art-x: 0%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-entry[data-art="1"] { --codex-art-x: 50%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-entry[data-art="2"] { --codex-art-x: 100%; --codex-art-y: 0%; }
-.cv2-library--atlas .cv2-entry[data-art="3"] { --codex-art-x: 0%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-entry[data-art="4"] { --codex-art-x: 50%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-entry[data-art="5"] { --codex-art-x: 100%; --codex-art-y: 50%; }
-.cv2-library--atlas .cv2-entry[data-art="6"] { --codex-art-x: 0%; --codex-art-y: 100%; }
-.cv2-library--atlas .cv2-entry[data-art="7"] { --codex-art-x: 50%; --codex-art-y: 100%; }
-.cv2-library--atlas .cv2-entry[data-art="8"] { --codex-art-x: 100%; --codex-art-y: 100%; }
 
-@media (max-width: 39.99rem) {
-  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading,
-  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading {
+@media (max-width: 47.99rem) {
+  .cv2-library--atlas .cv2-library-header:has(.cv2-masthead-art),
+  .cv2-library--atlas .cv2-entry-hero:has(.cv2-entry-artwork) {
+    --art-height: clamp(7rem, 30vw, 12rem);
+    padding: calc(var(--art-height) + 1rem) 1.1rem 1.1rem;
     min-height: 0;
-    padding: .3rem 0 1rem;
+    background: #101e24;
   }
-  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="Learning modules"] .cv2-panel-heading::after,
-  .cv2-library--atlas .cv2-entry[data-art] .cv2-reading-panel[aria-label="How to explore this Skill"] .cv2-panel-heading::after {
+  .cv2-masthead-art,
+  .cv2-entry-artwork {
+    inset: 0 0 auto;
+    height: var(--art-height);
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--atlas-rule);
+    mask-image: none;
+  }
+}
+@media (max-width: 39.99rem) {
+  .cv2-library--atlas .cv2-panel-heading:has(.cv2-lesson-artwork) {
+    min-height: 0;
+    padding: 0.3rem 0 1rem;
+  }
+  .cv2-lesson-artwork {
     display: none;
   }
-}
-
-/* DESIGN-005-R1: each panel is its own correctly framed asset. 
-   Unlike the nine-up sprite, standalone 4:3 images center independently
-   at every card, hero and lesson-header aspect ratio. */
-.cv2-library--atlas .cv2-card[data-art="0"],
-.cv2-library--atlas .cv2-entry-hero[data-art="0"],
-.cv2-library--atlas .cv2-entry[data-art="0"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-0.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="1"],
-.cv2-library--atlas .cv2-entry-hero[data-art="1"],
-.cv2-library--atlas .cv2-entry[data-art="1"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-1.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="2"],
-.cv2-library--atlas .cv2-entry-hero[data-art="2"],
-.cv2-library--atlas .cv2-entry[data-art="2"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-2.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="3"],
-.cv2-library--atlas .cv2-entry-hero[data-art="3"],
-.cv2-library--atlas .cv2-entry[data-art="3"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-3.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="4"],
-.cv2-library--atlas .cv2-entry-hero[data-art="4"],
-.cv2-library--atlas .cv2-entry[data-art="4"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-4.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="5"],
-.cv2-library--atlas .cv2-entry-hero[data-art="5"],
-.cv2-library--atlas .cv2-entry[data-art="5"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-5.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="6"],
-.cv2-library--atlas .cv2-entry-hero[data-art="6"],
-.cv2-library--atlas .cv2-entry[data-art="6"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-6.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="7"],
-.cv2-library--atlas .cv2-entry-hero[data-art="7"],
-.cv2-library--atlas .cv2-entry[data-art="7"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-7.svg");
-}
-.cv2-library--atlas .cv2-card[data-art="8"],
-.cv2-library--atlas .cv2-entry-hero[data-art="8"],
-.cv2-library--atlas .cv2-entry[data-art="8"] {
-  --codex-art-image: url("/images/studio-atlas/codex/skill-8.svg");
 }

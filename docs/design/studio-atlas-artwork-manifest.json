@@ -1,0 +1,585 @@
+{
+  "source": "Individually generated Sound Uncharted illustrations",
+  "review": "Private-beta preview; pending visual approval in the site",
+  "alt": "",
+  "orientation": "landscape",
+  "placements": {
+    "domains": {
+      "routes": [
+        "/skills",
+        "/quests",
+        "/workshop?quest=\u2026"
+      ],
+      "components": [
+        "SkillsProgressionSurface",
+        "AtlasQuestIdentity"
+      ]
+    },
+    "skills": {
+      "routes": [
+        "/prototype/codex-v2",
+        "/prototype/codex-v2?skill=\u2026"
+      ],
+      "component": "CodexSkillArtwork"
+    },
+    "masthead": {
+      "routes": [
+        "/prototype/codex-v2"
+      ],
+      "component": "CodexV2Library"
+    }
+  },
+  "assets": [
+    {
+      "id": "ART-007",
+      "usage": "domains",
+      "slug": "technique",
+      "sourceSha256": "44d6b1972aded3b7a972896126d022e1e18f351e8e5772dac39eea5fb098935b",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        52,
+        54
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/technique-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 88900,
+          "sha256": "57246ef187bc819d2717e0d19f0efe5b3048f4fa7ddc8b9653f5a00e131b8414"
+        },
+        {
+          "path": "images/studio-atlas/domains/technique.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 262962,
+          "sha256": "40a45ce583058c3e0479738bb99db0a71119ddfbefffb6d6ee692b1f60daa8b6"
+        }
+      ]
+    },
+    {
+      "id": "ART-008",
+      "usage": "domains",
+      "slug": "fretboard",
+      "sourceSha256": "326ae7e37ee2add9a7d2c3df5456c6d84e33fec5e3136ec0c0109237804930b2",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        54,
+        54
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/fretboard-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 90368,
+          "sha256": "ef650d3df7d1ab747ae9b8b30cce374071175cca44f53a10190a55c206358b68"
+        },
+        {
+          "path": "images/studio-atlas/domains/fretboard.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 253402,
+          "sha256": "2deb1ac24eee4ad2f29f25fc5477de96f2511a25997438a26599879cf4b0bd98"
+        }
+      ],
+      "additionalRoute": "/learn/first-notes"
+    },
+    {
+      "id": "ART-009",
+      "usage": "domains",
+      "slug": "harmony_theory",
+      "sourceSha256": "c6a896f66841837bf48d3b5a28a55aafd3b413c4473f41077f70cb0760f552b8",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        53,
+        41
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/harmony_theory-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 100598,
+          "sha256": "54e53f3b46109c3708064392a1e8c9153f539ac8545d177b46f70b5a88d5a63c"
+        },
+        {
+          "path": "images/studio-atlas/domains/harmony_theory.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 301142,
+          "sha256": "1a3e203a169165ad82db12cbbcbe456b938eb4c0ab89f491c4b1a1220dcc6437"
+        }
+      ]
+    },
+    {
+      "id": "ART-010",
+      "usage": "domains",
+      "slug": "rhythm",
+      "sourceSha256": "dd057c5870407aeb17a88d06699b38b91e92cc9f2881d8dcc347b38cf9a8ba66",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        49
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/rhythm-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 90052,
+          "sha256": "b7d4ebef1d50c285cea4164105915c17839ce61cc91f90b38da92e9a2e34614f"
+        },
+        {
+          "path": "images/studio-atlas/domains/rhythm.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 268898,
+          "sha256": "2e54fad40410b555e1cecd0fae66d5497d5bec43f862c497e4bc053e8d1afc75"
+        }
+      ]
+    },
+    {
+      "id": "ART-011",
+      "usage": "domains",
+      "slug": "ear_musicianship",
+      "sourceSha256": "9494f81d97c4931d112a1a20e28c618d8fd4c6f179091966abaffa57731f2eb8",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        27,
+        40
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/ear_musicianship-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 91326,
+          "sha256": "a024f3751734a75fce6040909d40ab46cc1664bced2fdd7b277e34e08eb69151"
+        },
+        {
+          "path": "images/studio-atlas/domains/ear_musicianship.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 280190,
+          "sha256": "4a3f9f158283fa75267f9dd1d0eda599bd0e7a89ffc827854b4bd46c6423ead9"
+        }
+      ]
+    },
+    {
+      "id": "ART-012",
+      "usage": "domains",
+      "slug": "creativity_expression",
+      "sourceSha256": "0bc5e3ae4779ab95a9f09b0fd4f41bc178594f17a5983d283cba27a421ade9d9",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        35,
+        43
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/domains/creativity_expression-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 102828,
+          "sha256": "a447b18f51fe4f27fbb8ebd376e71b8dc705b85f6fe21fd7767ead06d34cc075"
+        },
+        {
+          "path": "images/studio-atlas/domains/creativity_expression.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 314654,
+          "sha256": "ba7b23ab8226dddebdcecad136fc0f9eaba951503ff6a81c8550f89aad496648"
+        }
+      ]
+    },
+    {
+      "id": "ART-013",
+      "usage": "masthead",
+      "source": "The Enchanted Music Codex Library",
+      "sourceSha256": "d5f31fa1ec5a91aef5122d377a38fe9fdd8ecf95cc34eb7ddadab41e8e71e487",
+      "sourcePixels": [
+        1672,
+        941
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/codex-library-compact.webp",
+          "pixels": [
+            736,
+            612
+          ],
+          "bytes": 158154,
+          "sha256": "8949d578fd2656edf25b90638d297dbdd8f868302dae3958494d6c7e0186b179",
+          "layout": "compact",
+          "focalPercent": [
+            50,
+            65
+          ]
+        },
+        {
+          "path": "images/studio-atlas/codex/codex-library-desktop.webp",
+          "pixels": [
+            1536,
+            710
+          ],
+          "bytes": 197790,
+          "sha256": "579f821144eae6ac872f2dc1880e1e6c4a954affeaed47e53feb91164b5b8a83",
+          "layout": "desktop",
+          "focalPercent": [
+            50,
+            65
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ART-014",
+      "usage": "skills",
+      "slug": "scale-degree-recognition",
+      "sourceSha256": "7878d311986999c947d74d0d9dfc417023474633fbd4bb8130003a0a94300f63",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/scale-degree-recognition-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 84618,
+          "sha256": "5372ba8ef549d977d3ec9a4fe2d6a4702ba04d7f9b855ff8361cc2c7c59ba102"
+        },
+        {
+          "path": "images/studio-atlas/codex/scale-degree-recognition-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 273910,
+          "sha256": "960c5ee0f1ffa85e4f395579542a163e4208701fabab2a52e9d980df0c8b74e5"
+        }
+      ]
+    },
+    {
+      "id": "ART-015",
+      "usage": "skills",
+      "slug": "triad-construction",
+      "sourceSha256": "7433b5d5c46a31b39e0fed27d06f897f4d0a49f862b0d0c394e57632fab8e147",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/triad-construction-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 84968,
+          "sha256": "68da152850188352a9f1239212f2448acb180437273d17379cad87b1510f92d6"
+        },
+        {
+          "path": "images/studio-atlas/codex/triad-construction-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 283174,
+          "sha256": "12ded70fe7e753a4bf713bbca948c598b268132664f2d9cce579c618b111e922"
+        }
+      ]
+    },
+    {
+      "id": "ART-016",
+      "usage": "skills",
+      "slug": "subdivision-control",
+      "sourceSha256": "2467bef02b270d65edf471e7bcc67d3b0c85959009b321f9a0e6e1cb16079a21",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/subdivision-control-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 85918,
+          "sha256": "6b82704694011c704565e283ae49ff70cea64dfcee8f60604092d9169e1873e9"
+        },
+        {
+          "path": "images/studio-atlas/codex/subdivision-control-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 284750,
+          "sha256": "177325987626928fb318910d642eca6a2bdb5103694bf8ef371855d6562ad83b"
+        }
+      ]
+    },
+    {
+      "id": "ART-017",
+      "usage": "skills",
+      "slug": "note-location",
+      "sourceSha256": "2ddfa28b51506d477bfcbca679a816a73543b583984fb142ae1551057a7ebbd5",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/note-location-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 76386,
+          "sha256": "0d6d7e3740d455f2f4d909f2bad985d71769f32bfa207f9176ca52dca697d646"
+        },
+        {
+          "path": "images/studio-atlas/codex/note-location-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 238156,
+          "sha256": "87d468c0f53bc88d9f84541255ba8893426e025ee40846787d4680443c9cf0e7"
+        }
+      ]
+    },
+    {
+      "id": "ART-018",
+      "usage": "skills",
+      "slug": "interval-recognition",
+      "sourceSha256": "d035491b23e96e3174d7b4e09b3efb244e80cda6bb6e2ff11bab34a21c7504f9",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/interval-recognition-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 75574,
+          "sha256": "38bac6b1d5048449120d255e5dbf0b06dd1b015fa84ab8b7e80f557c25c77b95"
+        },
+        {
+          "path": "images/studio-atlas/codex/interval-recognition-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 250088,
+          "sha256": "8a4ac886b040295000fc30be0c39a010c5c73fd5fb6704887d62a049a42d2d0d"
+        }
+      ]
+    },
+    {
+      "id": "ART-019",
+      "usage": "skills",
+      "slug": "arpeggio-sequencing",
+      "sourceSha256": "37cff34d8e9e3e5f31b95154cbbc81825bdf9c7acda10273100e90c18e8e3d53",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/arpeggio-sequencing-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 80068,
+          "sha256": "854288a7c609266cc8948f3655b50d4378bc40293c2d5ea24d8507d1bd4f0c97"
+        },
+        {
+          "path": "images/studio-atlas/codex/arpeggio-sequencing-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 242102,
+          "sha256": "e79015d7adbd2cd7e58efac29ec34946f27c31753fadeb58ee10ddc33d585e73"
+        }
+      ]
+    },
+    {
+      "id": "ART-020",
+      "usage": "skills",
+      "slug": "scale-mapping",
+      "sourceSha256": "607a70b2864420d23c5c77fc7fd782869af0cea42505d01b8fc0e6d1d025283f",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/scale-mapping-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 79954,
+          "sha256": "6caadc1536b081a89f39612fd7a5660a5c369acc4106d3ed096f7ae102771546"
+        },
+        {
+          "path": "images/studio-atlas/codex/scale-mapping-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 258236,
+          "sha256": "1e3fddb1064322e0aaa7be3a0a6e192f6cdecc7209c7018d7e21842dbd3b7ef6"
+        }
+      ]
+    },
+    {
+      "id": "ART-021",
+      "usage": "skills",
+      "slug": "chord-inversion-navigation",
+      "sourceSha256": "738dc2935d6504f7bfe5ffbe2277998e829d784cccdceb74f119e0bfde66a2e5",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/chord-inversion-navigation-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 90522,
+          "sha256": "6ba17e0fa12d75aa10ba9df8e18aae938bb3d7fa1b793d2c8fd924b3a15dc231"
+        },
+        {
+          "path": "images/studio-atlas/codex/chord-inversion-navigation-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 302474,
+          "sha256": "c90ae2882d88711b3229091b8803a9b790727daf9502277c0d31ff588678786d"
+        }
+      ]
+    },
+    {
+      "id": "ART-022",
+      "usage": "skills",
+      "slug": "voice-leading",
+      "sourceSha256": "ec3b358e75cfcd2c23f1b371aa4442203df1103ff37ccecf9627f0af8ff5182d",
+      "sourcePixels": [
+        1586,
+        992
+      ],
+      "focalPercent": [
+        50,
+        50
+      ],
+      "variants": [
+        {
+          "path": "images/studio-atlas/codex/voice-leading-640.webp",
+          "pixels": [
+            640,
+            400
+          ],
+          "bytes": 70394,
+          "sha256": "8b9ace4970717615854c277e558608d0d7465909667ac78b4d40877b3120917a"
+        },
+        {
+          "path": "images/studio-atlas/codex/voice-leading-1280.webp",
+          "pixels": [
+            1280,
+            801
+          ],
+          "bytes": 220922,
+          "sha256": "5aae36e49036381780c4f568cbe268e1acf886e47f234f4b99bace760f1a45b4"
+        }
+      ]
+    }
+  ]
+}

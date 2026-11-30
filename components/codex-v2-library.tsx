@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { CodexSkillArtwork } from "./codex-skill-artwork";
 import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useEffect, useMemo, useState } from "react";
 import type { CodexV2Entry as Entry, CodexV2Term, LearningLevel } from "@/lib/codex/v2/content";
@@ -138,6 +140,22 @@ export function CodexV2Library({
               : "cv2-library-mini-header"
           }
         >
+          {view === "library" ? (
+            <picture className="cv2-masthead-art">
+              <source
+                media="(max-width: 47.99rem)"
+                srcSet="/images/studio-atlas/codex/codex-library-compact.webp"
+              />
+              <Image
+                src="/images/studio-atlas/codex/codex-library-desktop.webp"
+                width={1536}
+                height={710}
+                alt=""
+                loading="eager"
+                unoptimized
+              />
+            </picture>
+          ) : null}
           <span className="cv2-eyebrow">Sound Uncharted · Learn</span>
           {view === "library" ? (
             <>
@@ -246,8 +264,12 @@ export function CodexV2Library({
           ) : null}
           <div className="cv2-cards">
             {results.map((entry) => (
-              <article className="cv2-card" key={entry.slug} data-art={codexSkillArtPanel(entry.slug)}>
-                <div className="cv2-card-artwork" aria-hidden="true" />
+              <article
+                className="cv2-card"
+                key={entry.slug}
+                data-art={codexSkillArtPanel(entry.slug)}
+              >
+                <CodexSkillArtwork slug={entry.slug} placement="card" />
                 <span className="cv2-eyebrow">
                   {domainsByEntry.get(entry.entity_id) ?? "Other"} · {entry.modules.length} draft
                   learning modules

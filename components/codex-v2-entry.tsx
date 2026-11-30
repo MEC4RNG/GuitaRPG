@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CodexSkillArtwork } from "./codex-skill-artwork";
 import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useRouter } from "next/navigation";
 import { CodexV2Reference } from "./codex-v2-reference";
@@ -257,7 +258,11 @@ export function CodexV2Entry({
   );
 
   return (
-    <article className="cv2-entry" aria-labelledby="cv2-entry-title" data-art={codexSkillArtPanel(entry.slug)}>
+    <article
+      className="cv2-entry"
+      aria-labelledby="cv2-entry-title"
+      data-art={codexSkillArtPanel(entry.slug)}
+    >
       <div className="cv2-breadcrumb">
         {onBack ? (
           <button type="button" onClick={onBack}>
@@ -274,7 +279,7 @@ export function CodexV2Entry({
         ) : null}
       </div>
       <header className="cv2-entry-hero" data-art={codexSkillArtPanel(entry.slug)}>
-        <div className="cv2-entry-artwork" aria-hidden="true" />
+        {preview ? <CodexSkillArtwork slug={entry.slug} placement="entry" /> : null}
         <span className="cv2-eyebrow">
           Sound Uncharted · {entry.kind.toLocaleLowerCase()} Codex
         </span>
@@ -352,6 +357,7 @@ export function CodexV2Entry({
         {section === "lessons" ? (
           <section className="cv2-reading-panel" aria-label="Learning modules">
             <div className="cv2-panel-heading">
+              {preview ? <CodexSkillArtwork slug={entry.slug} placement="lesson" /> : null}
               <span className="cv2-eyebrow">Learning progression</span>
               <h2>Lessons</h2>
               <p>
@@ -428,6 +434,7 @@ export function CodexV2Entry({
         {section === "explore" ? (
           <section className="cv2-reading-panel" aria-label="How to explore this Skill">
             <div className="cv2-panel-heading">
+              {preview ? <CodexSkillArtwork slug={entry.slug} placement="lesson" /> : null}
               <span className="cv2-eyebrow">Guided discovery</span>
               <h2>How to Explore</h2>
               <p>Activities you can try without starting or grading a Quest.</p>

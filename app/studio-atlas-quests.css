@@ -208,6 +208,9 @@
   border-radius: 0;
   background-color: #102021;
 }
+.atlas-domain-picture {
+  display: contents;
+}
 .atlas-domain-art {
   position: absolute;
   inset: 0;

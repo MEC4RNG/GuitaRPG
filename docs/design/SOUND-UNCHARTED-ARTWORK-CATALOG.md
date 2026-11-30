@@ -2,6 +2,10 @@
 
 **Audit source:** Current private-beta GitHub preview code and asset paths in `MEC4RNG/GuitaRPG` (draft stacked branch `design-006-codex-cinematic`), November 2026. This is a source-level inventory, **not** a full live-browser screenshot audit.
 
+## Private-beta artwork integration
+
+The preview now uses individual scene masters for all six Musical Domains (ART-007–012), the Codex masthead (ART-013) and all nine foundational Skills (ART-014–022). The register below records the original audit. The [integration manifest](studio-atlas-artwork-manifest.json) records the shipped WebP sizes, focal points, source and derivative checksums, placements and review status.
+
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
 - **P1:** second-pass polish or supporting assets.

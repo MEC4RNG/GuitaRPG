@@ -6,6 +6,7 @@
   justify-self: start;
 }
 .first-notes-hero {
+  --first-notes-art: url("/images/studio-atlas/domains/fretboard.webp");
   display: grid;
   align-content: center;
   gap: 0.55rem;
@@ -15,7 +16,7 @@
   border-radius: var(--sa-radius);
   background:
     linear-gradient(100deg, #132527 18%, rgb(19 37 39 / 94%) 49%, rgb(19 37 39 / 51%)),
-    url("/images/studio-atlas/domains/fretboard.webp") right 55% / cover;
+    var(--first-notes-art) 54% 54% / cover #132527;
 }
 .first-notes-hero h1 {
   font: 400 clamp(1.8rem, 4vw, 3rem)/1.12 var(--sa-font-display);
@@ -97,5 +98,14 @@
 @media (max-width: 52rem) {
   .first-notes-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .first-notes-hero {
+    --first-notes-art: image-set(
+      url("/images/studio-atlas/domains/fretboard-640.webp") 1x,
+      url("/images/studio-atlas/domains/fretboard.webp") 2x
+    );
   }
 }
