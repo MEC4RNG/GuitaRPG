@@ -2,6 +2,199 @@
   font: 400 clamp(1.75rem, 3vw, 2.5rem)/1.2 var(--sa-font-display);
   overflow-wrap: anywhere;
 }
+.studio-atlas.sa-home--visitor {
+  container: visitor-home / inline-size;
+  gap: clamp(1rem, 2.25vw, 1.75rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.sa-landing-hero {
+  --landing-ink: #102021;
+  --landing-gutter: clamp(1.25rem, 3vw, 3rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  align-content: center;
+  row-gap: 1rem;
+  min-height: clamp(19rem, 26vw, 22.5rem);
+  padding-block: var(--landing-gutter);
+  overflow: hidden;
+  border: 1px solid #806c47;
+  border-radius: var(--sa-radius);
+  background: var(--landing-ink);
+}
+.sa-landing-art {
+  position: absolute;
+  inset: 0 0 0 40%;
+  z-index: -1;
+}
+.sa-landing-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 46% center;
+}
+.sa-landing-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, var(--landing-ink), transparent 15%);
+}
+.sa-landing-title,
+.sa-landing-details {
+  grid-column: 1;
+  min-width: 0;
+  padding-inline: var(--landing-gutter) 0.5rem;
+}
+.sa-landing-title {
+  display: grid;
+  gap: 0.6rem;
+}
+.sa-landing-title .sa-eyebrow span {
+  white-space: nowrap;
+}
+.sa-landing-title h1 {
+  max-width: 14ch;
+  font: 400 clamp(2.15rem, 3.6vw, 3.75rem)/1.04 var(--sa-font-display);
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+.sa-landing-details {
+  display: grid;
+  gap: 1.1rem;
+}
+.sa-landing-details > p {
+  max-width: 36ch;
+  color: #d4ddda;
+}
+.sa-landing-details .sa-actions {
+  gap: 0.5rem;
+}
+.sa-landing-details .sa-button--quiet {
+  padding-inline: 0.35rem;
+  border-color: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--sa-border-control);
+  text-underline-offset: 0.2em;
+}
+.sa-landing-details .sa-button--quiet:hover {
+  color: var(--sa-brand);
+  text-decoration-color: currentColor;
+}
+@media (min-width: 75rem) {
+  .sa-home--visitor .sa-home-module-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width > 40rem) {
+  @container visitor-home (max-width: 55rem) {
+    .sa-landing-hero {
+      grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+      align-content: stretch;
+      row-gap: 0;
+      min-height: 0;
+      padding: 0;
+    }
+    .sa-landing-art {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 2;
+      aspect-ratio: 2;
+      align-self: center;
+    }
+    .sa-landing-title {
+      grid-area: 1 / 1;
+      align-content: center;
+      padding: 1.25rem 0.5rem 1.25rem 1.5rem;
+    }
+    .sa-landing-details {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem 1.5rem;
+      padding: 0.85rem 1.5rem 1rem;
+      border-top: 1px solid rgb(214 175 112 / 25%);
+    }
+    .sa-landing-details > p {
+      flex: 1 1 15rem;
+    }
+  }
+}
+@media (max-width: 40rem) {
+  .sa-home--visitor .sa-header {
+    gap: 0.4rem;
+  }
+  .sa-home--visitor .sa-brand {
+    gap: 0.45rem;
+  }
+  .sa-home--visitor .sa-compass {
+    width: 2rem;
+    height: 2rem;
+  }
+  .sa-home--visitor .sa-header > .sa-button {
+    padding-inline: 0.6rem;
+  }
+  .sa-landing-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-content: stretch;
+    row-gap: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .sa-landing-art {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 2;
+  }
+  .sa-landing-art img {
+    position: absolute;
+    inset: 0;
+    object-position: center top;
+  }
+  .sa-landing-art::after {
+    background:
+      linear-gradient(0deg, var(--landing-ink), transparent 12%),
+      linear-gradient(90deg, var(--landing-ink), transparent 12%);
+  }
+  .sa-landing-title {
+    grid-area: 1 / 1;
+    align-content: center;
+    min-height: clamp(11.25rem, 54vw, 17rem);
+    padding: 0.9rem 0.25rem 0.75rem 1rem;
+  }
+  .sa-landing-title h1 {
+    font-size: clamp(1.85rem, 7.65vw, 2.9rem);
+  }
+  .sa-landing-details {
+    grid-column: 1 / -1;
+    gap: 0.7rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+  .sa-landing-account-detail {
+    display: none;
+  }
+}
+@media (max-width: 22.5rem) {
+  .sa-home--visitor .sa-header .sa-brand strong {
+    font-size: 1.05rem;
+  }
+  .sa-home--visitor .sa-header .sa-brand span {
+    display: none;
+  }
+  .sa-home--visitor .sa-header .sa-compass {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .sa-home--visitor .sa-header > .sa-button {
+    padding-inline: 0.4rem;
+  }
+}
 .sa-home-welcome {
   padding-inline: clamp(0.75rem, 2vw, 1.5rem);
   border-radius: 0.35rem;

@@ -1,6 +1,7 @@
 "use client";
 
 import { WorkbookCover } from "./workbook-cover";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -60,6 +61,59 @@ const visitorFeatures: Array<{ title: string; text: string; domain: AtlasDomain 
 ];
 
 type PlayerOverview = Extract<HomeOverview, { kind: "player" }>;
+
+function VisitorHero() {
+  return (
+    <div className="sa-landing-hero">
+      <picture className="sa-landing-art">
+        <source
+          media="(max-width: 40rem)"
+          srcSet="/images/studio-atlas/landing/ridge-portrait.webp"
+          width={540}
+          height={959}
+        />
+        <source
+          media="(max-width: 74.99rem)"
+          srcSet="/images/studio-atlas/landing/ridge-medium.webp"
+          width={1000}
+          height={500}
+        />
+        <Image
+          src="/images/studio-atlas/landing/ridge-wide.webp"
+          width={1600}
+          height={800}
+          alt=""
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
+        />
+      </picture>
+      <div className="sa-landing-title">
+        <p className="sa-eyebrow">
+          Learn guitar · <span>Play Quests</span>
+        </p>
+        <h1 id="sa-home-title">Make your next musical discovery.</h1>
+      </div>
+      <div className="sa-landing-details">
+        <p>Play your first notes, develop a skill, or turn today’s practice into a Quest.</p>
+        <div className="sa-actions">
+          <Link className="sa-button sa-button--primary" href="/onboarding">
+            Start playing
+          </Link>
+          <Link
+            className="sa-button sa-button--quiet"
+            href="/profile?account=signin"
+            aria-label="Sign in to an existing Player"
+          >
+            <span>
+              Sign in<span className="sa-landing-account-detail"> to an existing Player</span>
+            </span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PlayerHero({ overview }: { overview: PlayerOverview }) {
   const direction =
@@ -205,7 +259,10 @@ export function StudioAtlasHome() {
       ? (overview.preferences?.goals.filter((goal) => !isLearningPreference(goal)) ?? [])
       : [];
   return (
-    <section className="studio-atlas sa-home" aria-labelledby="sa-home-title">
+    <section
+      className={`studio-atlas sa-home${overview?.kind === "visitor" ? " sa-home--visitor" : ""}`}
+      aria-labelledby="sa-home-title"
+    >
       <header className="sa-header">
         <AtlasBrand />
         <Link className="sa-button sa-button--secondary" href="/profile">
@@ -216,9 +273,9 @@ export function StudioAtlasHome() {
         <h1 className="sa-home-welcome" id="sa-home-title">
           {overview.name ? `Welcome, ${overview.name}` : "Your musical journey"}
         </h1>
-      ) : (
+      ) : overview?.kind !== "visitor" ? (
         <h1 id="sa-home-title">Your musical journey</h1>
-      )}
+      ) : null}
       {failed ? (
         <section className="sa-panel" role="alert">
           <h2>Your journey is unavailable</h2>
@@ -233,41 +290,27 @@ export function StudioAtlasHome() {
         </section>
       ) : !overview ? (
         <p role="status">Loading your musical journey…</p>
-      ) : overview.kind === "visitor" || overview.kind === "setup" ? (
+      ) : overview.kind === "visitor" ? (
+        <VisitorHero />
+      ) : overview.kind === "setup" ? (
         <section className="sa-hero">
           <div className="sa-hero-copy">
-            <p className="sa-eyebrow">
-              {overview.kind === "setup" ? "Welcome" : "Learn guitar · Play Quests"}
-            </p>
-            <h2>
-              {overview.kind === "setup"
-                ? "Make this your learning space"
-                : "Make your next musical discovery."}
-            </h2>
+            <p className="sa-eyebrow">Welcome</p>
+            <h2>Make this your learning space</h2>
             <p>
-              {overview.kind === "setup"
-                ? "Tell us how much you’ve played and what you’d like to try. Your Home will suggest a place to start."
-                : "Play your first notes, develop a skill, or turn today’s practice into a Quest."}
+              Tell us how much you’ve played and what you’d like to try. Your Home will suggest a
+              place to start.
             </p>
             <div className="sa-actions">
               <Link className="sa-button sa-button--primary" href="/onboarding">
-                {overview.kind === "setup" ? "Continue setup" : "Start playing"}
+                Continue setup
               </Link>
-              <Link
-                className="sa-button sa-button--secondary"
-                href={
-                  overview.kind === "setup"
-                    ? "/onboarding?next=/generate"
-                    : "/profile?account=signin"
-                }
-              >
-                {overview.kind === "setup" ? "Just play Quests" : "Sign in to an existing Player"}
+              <Link className="sa-button sa-button--secondary" href="/onboarding?next=/generate">
+                Just play Quests
               </Link>
-              {overview.kind === "setup" ? (
-                <Link className="text-link" href="/profile?account=signin">
-                  Sign in to an existing Player
-                </Link>
-              ) : null}
+              <Link className="text-link" href="/profile?account=signin">
+                Sign in to an existing Player
+              </Link>
             </div>
           </div>
         </section>
@@ -430,7 +473,6 @@ export function StudioAtlasHome() {
         <section aria-labelledby="sa-visitor-features">
           <div className="sa-section-title">
             <h2 id="sa-visitor-features">Make every practice count</h2>
-            <p>Find your own way through music.</p>
           </div>
           <div className="sa-home-module-grid">
             {visitorFeatures.map((feature) => (

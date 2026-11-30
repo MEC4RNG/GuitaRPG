@@ -10,6 +10,8 @@ The shelf uses five unlettered covers: Fretboard (ART-034), Quick Notes quill (A
 
 Map, Explore and Craft now use individual scenic illustrations (ART-025–027) in the Workshop, Quest Journey and Home’s Recent Quests. Map shows the unfolded route, Explore the guitar at a waterfall camp, and Craft the open score on a writing desk. Each has a wide and a compact WebP crop. The stage symbols and labels are live interface elements.
 
+The signed-out Home page pairs two original illustrations. The desktop panorama, *Sound Uncharted: Musical Mountain Vista* (ART-001), follows the seated guitarist’s gaze across the valley to the illuminated mountain. The phone composition, *Guitar Trails Through the Mist* (ART-002), arranges the traveler and the mountain vertically. Both use live headings and links. Source names, dimensions, and delivery sizes are in the integration manifest.
+
 ## Status definitions
 - **P0:** visually defining the first illustrated release; create/replace before further styling passes.
 - **P1:** second-pass polish or supporting assets.
