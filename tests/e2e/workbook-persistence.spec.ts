@@ -409,3 +409,83 @@ test("F4A-R1 shows the notebook shelf above the editor and highlights musical fo
     await expectNoHorizontalOverflow(page);
   }
 });
+
+test("All Pages files a shared original and an independent variation in a practice Workbook", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  for (const name of ["Weekly practice", "First songs"]) {
+    page.once("dialog", (dialog) => dialog.accept(name));
+    await page.getByRole("button", { name: "New Workbook", exact: true }).click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  }
+
+  const saveTitle = async (value: string) => {
+    const field = page.getByLabel("Page title", { exact: true });
+    const persisted = page.waitForResponse(
+      (response) => response.url().includes("/rpc/save_player_workbook_page_v1") && response.ok(),
+    );
+    await field.fill(value);
+    await field.blur();
+    await persisted;
+    await expect(page.locator(".workbook-status")).toContainText("Saved");
+  };
+  await saveTitle("First melody");
+  await page.getByRole("link", { name: "All Pages", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search Pages" }).fill("First melody");
+  await page
+    .getByRole("list", { name: "Available Pages" })
+    .getByRole("button", { name: /First melody/ })
+    .click();
+  const filing = page.getByRole("region", { name: "Organize this Page" });
+  await filing.getByRole("button", { name: "Add link to Workbook", exact: true }).click();
+  await filing.getByLabel("Destination Workbook").selectOption({ label: "Weekly practice" });
+  await filing.getByRole("button", { name: "Add link", exact: true }).click();
+  await expect(filing.getByRole("status")).toContainText("Page linked to Weekly practice.");
+  await filing.getByRole("button", { name: "Make a variation", exact: true }).click();
+  await filing.getByLabel("Destination Workbook").selectOption({ label: "Weekly practice" });
+  await filing.getByLabel("Variation title").fill("My four-note answer");
+  await filing.getByRole("button", { name: "Create variation" }).click();
+  await expect(filing.getByRole("link", { name: "Open My four-note answer" })).toBeVisible();
+
+  await filing.locator("summary").click();
+  await filing.getByRole("link", { name: "Weekly practice", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Weekly practice", exact: true })).toBeVisible();
+  const destinationUrl = page.url();
+  const links = page.getByRole("region", { name: "Linked Pages" });
+  await expect(links.getByRole("link", { name: "First melody", exact: true })).toBeVisible();
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "First page",
+    "My four-note answer",
+  ]);
+  await page.getByRole("button", { name: "My four-note answer", exact: true }).click();
+  await page.getByRole("button", { name: "Page actions" }).click();
+  await page.getByRole("button", { name: "Move page earlier" }).click();
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
+
+  await links.getByRole("link", { name: "First melody", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await saveTitle("Frère Jacques opening");
+  await page.goto(destinationUrl);
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
+  await links.getByRole("link", { name: "Frère Jacques opening", exact: true }).click();
+  await filing.locator("summary").click();
+  await filing.getByRole("button", { name: "Remove link from Weekly practice" }).click();
+  await expect(filing.getByRole("status")).toContainText("Link removed from Weekly practice.");
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Workbook page display" })).toBeVisible();
+  await expect(filing.locator("summary")).toContainText("1 Workbook");
+  await page.goto(destinationUrl);
+  await expect(page.getByRole("heading", { name: "Weekly practice", exact: true })).toBeVisible();
+  await expect(links).toHaveCount(0);
+  await expect(page.locator(".workbook-page-label")).toHaveText([
+    "My four-note answer",
+    "First page",
+  ]);
+});

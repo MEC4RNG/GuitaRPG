@@ -130,8 +130,8 @@ export default async function FirstNotes({
           </Link>
         ) : (
           <>
-            <Link href="/workbooks" className="sa-button sa-button--primary">
-              Write down your version
+            <Link href="/workshop" className="sa-button sa-button--primary">
+              Try this melody in Workshop
             </Link>
             <Link href="/profile#profile-learning-title" className="sa-button sa-button--secondary">
               Choose your next focus

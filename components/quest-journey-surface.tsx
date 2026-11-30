@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex-reference";
 import { CodexV2Reference } from "@/components/codex-v2-reference";
 import type { CodexV2ReferenceBlock, LearningLevel } from "@/lib/codex/v2/content";
+import { WorkbookPagePicker } from "./workbook-page-picker";
 import { WorkbookPersistenceSurface } from "@/components/workbook-persistence-surface";
 import { AtlasStageMarker } from "@/components/studio-atlas-primitives";
 import { AtlasQuestIdentity } from "@/components/studio-atlas-quest-elements";
@@ -94,10 +95,16 @@ export function QuestJourneySurface({
   questId,
   mapCodexLearning = emptyMapCodexLearning,
   atlas = false,
+  fromWorkshop = false,
+  initialSkill,
+  initialLessonId,
 }: {
   questId: string;
   mapCodexLearning?: Record<string, MapCodexLearning>;
   atlas?: boolean;
+  fromWorkshop?: boolean;
+  initialSkill?: string;
+  initialLessonId?: string;
 }) {
   const router = useRouter();
   const { activeReference, learningSlot, completePeek } = useCodexPeek();
@@ -118,6 +125,7 @@ export function QuestJourneySurface({
   const [workbooks, setWorkbooks] = useState<WorkbookRow[]>([]);
   const [moduleOrder, setModuleOrder] = useState<string[] | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
+  const [incomingDismissed, setIncomingDismissed] = useState(false);
   const [moduleMessage, setModuleMessage] = useState("");
   const [openExplorePage, setOpenExplorePage] = useState<{
     pageId: string;
@@ -161,6 +169,7 @@ export function QuestJourneySurface({
 
   useEffect(() => {
     const api = client();
+    let active = true;
     void ensureQuestJourney(api, questId)
       .then(async () => {
         const [next, links, snapshot, savedOrder] = await Promise.all([
@@ -169,6 +178,7 @@ export function QuestJourneySurface({
           readWorkbookSnapshot(api),
           readExploreModuleOrder(api, questId),
         ]);
+        if (!active) return null;
         setWorkbookLinks(links);
         setWorkbookPages(snapshot.pages);
         setWorkbooks(snapshot.workbooks);
@@ -176,15 +186,34 @@ export function QuestJourneySurface({
         return next;
       })
       .then((next) => {
+        if (!active) return;
         if (!next) throw new Error("Quest unavailable");
         if (atlas) {
-          const restored = readActivitySelection(
-            window.sessionStorage,
-            next.journey.playerId,
-            questId,
-            questJourneyTopics(next.quest),
-            mapCodexLearning,
-          );
+          const topics = questJourneyTopics(next.quest);
+          const requestedTopic = initialSkill
+            ? topics.find((item) => item.moduleKey === initialSkill)
+            : undefined;
+          const requestedLesson = initialSkill
+            ? mapCodexLearning[initialSkill]?.modules.find((item) => item.id === initialLessonId)
+            : undefined;
+          if (initialSkill && !requestedTopic) {
+            setModuleMessage(
+              "This skill is outside the current Quest. You can explore it in the standalone Workshop.",
+            );
+          }
+          const restored = requestedTopic
+            ? {
+                topicKey: requestedTopic.key,
+                level: requestedLesson?.level ?? ("foundational" as const),
+                lessonId: requestedLesson?.id ?? null,
+              }
+            : readActivitySelection(
+                window.sessionStorage,
+                next.journey.playerId,
+                questId,
+                topics,
+                mapCodexLearning,
+              );
           if (restored) {
             setSelectedTopicKey(restored.topicKey);
             setMapLevel(restored.level);
@@ -208,8 +237,13 @@ export function QuestJourneySurface({
         }
         setDetail(next);
       })
-      .catch(() => setError("This Quest is unavailable. Return to Saved Quests and try again."));
-  }, [questId, atlas, mapCodexLearning]);
+      .catch(() => {
+        if (active) setError("This Quest is unavailable. Return to Saved Quests and try again.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [questId, atlas, mapCodexLearning, initialLessonId, initialSkill]);
 
   // A Workbook may be created in another tab. Re-read only owner-scoped
   // library metadata and links when the Journey becomes active again.
@@ -315,6 +349,10 @@ export function QuestJourneySurface({
   const selectedMapCodex =
     selectedTopic?.kind === "SKILL" ? mapCodexLearning[selectedTopic.slug] : undefined;
   const mapLevelLessons = selectedMapCodex?.modules.filter((item) => item.level === mapLevel) ?? [];
+  const incomingLesson =
+    initialSkill && initialLessonId && selectedTopic?.moduleKey === initialSkill
+      ? mapCodexLearning[initialSkill]?.modules.find((item) => item.id === initialLessonId)
+      : undefined;
   const fullCodexHref = (slug: string) =>
     mapCodexLearning[slug] ? codexQuestPreviewHref(questId, slug) : undefined;
   const withLearning = (reference: QuestCodexReference): QuestCodexReference => {
@@ -413,6 +451,7 @@ export function QuestJourneySurface({
 
   async function linkModulePage(moduleKey: string, pageId: string) {
     if (!pageId || editorPending || pending || archived) return;
+    setPending(true);
     setModuleMessage("");
     try {
       const link = await attachExploreModulePage(client(), pageId, questId, moduleKey);
@@ -422,6 +461,8 @@ export function QuestJourneySurface({
       setModuleMessage("Existing Workbook page linked and opened in Explore.");
     } catch {
       setModuleMessage("That page could not be linked to this Explore module.");
+    } finally {
+      setPending(false);
     }
   }
 
@@ -713,9 +754,19 @@ export function QuestJourneySurface({
             learningSlot,
           )
         : null}
-      <Link className="text-link journey-back" href="/quests">
-        ← Saved Quests
-      </Link>
+      <div className="sa-actions">
+        <Link className="text-link journey-back" href="/quests">
+          ← Saved Quests
+        </Link>
+        {atlas && (
+          <Link
+            className="text-link"
+            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
+          >
+            {fromWorkshop ? "Open standalone Workshop" : "Open Quest in Workshop"}
+          </Link>
+        )}
+      </div>
       <header className="journey-header">
         <dl className="journey-header__status-strip" aria-label="Quest overview">
           <div
@@ -854,6 +905,26 @@ export function QuestJourneySurface({
         })}
       </nav>
 
+      {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
+        <section className="panel" aria-label="Lesson from Codex">
+          <p className="eyebrow">From the Codex</p>
+          <h2>{incomingLesson.title}</h2>
+          <p>{incomingLesson.source?.explanation}</p>
+          <button
+            className="action-button action-button--primary"
+            type="button"
+            disabled={pending || archived || editorPending}
+            onClick={async () => {
+              if (await chooseStage("EXPLORE")) {
+                selectActivity(selectedTopic.key, incomingLesson.level, incomingLesson);
+                setIncomingDismissed(true);
+              }
+            }}
+          >
+            Explore this lesson in this Quest
+          </button>
+        </section>
+      ) : null}
       {atlas ? (
         <div className="atlas-workspace-jumps" aria-label="Quest workspace shortcuts">
           <a href="#atlas-quest-canvas" className="text-link">
@@ -1379,34 +1450,18 @@ export function QuestJourneySurface({
                           >
                             New Page
                           </button>
-                          <label className="explore-module__existing-page">
-                            <span>Link an existing Workbook page</span>
-                            <select
-                              aria-label={`Choose existing page for ${module.name}`}
-                              defaultValue=""
+                          <details className="explore-module__existing-page">
+                            <summary>Use an existing Page</summary>
+                            <WorkbookPagePicker
+                              compact
+                              searchLabel={`Find a Page for ${module.name}`}
+                              pages={workbookPages}
+                              workbooks={workbooks}
+                              preferredPageIds={workbookLinks.map((link) => link.page_id)}
                               disabled={pending || archived || editorPending}
-                              onChange={(event) =>
-                                void linkModulePage(module.slug, event.target.value)
-                              }
-                            >
-                              <option value="">Choose a page…</option>
-                              {workbookPages
-                                .filter(
-                                  (page) =>
-                                    !atlas ||
-                                    workbooks.some(
-                                      (book) => book.id === page.workbook_id && !book.archived_at,
-                                    ),
-                                )
-                                .map((page) => (
-                                  <option key={page.id} value={page.id}>
-                                    {atlas
-                                      ? `${workbooks.find((book) => book.id === page.workbook_id)?.title ?? "Workbook"} · ${page.title}`
-                                      : page.title}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
+                              onSelect={(page) => void linkModulePage(module.slug, page.id)}
+                            />
+                          </details>
                         </div>
                       </div>
                     </section>

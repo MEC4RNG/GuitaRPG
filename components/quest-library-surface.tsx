@@ -124,7 +124,10 @@ function QuestCard({
         ) : null}
       </dl>
       <div className="quest-library-actions">
-        <Link className="action-button action-button--secondary" href={`/quest/${item.questId}`}>
+        <Link
+          className="action-button action-button--secondary"
+          href={atlas ? `/workshop?quest=${item.questId}` : `/quest/${item.questId}`}
+        >
           {questOpenLabel(status)}
         </Link>
         {status !== "ARCHIVED" ? (

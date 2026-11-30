@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CodexV2Reference } from "./codex-v2-reference";
-import { codexLessonWorkbookHref, type CodexQuestContext } from "@/lib/workbook/context";
+import { codexWorkshopHref, type CodexQuestContext } from "@/lib/workbook/context";
 import { CodexV2ChordVoicings } from "./codex-v2-chord-voicings";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -128,6 +128,7 @@ export function CodexV2Entry({
   onReadDictionary,
   onBrowseDictionary,
   preview = false,
+  workshopAvailable = false,
   questContext = null,
 }: {
   entry: Entry;
@@ -136,6 +137,7 @@ export function CodexV2Entry({
   onReadDictionary?: (term: CodexV2Term) => void;
   onBrowseDictionary?: () => void;
   preview?: boolean;
+  workshopAvailable?: boolean;
   questContext?: CodexQuestContext | null;
 }) {
   const router = useRouter();
@@ -276,6 +278,14 @@ export function CodexV2Entry({
         </span>
         <h1 id="cv2-entry-title">{canonicalCodexName(entry.kind, entry.slug)}</h1>
         <p className="cv2-lead">{entry.one_line}</p>
+        {(preview || workshopAvailable) && entry.kind === "SKILL" ? (
+          <Link
+            className="cv2-lesson-workbook-link"
+            href={codexWorkshopHref(entry.slug, undefined, questContext)}
+          >
+            Open this skill in Workshop
+          </Link>
+        ) : null}
         {preview ? (
           <span className="cv2-draft-label">Design draft · not a published lesson</span>
         ) : null}
@@ -390,14 +400,12 @@ export function CodexV2Entry({
                         </small>
                       </div>
                     ))}
-                    {preview ? (
+                    {preview || workshopAvailable ? (
                       <Link
                         className="cv2-lesson-workbook-link"
-                        href={codexLessonWorkbookHref(module.id, entry.slug, questContext)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href={codexWorkshopHref(entry.slug, module.id, questContext)}
                       >
-                        Practice in Workbook →
+                        Open in Workshop →
                       </Link>
                     ) : null}
                   </details>
@@ -453,14 +461,12 @@ export function CodexV2Entry({
                         <small>
                           {exercise.suggested_minutes} minutes suggested · no automatic evidence
                         </small>
-                        {preview ? (
+                        {preview || workshopAvailable ? (
                           <Link
                             className="cv2-lesson-workbook-link"
-                            href={codexLessonWorkbookHref(module.id, entry.slug, questContext)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href={codexWorkshopHref(entry.slug, module.id, questContext)}
                           >
-                            Practice in Workbook →
+                            Open in Workshop →
                           </Link>
                         ) : null}
                       </div>

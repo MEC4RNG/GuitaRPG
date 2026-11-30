@@ -339,6 +339,7 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expectAccessible(page, "F3B desktop library");
   await expectNoHorizontalOverflow(page);
   await card.getByRole("link", { name: "Open Quest", exact: true }).click();
+  await expect(page).toHaveURL(/\/workshop\?quest=[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: generatedTitle, exact: true })).toBeVisible();
   const journeyHeader = page.locator(".journey-header");
   await expect(journeyHeader.getByText(domainName, { exact: true })).toBeVisible();

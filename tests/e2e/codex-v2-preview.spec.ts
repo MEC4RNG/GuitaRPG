@@ -38,17 +38,17 @@ test("MEC-R12 restores safe Codex Lesson and How to Explore Workbook actions", a
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  await expect(lesson.getByRole("link", { name: "Practice in Workbook" })).toHaveAttribute(
+  await expect(lesson.getByRole("link", { name: /Open in Workshop/ })).toHaveAttribute(
     "href",
-    /\/workbooks\?codex_module=nl\.[a-z]+\.[fia]1/,
+    /\/workshop\?codex_module=nl\.[a-z]+\.[fia]1/,
   );
 
   await page.getByRole("button", { name: "How to Explore" }).click();
   const explore = page.locator(".cv2-explore-module").first();
   await explore.locator("summary").click();
-  await expect(explore.getByRole("link", { name: "Practice in Workbook" })).toHaveAttribute(
+  await expect(explore.getByRole("link", { name: /Open in Workshop/ })).toHaveAttribute(
     "href",
-    /\/workbooks\?codex_module=nl\.[a-z]+\.[fia]1/,
+    /\/workshop\?codex_module=nl\.[a-z]+\.[fia]1/,
   );
   await expectNoHorizontalOverflow(page);
 });
@@ -61,13 +61,12 @@ test("MEC-R12 explicitly creates a private Codex lesson page only after confirma
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  const [workbook] = await Promise.all([
-    page.context().waitForEvent("page"),
-    lesson.getByRole("link", { name: "Practice in Workbook" }).click(),
-  ]);
-  await expect(workbook).toHaveURL(/\/workbooks\?codex_module=sdr\.aural\.f1/);
-  await expect(page.getByRole("heading", { name: "Scale-Degree Recognition" })).toBeVisible();
-  await expect(workbook.getByRole("heading", { name: "Workbooks" })).toBeVisible();
+  await lesson.getByRole("link", { name: /Open in Workshop/ }).click();
+  await expect(page).toHaveURL(/\/workshop\?codex_module=sdr\.aural\.f1/);
+  await expect(page.getByText("Hear the tonal home", { exact: true }).first()).toBeVisible();
+  // Existing saved links still open the original lesson filing screen.
+  const workbook = await page.context().newPage();
+  await workbook.goto("/workbooks?codex_module=sdr.aural.f1");
   await expect(workbook.locator("#workbook-lesson-title")).toHaveText("Hear the tonal home");
   await expect(workbook.getByRole("button", { name: /^Open existing:/ })).toHaveCount(0);
 
@@ -1067,18 +1066,20 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
   await codex.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = codex.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
-  const action = lesson.getByRole("link", { name: "Practice in Workbook" });
+  const action = lesson.getByRole("link", { name: /Open in Workshop/ });
   await expect(action).toHaveAttribute(
     "href",
-    `/workbooks?quest=${questId}&stage=EXPLORE&relationship=APPLIES_TO&codex_module=sdr.aural.f1`,
+    `/workshop?codex_module=sdr.aural.f1&skill=scale_degree_recognition&quest=${questId}`,
   );
-  const [workbook] = await Promise.all([page.context().waitForEvent("page"), action.click()]);
-  await expect(workbook.getByRole("button", { name: /^Open existing:/ })).toHaveCount(0);
-  await workbook.getByRole("button", { name: "Create new Workbook from lesson" }).click();
-  await expect(workbook.locator(".workbook-library__message")).toContainText(
-    "Lesson page created and linked to this Explore ingredient.",
+  await action.click();
+  await codex.getByRole("button", { name: "Explore this lesson in this Quest" }).click();
+  await expect(
+    codex.getByRole("heading", { name: "Hear the tonal home", exact: true }),
+  ).toBeVisible();
+  await codex.getByRole("button", { name: "Save lesson to Workbook", exact: true }).click();
+  await expect(codex.getByRole("textbox", { name: "Workbook page document" })).toContainText(
+    "Find home",
   );
-  await workbook.close();
   await codex.close();
   await page.bringToFront();
   await page.getByRole("button", { name: "Close Codex Peek" }).last().click();
@@ -1089,10 +1090,10 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
   await expect(
     ingredient.getByRole("button", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();
-  await expect(ingredient.getByRole("combobox", { name: /Choose existing page/ })).toHaveCSS(
-    "cursor",
-    "pointer",
-  );
+  const picker = ingredient.locator("summary").filter({ hasText: "Use an existing Page" });
+  await expect(picker).toHaveCSS("cursor", "pointer");
+  await picker.click();
+  await expect(ingredient.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
   await page.reload();
   await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
 });

@@ -1,3 +1,4 @@
+import { canAccessCodexV2DraftPreview } from "@/lib/codex/v2/preview-access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,7 +22,14 @@ export default async function CodexDetailPage({ params }: DetailProps) {
   const entry = getCodexEntry(kind, slug);
   if (!entry) notFound();
   const v2 = publishedCodexV2Entry(kind, slug);
-  if (v2) return <CodexV2Entry entry={v2} terms={PUBLISHED_CODEX_V2_TERMS} />;
+  if (v2)
+    return (
+      <CodexV2Entry
+        entry={v2}
+        terms={PUBLISHED_CODEX_V2_TERMS}
+        workshopAvailable={canAccessCodexV2DraftPreview()}
+      />
+    );
   const tuning = entry.kind === "CONTEXT" && entry.metadata.context_family === "TUNING";
   return (
     <article className="codex-article">
@@ -29,6 +37,14 @@ export default async function CodexDetailPage({ params }: DetailProps) {
         <span className="codex-kind">{entry.kind}</span>
         <h1>{entry.name}</h1>
         <p>{entry.definition}</p>
+        {entry.kind === "SKILL" && canAccessCodexV2DraftPreview() ? (
+          <Link
+            className="codex-detail-link"
+            href={`/workshop?skill=${encodeURIComponent(entry.slug)}`}
+          >
+            Open in Workshop
+          </Link>
+        ) : null}
       </header>
       <dl className="codex-metadata">
         {entry.domain ? (

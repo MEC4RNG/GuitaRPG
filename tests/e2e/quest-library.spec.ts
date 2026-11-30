@@ -33,7 +33,7 @@ test("Saved and Active Quests remain actionable, archivable, and separate from H
   await page.getByRole("link", { name: "All Saved Quests" }).click();
   const activeCard = page.getByRole("article").filter({ hasText: activeTitle });
   await activeCard.getByRole("link", { name: "Continue Quest" }).click();
-  await expect(page).toHaveURL(new RegExp(`/quest/${activeQuestId}$`));
+  await expect(page).toHaveURL(new RegExp(`(?:/quest/|/workshop\\?quest=)${activeQuestId}$`));
   await page.getByRole("link", { name: "All Saved Quests" }).click();
 
   await page.getByRole("button", { name: `Archive ${savedTitle}` }).click();

@@ -50,6 +50,11 @@ const paths: Record<NavigationItem["icon"], React.ReactNode> = {
       <path d="M20 4h-3a3 3 0 0 0-3 3v13h3a3 3 0 0 1 3 1V4Z" />
     </>
   ),
+  workshop: (
+    <>
+      <path d="m3 15 6-3 6 3 6-3M3 10l6-3 6 3 6-3M9 7v5m6-2v5M3 19l6-3 6 3 6-3" />
+    </>
+  ),
   workbooks: (
     <>
       <rect x="5" y="3" width="14" height="18" rx="2" />

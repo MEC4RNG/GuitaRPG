@@ -5,6 +5,7 @@ import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import type { WorkbookDocumentV1 } from "./document-v1";
 import {
   createPage,
+  createQuickNote,
   createWorkbook,
   readWorkbookUser,
   savePage,
@@ -31,7 +32,7 @@ export async function getWorkbookSaveClient(): Promise<WorkbookClient | null> {
   } as unknown as WorkbookClient;
 }
 
-export async function workbookSaveChoices(client: WorkbookClient) {
+export async function workbookSaveChoices(client: WorkbookClient, includeQuickNotes = false) {
   const user = await readWorkbookUser(client);
   if (!user) return null;
   const books = await client
@@ -41,7 +42,19 @@ export async function workbookSaveChoices(client: WorkbookClient) {
     .eq("kind", "WORKBOOK")
     .order("updated_at", { ascending: false });
   if (books.error) throw new Error("Workbooks unavailable");
+  let quickNotes: Destination | null | undefined;
+  if (includeQuickNotes) {
+    const result = await client
+      .from<Destination>("player_workbooks")
+      .select("id,title,archived_at")
+      .eq("player_id", user.id)
+      .eq("kind", "QUICK_NOTES")
+      .maybeSingle();
+    if (result.error) throw new Error("Workbooks unavailable");
+    quickNotes = result.data;
+  }
   return {
+    ...(includeQuickNotes ? { quickNotes } : {}),
     ownerId: user.id,
     books: (books.data ?? []).filter((book) => !book.archived_at),
   };
@@ -50,6 +63,7 @@ export async function workbookSaveChoices(client: WorkbookClient) {
 export type WorkbookPageIntent = {
   ownerId: string;
   workbookId: string | null;
+  quickNote?: boolean;
   workbookTitle: string;
   pageTitle: string;
   document: WorkbookDocumentV1;
@@ -58,6 +72,14 @@ export type WorkbookPageIntent = {
 
 export async function createWorkbookSavePage(client: WorkbookClient, intent: WorkbookPageIntent) {
   const { document } = intent;
+  if (intent.quickNote)
+    return (
+      await createQuickNote(client, {
+        title: intent.pageTitle,
+        document,
+        requestId: intent.requestId,
+      })
+    ).page;
   return intent.workbookId
     ? createPage(client, intent.workbookId, intent.pageTitle, document, intent.requestId)
     : (
@@ -69,7 +91,10 @@ export async function createWorkbookSavePage(client: WorkbookClient, intent: Wor
 }
 
 /** The creation RPCs record the request on revision one; reissuing them could create a second page. */
-export async function findWorkbookSave(client: WorkbookClient, intent: WorkbookPageIntent) {
+export async function findWorkbookSave(
+  client: WorkbookClient,
+  intent: Pick<WorkbookPageIntent, "ownerId" | "requestId">,
+) {
   const revision = await client
     .from<{ page_id: string }>("player_workbook_page_revisions")
     .select("page_id")
@@ -95,7 +120,12 @@ export async function finishWorkbookSave(
 ) {
   // A new Workbook is created atomically with its document under the title “First page”.
   // Apply the chosen title only to the original revision. Keep any newer page edits intact.
-  if (!intent.workbookId && page.revision === 1 && page.title !== intent.pageTitle) {
+  if (
+    !intent.quickNote &&
+    !intent.workbookId &&
+    page.revision === 1 &&
+    page.title !== intent.pageTitle
+  ) {
     try {
       const saved = await savePage(
         client,

@@ -1,0 +1,357 @@
+.workshop {
+  --surface-text: var(--sa-text);
+  --surface-muted: var(--sa-muted);
+  --surface-panel: var(--sa-panel);
+  --surface-raised: #253237;
+  --surface-border: #657c80;
+  --surface-accent: var(--sa-brand);
+  --codex-text: var(--sa-text);
+  --codex-muted: var(--sa-muted);
+  --codex-gold: var(--sa-brand);
+  --codex-border: #657c80;
+  --codex-raised: #253237;
+  gap: 1.15rem;
+}
+.workshop-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 10rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: var(--sa-radius);
+  border: 1px solid var(--sa-border-subtle);
+  background:
+    linear-gradient(95deg, #142529 20%, rgb(20 37 41 / 94%) 49%, rgb(20 37 41 / 40%)),
+    url("/images/studio-atlas/quests/craft.webp") center 54% / cover;
+}
+.workshop-header h1 {
+  font: 400 clamp(2.2rem, 5vw, 3.5rem)/1.05 var(--sa-font-display);
+  color: var(--sa-text);
+}
+.workshop-header p {
+  max-width: 44ch;
+  margin-top: 0.55rem;
+  color: #e5eae5;
+}
+.workshop-header a {
+  flex-shrink: 0;
+}
+.workshop-shelf {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: var(--sa-radius);
+  background: var(--sa-panel);
+}
+.workshop-shelf-line,
+.workshop-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  flex-wrap: wrap;
+}
+.workshop-shelf-line h2 {
+  margin: 0 auto 0 0;
+  font: 500 1.14rem/1.3 var(--sa-font-display);
+}
+.workshop-shelf-line span {
+  color: var(--sa-muted);
+}
+.workshop-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.workshop button,
+.workshop select {
+  cursor: pointer;
+}
+.workshop :is(button, a, select):focus-visible,
+.workshop :is(textarea, input):focus-visible {
+  outline: 3px solid var(--sa-brand);
+  outline-offset: 2px;
+}
+.workshop button:disabled {
+  cursor: default;
+}
+.workshop-stages button {
+  min-width: 0;
+  min-height: 3.7rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: 0.45rem;
+  text-align: left;
+  color: #f2eee4;
+  background:
+    linear-gradient(100deg, #203235 5%, rgb(23 37 41 / 85%) 57%, rgb(23 37 41 / 30%)),
+    var(--stage-art) center right/cover;
+}
+.workshop-stages [data-stage="map"] {
+  --stage-art: url("/images/studio-atlas/quests/map.webp");
+}
+.workshop-stages [data-stage="explore"] {
+  --stage-art: url("/images/studio-atlas/quests/explore.webp");
+}
+.workshop-stages [data-stage="craft"] {
+  --stage-art: url("/images/studio-atlas/quests/craft.webp");
+}
+.workshop-stages [aria-current="step"] {
+  border-color: var(--sa-brand);
+  box-shadow: inset 0 -3px var(--sa-brand);
+  background:
+    linear-gradient(100deg, #604a30 10%, rgb(80 61 39 / 93%) 60%, rgb(37 32 27 / 55%)),
+    var(--stage-art) center right/cover;
+}
+.workshop-stages .atlas-stage-marker {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: start;
+  color: inherit;
+  font: 600 1.12rem/1.3 var(--sa-font-display);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.workshop-body,
+.workshop-stage-body,
+.workshop-reference-body,
+.workshop-editor {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.workshop-stage-body {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: var(--sa-radius);
+  background: var(--sa-panel);
+}
+.workshop-stage-body h2 {
+  font: 400 clamp(1.6rem, 3vw, 2.2rem)/1.2 var(--sa-font-display);
+  overflow-wrap: anywhere;
+}
+.workshop-stage-body p,
+.workshop-stage-body label,
+.workshop-stage-body ol {
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+}
+.workshop-stage-body p.sa-eyebrow {
+  margin: 0 0 0.3rem;
+}
+.workshop-stage-body ol {
+  padding-inline-start: 1.3rem;
+  margin: 0;
+}
+.workshop-stage-body label,
+.workshop-shelf-line label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+.workshop-stage-body :is(select, textarea, input),
+.workshop-shelf select {
+  width: 100%;
+  max-width: 44rem;
+  min-width: 0;
+  border: 1px solid #73878b;
+  border-radius: 0.35rem;
+  background: #1d2b30;
+  color: var(--sa-text);
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+}
+.workshop-stage-body textarea {
+  resize: vertical;
+}
+.workshop-stage-body select {
+  width: fit-content;
+  max-width: 100%;
+}
+.workshop-stage-body > button,
+.workshop-stage-body a,
+.workshop-reference-body a {
+  justify-self: start;
+  width: fit-content;
+}
+.workshop-reference-body audio {
+  width: min(100%, 28rem);
+}
+.workshop-stage-body .workshop-notes {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  gap: 0.45rem;
+  margin: 0;
+}
+.workshop-notes li {
+  display: grid;
+  place-items: center;
+  font: 600 1.32rem/1.2 var(--sa-font-data);
+  height: 2.65rem;
+  width: 2.65rem;
+  border-radius: 0.4rem;
+  color: #f6e5ba;
+  border: 1px solid #756449;
+  background: #342f27;
+}
+.workshop-reference {
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: 0.45rem;
+  padding: 0.15rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+.workshop-reference summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 650;
+}
+.workshop-reference[open] .workshop-reference-body {
+  padding-bottom: 0.75rem;
+}
+.workshop-stage-body fieldset {
+  margin: 0;
+  padding: 0.55rem 0;
+  border: 0;
+  min-width: 0;
+}
+.workshop-stage-body legend {
+  font-weight: 650;
+  margin-bottom: 0.4rem;
+}
+.workshop-answer {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 31rem;
+}
+.workshop-answer label {
+  font-size: 0.85rem;
+}
+.workshop-answer select {
+  width: 100%;
+  padding-inline: 0.4rem;
+}
+.workshop-carry {
+  display: grid;
+  gap: 0.6rem;
+  border-inline-start: 3px solid var(--sa-brand);
+  padding: 0.35rem 0.75rem;
+}
+.workshop-hint {
+  color: var(--sa-muted);
+}
+.workshop
+  :is(.workshop-shelf-line, .workshop-stage-body, .workshop-actions)
+  button:not(.sa-button):not(.atlas-stage-marker) {
+  min-height: 44px;
+  font: 600 0.94rem/1.3 var(--sa-font-ui);
+  color: var(--sa-text);
+  padding: 0.5rem 0.95rem;
+  border: 1px solid #73878b;
+  border-radius: 0.4rem;
+  background: #273638;
+}
+.workshop
+  :is(.workshop-shelf-line, .workshop-stage-body, .workshop-actions)
+  button:not(:disabled):hover {
+  border-color: var(--sa-brand);
+}
+.workshop .cv2-arpeggio-playback,
+.workshop .cv2-arpeggio-controls {
+  display: flex;
+  align-items: end;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.workshop .cv2-arpeggio-controls label {
+  flex: 1 1 12rem;
+}
+.workshop .workbook-display {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .workshop {
+    padding: 0.7rem;
+    gap: 0.7rem;
+  }
+  .workshop-header {
+    min-height: 7rem;
+    align-items: start;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .workshop-stages {
+    gap: 0.3rem;
+  }
+  .workshop-stages button {
+    min-height: 3.1rem;
+    padding: 0.4rem;
+  }
+  .workshop-stages .atlas-stage-marker {
+    gap: 0.25rem;
+    font-size: 0.94rem;
+  }
+  .workshop-stages svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .workshop-answer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workshop-shelf-line {
+    gap: 0.45rem;
+  }
+  .workshop-shelf-line h2 {
+    width: 100%;
+  }
+  .workshop-shelf-line label {
+    max-width: 100%;
+  }
+}
+.workshop-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.workshop-page-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 82dvh;
+  padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: 0.8rem 0.8rem 0 0;
+  background: var(--sa-panel);
+  color: var(--sa-text);
+}
+.workshop-page-sheet[open] {
+  display: grid;
+  gap: 1rem;
+}
+.workshop-page-sheet::backdrop {
+  background: rgb(4 11 14 / 72%);
+}
+.workshop-page-sheet .workshop-shelf-line {
+  justify-content: space-between;
+}
+.workshop-page-sheet .workshop-shelf-line h2 {
+  width: auto;
+}

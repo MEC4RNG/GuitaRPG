@@ -13,6 +13,7 @@ export type NavigationItem = {
     | "history"
     | "codex"
     | "profile"
+    | "workshop"
     | "workbooks"
     | "arpeggio";
   surface: AppSurface;
@@ -80,6 +81,7 @@ export function studioNavigationGroups(
         { label: "Training", href: "/training", icon: "training", surface: "hud", mobile: true },
         { label: "Skills", href: "/skills", icon: "skills", surface: "lab" },
         { label: "Codex", href: "/codex", icon: "codex", surface: "codex", mobile: true },
+        { label: "Workshop", href: "/workshop", icon: "workshop", surface: "hud" },
         { label: "Practice History", href: "/history", icon: "history", surface: "lab" },
       ],
     },

@@ -24,7 +24,15 @@ export function WorkbookSave({
   noun,
   defaultTitle,
   createDocument,
+  includeQuickNotes = false,
+  preferredWorkbookId,
+  onSaved,
+  expectedOwnerId,
 }: {
+  includeQuickNotes?: boolean;
+  preferredWorkbookId?: string;
+  expectedOwnerId?: string | null;
+  onSaved?: (pageId: string) => void;
   noun: string;
   defaultTitle: string;
   createDocument: (() => WorkbookDocumentV1) | null;
@@ -48,7 +56,14 @@ export function WorkbookSave({
 
   function setDestinations(next: Choices) {
     setChoices(next);
-    setTargetId(next?.books[0]?.id ?? "");
+    const regular = next?.books.find((book) => book.id === preferredWorkbookId);
+    const quick = next && includeQuickNotes && !next.quickNotes?.archived_at;
+    setTargetId(
+      regular?.id ??
+        (quick && (preferredWorkbookId === next.quickNotes?.id || !next.books.length)
+          ? "quick-notes"
+          : (next?.books[0]?.id ?? "")),
+    );
   }
 
   async function loadPicker() {
@@ -74,7 +89,7 @@ export function WorkbookSave({
           return;
         }
       }
-      setDestinations(await workbookSaveChoices(getClient()));
+      setDestinations(await workbookSaveChoices(getClient(), includeQuickNotes));
     } catch {
       setChoices(undefined);
       setMessage("Your workbooks could not be loaded. Try again.");
@@ -92,8 +107,13 @@ export function WorkbookSave({
     setMessage("");
     try {
       const client = await getWorkbookSaveClient();
-      const current = client ? await workbookSaveChoices(client) : null;
-      if (!client || !current || current.ownerId !== choices.ownerId) {
+      const current = client ? await workbookSaveChoices(client, includeQuickNotes) : null;
+      if (
+        !client ||
+        !current ||
+        current.ownerId !== choices.ownerId ||
+        (expectedOwnerId !== undefined && current.ownerId !== expectedOwnerId)
+      ) {
         setDestinations(current);
         setUnconfirmed(null);
         setNoReceipt(false);
@@ -112,9 +132,13 @@ export function WorkbookSave({
         }
       } else {
         if (!document || !pageTitle.trim()) return;
-        const workbookTitle = targetId
-          ? current.books.find((book) => book.id === targetId)?.title
-          : newBookName.trim();
+        const quickNote =
+          includeQuickNotes && targetId === "quick-notes" && !current.quickNotes?.archived_at;
+        const workbookTitle = quickNote
+          ? "Quick Notes"
+          : targetId
+            ? current.books.find((book) => book.id === targetId)?.title
+            : newBookName.trim();
         if (!workbookTitle) {
           setDestinations(current);
           setMessage("Choose an available workbook or enter a new workbook name.");
@@ -122,7 +146,8 @@ export function WorkbookSave({
         }
         intent = {
           ownerId: current.ownerId,
-          workbookId: targetId || null,
+          workbookId: quickNote ? null : targetId || null,
+          quickNote,
           workbookTitle,
           pageTitle: pageTitle.trim(),
           document,
@@ -153,6 +178,7 @@ export function WorkbookSave({
       }
       const accepted = await finishWorkbookSave(client, intent, page);
       setSaved({ ...accepted, workbookTitle: intent.workbookTitle });
+      onSaved?.(accepted.pageId);
       setOpen(false);
       setUnconfirmed(null);
       setNoReceipt(false);
@@ -206,6 +232,9 @@ export function WorkbookSave({
                       {book.title}
                     </option>
                   ))}
+                  {includeQuickNotes && !choices.quickNotes?.archived_at && (
+                    <option value="quick-notes">Quick Notes</option>
+                  )}
                   <option value="">Create a new workbook</option>
                 </select>
               </label>

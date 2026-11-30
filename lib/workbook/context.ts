@@ -90,3 +90,15 @@ export function codexLessonWorkbookHref(
       : "/workbooks";
   return `${base}${base.includes("?") ? "&" : "?"}codex_module=${encodeURIComponent(moduleId)}`;
 }
+
+export function codexWorkshopHref(
+  skillSlug: string,
+  moduleId?: string,
+  context?: CodexQuestContext | null,
+) {
+  const params = new URLSearchParams();
+  if (moduleId) params.set("codex_module", moduleId);
+  params.set("skill", skillSlug);
+  if (context?.skillSlug === skillSlug) params.set("quest", context.questId);
+  return `/workshop?${params}`;
+}

@@ -168,9 +168,8 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(
     firstModule.locator(".explore-module__heading .explore-module__reorder"),
   ).toBeVisible();
-  await expect(
-    firstModule.getByRole("combobox", { name: /Choose existing page for/ }),
-  ).toBeVisible();
+  await firstModule.locator("summary").filter({ hasText: "Use an existing Page" }).click();
+  await expect(firstModule.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
   const pointer = await firstModule
     .locator(".explore-module__disclosure")
     .evaluate((node) => getComputedStyle(node).cursor);

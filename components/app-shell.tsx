@@ -33,7 +33,11 @@ export function AppShell({
   const pathname = usePathname();
   const firstNotes = pathname === "/learn/first-notes";
   const atlas =
-    atlasAvailable && (atlasDefault || pathname === "/prototype/studio-atlas/home" || firstNotes);
+    atlasAvailable &&
+    (atlasDefault ||
+      pathname === "/prototype/studio-atlas/home" ||
+      firstNotes ||
+      pathname === "/workshop");
   const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";
   const groups = atlas ? studioNavigationGroups(atlasHome, arpeggioBuilder) : NAVIGATION_GROUPS;
   const items = groups.flatMap((group) => group.items);

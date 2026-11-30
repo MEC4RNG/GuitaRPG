@@ -50,6 +50,7 @@ type WorkbookEditorPrototypeProps = {
   workbookTitle?: string;
   initialActivePageId?: string;
   persistent?: boolean;
+  singlePage?: boolean;
   onSavePage?: (page: WorkbookEditorPage, requestId: string) => Promise<WorkbookSaveResult>;
   onCreatePage?: (title: string, document: WorkbookDocumentV1) => Promise<WorkbookEditorPage>;
   onDuplicatePage?: (pageId: string) => Promise<WorkbookEditorPage>;
@@ -1038,6 +1039,7 @@ export function WorkbookEditorPrototype({
   workbookTitle = "Guitar ideas",
   initialActivePageId,
   persistent = false,
+  singlePage = false,
   onSavePage,
   onCreatePage,
   onDuplicatePage,
@@ -1442,7 +1444,13 @@ export function WorkbookEditorPrototype({
           <span className="eyebrow">
             {persistent ? "Player workbook" : "Non-production prototype"}
           </span>
-          <h1 id="workbook-title">{persistent ? workbookTitle : "Interactive Workbook Editor"}</h1>
+          {singlePage ? (
+            <h2 id="workbook-title">{workbookTitle}</h2>
+          ) : (
+            <h1 id="workbook-title">
+              {persistent ? workbookTitle : "Interactive Workbook Editor"}
+            </h1>
+          )}
           <p>
             {persistent
               ? "Your structured pages autosave after the server accepts each revision."
@@ -1464,98 +1472,102 @@ export function WorkbookEditorPrototype({
           </button>
         ) : null}
       </p>
-      <div className="workbook-layout">
-        <nav
-          className="workbook-pages"
-          aria-label={persistent ? "Workbook pages" : "Temporary workbook pages"}
-        >
-          <div className="workbook-pages__heading">
-            <h2>Pages</h2>
-            <span className="workbook-page-position">
-              Page {activeIndex + 1} of {pages.length}
-            </span>
-          </div>
-          <div className="workbook-page-strip" aria-label="Workbook page selectors">
-            {pages.map((page, index) => (
-              <div className="workbook-page-selector" key={page.id}>
+      <div
+        className={singlePage ? "workbook-layout workbook-layout--single-page" : "workbook-layout"}
+      >
+        {!singlePage && (
+          <nav
+            className="workbook-pages"
+            aria-label={persistent ? "Workbook pages" : "Temporary workbook pages"}
+          >
+            <div className="workbook-pages__heading">
+              <h2>Pages</h2>
+              <span className="workbook-page-position">
+                Page {activeIndex + 1} of {pages.length}
+              </span>
+            </div>
+            <div className="workbook-page-strip" aria-label="Workbook page selectors">
+              {pages.map((page, index) => (
+                <div className="workbook-page-selector" key={page.id}>
+                  <button
+                    type="button"
+                    className={page.id === activePageId ? "is-active" : ""}
+                    aria-label={page.title}
+                    aria-current={page.id === activePageId ? "page" : undefined}
+                    onClick={() => switchPage(page.id)}
+                  >
+                    <span className="workbook-page-number" aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="workbook-page-label">{page.title}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
+              + New page
+            </button>
+            <div
+              className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
+              ref={pageActionsRef}
+            >
+              <button
+                className="workbook-page-actions__toggle"
+                type="button"
+                aria-expanded={pageActionsOpen}
+                aria-controls="workbook-page-actions-menu"
+                onClick={() => setPageActionsOpen((open) => !open)}
+              >
+                Page actions <span aria-hidden="true">▾</span>
+              </button>
+              <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
+                {persistent ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={activeIndex === 0 || dirtyPageIds.size > 0}
+                      onClick={() => {
+                        setPageActionsOpen(false);
+                        void movePage(activePageId, -1);
+                      }}
+                    >
+                      Move page earlier
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
+                      onClick={() => {
+                        setPageActionsOpen(false);
+                        void movePage(activePageId, 1);
+                      }}
+                    >
+                      Move page later
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="button"
-                  className={page.id === activePageId ? "is-active" : ""}
-                  aria-label={page.title}
-                  aria-current={page.id === activePageId ? "page" : undefined}
-                  onClick={() => switchPage(page.id)}
+                  onClick={() => {
+                    setPageActionsOpen(false);
+                    void duplicatePage();
+                  }}
                 >
-                  <span className="workbook-page-number" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="workbook-page-label">{page.title}</span>
+                  Duplicate page
+                </button>
+                <button
+                  type="button"
+                  disabled={pages.length === 1}
+                  onClick={() => {
+                    setPageActionsOpen(false);
+                    void deletePage();
+                  }}
+                >
+                  Delete page
                 </button>
               </div>
-            ))}
-          </div>
-          <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
-            + New page
-          </button>
-          <div
-            className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
-            ref={pageActionsRef}
-          >
-            <button
-              className="workbook-page-actions__toggle"
-              type="button"
-              aria-expanded={pageActionsOpen}
-              aria-controls="workbook-page-actions-menu"
-              onClick={() => setPageActionsOpen((open) => !open)}
-            >
-              Page actions <span aria-hidden="true">▾</span>
-            </button>
-            <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
-              {persistent ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={activeIndex === 0 || dirtyPageIds.size > 0}
-                    onClick={() => {
-                      setPageActionsOpen(false);
-                      void movePage(activePageId, -1);
-                    }}
-                  >
-                    Move page earlier
-                  </button>
-                  <button
-                    type="button"
-                    disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
-                    onClick={() => {
-                      setPageActionsOpen(false);
-                      void movePage(activePageId, 1);
-                    }}
-                  >
-                    Move page later
-                  </button>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => {
-                  setPageActionsOpen(false);
-                  void duplicatePage();
-                }}
-              >
-                Duplicate page
-              </button>
-              <button
-                type="button"
-                disabled={pages.length === 1}
-                onClick={() => {
-                  setPageActionsOpen(false);
-                  void deletePage();
-                }}
-              >
-                Delete page
-              </button>
             </div>
-          </div>
-        </nav>
+          </nav>
+        )}
         <div className="workbook-editor-area">
           <label className="workbook-page-title">
             Page title

@@ -88,7 +88,7 @@ describe("learning-first preview navigation", () => {
     const groups = studioNavigationGroups("/", true);
     expect(groups.map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
       [null, ["Home"]],
-      ["Develop", ["Training", "Skills", "Codex", "Practice History"]],
+      ["Develop", ["Training", "Skills", "Codex", "Workshop", "Practice History"]],
       ["Play", ["Quest Library", "Quest Generator", "Character"]],
       ["Tools", ["Workbooks", "Arpeggio Builder"]],
       ["Account", ["Profile"]],
@@ -104,6 +104,7 @@ describe("learning-first preview navigation", () => {
       ["/prototype/codex-v2/advanced-arpeggio-builder", "Arpeggio Builder"],
       ["/prototype/codex-v2/workbook-activity", "Codex"],
       ["/workbooks", "Workbooks"],
+      ["/workshop", "Workshop"],
       ["/history/session", "Practice History"],
     ])
       expect(findActiveNavigationItem(route, items)?.label).toBe(label);
