@@ -38,6 +38,7 @@ export function AppShell({
     (atlasDefault ||
       pathname === "/prototype/studio-atlas/home" ||
       firstNotes ||
+      pathname === "/learn/paths" ||
       pathname === "/workshop" ||
       pathname.startsWith("/workbooks/"));
   const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";

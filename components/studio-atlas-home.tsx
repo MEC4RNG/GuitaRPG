@@ -646,7 +646,10 @@ export function StudioAtlasHome() {
                   : "Explore the Skills library to review your recorded development."}
               </p>
               <div className="sa-actions">
-                <Link className="sa-button sa-button--secondary" href="/skills">
+                <Link className="sa-button sa-button--secondary" href="/learn/paths">
+                  Open the skill map
+                </Link>
+                <Link className="sa-button sa-button--quiet" href="/skills">
                   Explore your Skills
                 </Link>
                 <Link className="sa-button sa-button--quiet" href="/profile#profile-goals-title">

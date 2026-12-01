@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
+import { GuidedQuestBrief } from "@/components/guided-quest-brief";
+import { resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex-reference";
 import { questCodexReferences } from "@/lib/quest/codex-references";
 import { parseQuest, type Quest } from "@/lib/quest/runtime";
@@ -223,6 +225,7 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
     snapshot.sessionEvents,
     snapshot.session.status === "ACTIVE" ? now : undefined,
   );
+  const guided = snapshot.quest ? resolvePathQuest(snapshot.quest) : null;
   const controlsActive = snapshot.session.status === "ACTIVE" && !pending;
   const questReferences = snapshot.quest ? questCodexReferences(snapshot.quest) : null;
 
@@ -232,7 +235,8 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
         <span className="page-header__eyebrow">INSTRUMENT HUD · PRACTICE SESSION</span>
         <h1>{snapshot.quest?.identity.title ?? "Practice Session"}</h1>
         <p>
-          Lifecycle time is recorded by SES-001. Reps and tempo are append-only SES-002 telemetry.
+          Pause the timer when you take a break. End the Session when you’re ready to record how it
+          went.
         </p>
       </header>
       <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
@@ -245,6 +249,7 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
         </p>
       ) : null}
 
+      {guided && <GuidedQuestBrief step={guided.step} />}
       <section className="session-dashboard" aria-label="Practice controls">
         <div className="session-stat">
           <span>ACTIVE TIME</span>

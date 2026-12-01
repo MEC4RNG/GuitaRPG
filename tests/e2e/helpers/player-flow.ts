@@ -10,7 +10,13 @@ export async function completeGuestOnboarding(page: Page) {
     await retry.click();
     await expect(heading).toBeVisible({ timeout: 30_000 });
   }
-  await page.getByLabel("Experience background").selectOption("SOME_EXPERIENCE");
+  await page
+    .getByLabel(/Experience background|How much guitar have you played/)
+    .selectOption("SOME_EXPERIENCE");
+  const practiceSettings = page
+    .locator("details:not([open]) > summary")
+    .filter({ hasText: "Practice settings" });
+  if (await practiceSettings.isVisible()) await practiceSettings.click();
   await page.getByLabel("Typical session length (minutes)").fill("20");
   await page.getByLabel("Challenge preference").selectOption("BALANCED");
   await page.getByLabel("Preferred tuning").selectOption({ label: "Standard Tuning" });

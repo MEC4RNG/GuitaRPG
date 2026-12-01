@@ -5837,3 +5837,27 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.guided-quest-brief {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.guided-quest-brief :is(ol, ul) {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  max-width: 76ch;
+  line-height: 1.55;
+}
+
+.guided-quest-brief ol {
+  list-style: decimal;
+}
+
+.guided-quest-brief ul {
+  list-style: disc;
+}
+
+.guided-quest-brief li + li {
+  margin-block-start: 0.35rem;
+}

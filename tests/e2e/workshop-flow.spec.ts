@@ -155,3 +155,44 @@ test("a musical experiment carries into a saved, editable Workshop Page", async 
   await expect(page).not.toHaveURL(/draft=/);
   await expect(workshop.getByLabel("Composition notes")).toBeVisible();
 });
+
+test("a guided Quest clear persists on the skill map and reopens the same Journey", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await completeGuestOnboarding(page);
+  await page.goto("/learn/paths");
+  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  const firstStep = page.getByRole("article", { name: "Change one note" });
+  await firstStep.getByRole("button", { name: /^Open Quest/ }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
+  const questUrl = page.url();
+  await expect(page.getByRole("heading", { name: "With your guitar" })).toBeVisible();
+  await page.getByRole("button", { name: "Start Practice" }).click();
+  await expect(page).toHaveURL(/\/session\/[0-9a-f-]{36}$/);
+
+  // The persisted Session clock determines eligibility; advancing browser time would not.
+  const timer = page.getByText("ACTIVE TIME", { exact: true }).locator("..").locator("strong");
+  await expect
+    .poll(
+      async () => {
+        const [minutes, seconds] = (await timer.innerText()).split(":").map(Number);
+        return minutes * 60 + seconds;
+      },
+      { timeout: 80_000, intervals: [1000] },
+    )
+    .toBeGreaterThanOrEqual(61);
+  await page.getByRole("button", { name: "End Session" }).click();
+  await page.getByRole("link", { name: "Record Result" }).click();
+  const observations = page.getByLabel("Self-reported observation");
+  await expect(observations).toHaveCount(2);
+  for (const observation of await observations.all()) await observation.selectOption("true");
+  await page.getByRole("button", { name: "Record Result" }).click();
+  await expect(page.getByLabel("Final Result")).toContainText("CLEARED");
+  await page.getByRole("link", { name: "Return to Triad Navigator" }).click();
+  await expect(page.getByText("1 of 6 Quests cleared")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("1 of 6 Quests cleared")).toBeVisible();
+  await firstStep.getByRole("button", { name: /^Revisit Quest/ }).click();
+  await expect(page).toHaveURL(questUrl);
+});

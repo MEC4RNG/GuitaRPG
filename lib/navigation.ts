@@ -5,6 +5,7 @@ export type NavigationItem = {
   href: string;
   icon:
     | "home"
+    | "paths"
     | "generate"
     | "quests"
     | "training"
@@ -78,6 +79,7 @@ export function studioNavigationGroups(
     {
       label: "Develop",
       items: [
+        { label: "Learning Paths", href: "/learn/paths", icon: "paths", surface: "lab" },
         { label: "Training", href: "/training", icon: "training", surface: "hud", mobile: true },
         { label: "Skills", href: "/skills", icon: "skills", surface: "lab" },
         { label: "Codex", href: "/codex", icon: "codex", surface: "codex", mobile: true },
