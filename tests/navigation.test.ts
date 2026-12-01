@@ -88,7 +88,10 @@ describe("learning-first preview navigation", () => {
     const groups = studioNavigationGroups("/", true);
     expect(groups.map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
       [null, ["Home"]],
-      ["Develop", ["Training", "Skills", "Codex", "Workshop", "Practice History"]],
+      [
+        "Develop",
+        ["Learning Paths", "Training", "Skills", "Codex", "Workshop", "Practice History"],
+      ],
       ["Play", ["Quest Library", "Quest Generator", "Character"]],
       ["Tools", ["Workbooks", "Arpeggio Builder"]],
       ["Account", ["Profile"]],
@@ -99,6 +102,7 @@ describe("learning-first preview navigation", () => {
       items.filter((item) => item.mobile).map((item) => item.shortLabel ?? item.label),
     ).toEqual(["Home", "Training", "Codex", "Quests", "Workbooks"]);
     for (const [route, label] of [
+      ["/learn/paths", "Learning Paths"],
       ["/quest/0247", "Quest Library"],
       ["/prototype/studio-atlas/home", "Home"],
       ["/prototype/codex-v2/advanced-arpeggio-builder", "Arpeggio Builder"],

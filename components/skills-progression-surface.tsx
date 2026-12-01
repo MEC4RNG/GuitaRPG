@@ -155,7 +155,7 @@ function SkillRow({ skill, browsing }: { skill: SkillView; browsing: boolean }) 
   );
 }
 
-export function SkillsProgressionSurface() {
+export function SkillsProgressionSurface({ pathsAvailable = false }: { pathsAvailable?: boolean }) {
   const { state, retry } = usePlayerProgression(readPlayerSkills);
   const browsing = state.kind === "visitor" || state.kind === "setup";
   const result = state.kind === "player" ? state.value : null;
@@ -174,6 +174,13 @@ export function SkillsProgressionSurface() {
           browsing
             ? "Discover the musical Skills you can develop across six domains."
             : "Proficiency, system confidence, current readiness, exposure, and informative evidence remain separate signals."
+        }
+        actions={
+          pathsAvailable ? (
+            <Link className="action-button action-button--secondary" href="/learn/paths">
+              Explore Learning Paths
+            </Link>
+          ) : null
         }
       />
       {browsing ? (

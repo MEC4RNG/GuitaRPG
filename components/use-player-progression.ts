@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 type Client = ReturnType<typeof createBrowserSupabaseClient>;
-type State<T> = { kind: "loading" | "visitor" | "setup" | "error" } | { kind: "player"; value: T };
+export type PlayerProgressionState<T> =
+  { kind: "loading" | "visitor" | "setup" | "error" } | { kind: "player"; value: T };
 
 async function getIdentity(client: Client) {
   const { data, error } = await client.auth.getUser();
@@ -13,17 +14,23 @@ async function getIdentity(client: Client) {
 }
 
 /** Do not query private progression or refresh readiness for visitors. */
-export function usePlayerProgression<T>(read: (client: Client) => Promise<T>) {
-  const [state, setState] = useState<State<T>>({ kind: "loading" });
+export function usePlayerProgression<T>(read: (client: Client, playerId: string) => Promise<T>) {
+  const [state, setState] = useState<PlayerProgressionState<T>>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const client = createBrowserSupabaseClient();
+    let client: Client;
+    try {
+      client = createBrowserSupabaseClient();
+    } catch {
+      const timer = window.setTimeout(() => setState({ kind: "error" }), 0);
+      return () => window.clearTimeout(timer);
+    }
     let active = true;
     let generation = 0;
     let owner: string | null | undefined;
     const load = async () => {
       const request = ++generation;
-      const publish = (next: State<T>) => {
+      const publish = (next: PlayerProgressionState<T>) => {
         if (active && request === generation) setState(next);
       };
       publish({ kind: "loading" });
@@ -37,7 +44,7 @@ export function usePlayerProgression<T>(read: (client: Client) => Promise<T>) {
           .maybeSingle();
         if (profile.error) throw new Error("Player profile unavailable");
         if (profile.data?.onboarding_status !== "COMPLETE") return publish({ kind: "setup" });
-        const value = await read(client);
+        const value = await read(client, identity.id);
         if ((await getIdentity(client))?.id !== identity.id) throw new Error("Player changed");
         publish({ kind: "player", value });
       } catch {

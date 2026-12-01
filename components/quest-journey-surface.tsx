@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import { GuidedQuestBrief } from "@/components/guided-quest-brief";
+import { resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { questCriterionLabel } from "@/lib/ux/quest-discovery";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -336,6 +339,7 @@ export function QuestJourneySurface({
       </p>
     );
   const { quest, journey } = detail;
+  const guided = atlas ? resolvePathQuest(quest) : null;
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
   const archived = journey.lifecycleStatus === "ARCHIVED";
@@ -755,6 +759,11 @@ export function QuestJourneySurface({
           )
         : null}
       <div className="sa-actions">
+        {guided && (
+          <Link className="text-link" href={`/learn/paths#${guided.step.slug}`}>
+            Back to {guided.path.title}
+          </Link>
+        )}
         <Link className="text-link journey-back" href="/quests">
           ← Saved Quests
         </Link>
@@ -921,6 +930,7 @@ export function QuestJourneySurface({
         })}
       </nav>
 
+      {guided && journey.currentStage === "MAP" && <GuidedQuestBrief step={guided.step} />}
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
         <section className="panel" aria-label="Lesson from Codex">
           <p className="eyebrow">From the Codex</p>
@@ -999,20 +1009,12 @@ export function QuestJourneySurface({
                   ) : null}
                 </header>
                 <section className="map-topic__learn" aria-labelledby="map-how-to-explore">
-                  {atlas && quest.objective.criteria.length ? (
+                  {atlas && !guided && quest.objective.criteria.length ? (
                     <details className="atlas-quest-criteria">
                       <summary>Quest success criteria</summary>
-                      <ul className="journey-list">
-                        {quest.objective.criteria.map((criterion, index) => (
-                          <li key={index}>
-                            {criterion.metric.replaceAll("_", " ")} ·{" "}
-                            {criterion.operator === "GTE"
-                              ? "at least"
-                              : criterion.operator === "LTE"
-                                ? "at most"
-                                : "equals"}{" "}
-                            {String(criterion.value)} {criterion.unit}
-                          </li>
+                      <ul>
+                        {quest.objective.criteria.map((criterion) => (
+                          <li key={criterion.metric}>{questCriterionLabel(criterion)}</li>
                         ))}
                       </ul>
                     </details>

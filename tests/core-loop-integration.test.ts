@@ -287,7 +287,7 @@ describe("REL-002 production core-loop seams", () => {
     expect(session).toContain("href={`/session/${sessionId}/complete`}");
     expect(completion).toContain("finalizeQuestResult(client");
     expect(completion).toContain('.select("status,quest_id")');
-    expect(completion).toContain('.select("title")');
+    expect(completion).toContain('.select("title,resolved_snapshot")');
     expect(history).toContain("readHistoryPage(client()");
     expect(history).toContain("readHistoryAttempt(client(), sessionId)");
     expect(navigation).toContain('{ label: "History", href: "/history"');

@@ -119,7 +119,7 @@ function assembleConstraints(
         `${item.slug} is incompatible with ${template.id}`,
       );
   }
-  return validateConstraints(constraints);
+  return constraints;
 }
 
 function contextFor(input: Pick<CustomQuestInput, "tuning" | "tonal_center" | "style">) {
@@ -240,9 +240,8 @@ function objective(
   };
 }
 
-function finalize(args: {
+type QuestComposition = {
   mode: Mode;
-  template: GeneratorTemplate;
   questType: QuestType;
   primarySkill: string;
   concepts: string[];
@@ -251,45 +250,50 @@ function finalize(args: {
   constraints: ConstraintRequest[];
   estimatedMinutes: number;
   meter?: string;
-  context: ReturnType<typeof contextFor>;
+  context: Pick<CustomQuestInput, "tuning" | "tonal_center" | "style">;
   seed: string;
   identity: Pick<CustomQuestInput, "id" | "nonce" | "generated_at">;
-}): GeneratedQuest {
+};
+
+type ResolvedQuestInput = QuestComposition & {
+  slug?: string;
+  templateId: string;
+  title: string;
+  objective: Quest["objective"];
+  reason: Quest["purpose"]["reason"];
+  verification: Quest["verification_profile"];
+  metadata?: Quest["metadata"];
+};
+
+// Both selected templates and authored exercises enter the same schema, difficulty and
+// persistence pipeline once their musical choices have been resolved.
+export function buildResolvedQuest(args: ResolvedQuestInput): GeneratedQuest {
   const primary = entityRef(args.primarySkill, "SKILL");
+  const domain = skillDomain(args.primarySkill);
+  if (!domain)
+    throw new QuestGenerationError(
+      "INVALID_PRIMARY_SKILL",
+      "Primary Skill needs a canonical Domain",
+    );
   const questId = persistenceIdentity(args.identity.id);
-  const token = stableToken(questId);
-  const title = `${primary.name}: ${entityRef(args.concepts[0]!, "CONCEPT").name}`;
-  const resolvedObjective = objective(
-    args.template,
-    args.questType,
-    args.constraints,
-    args.estimatedMinutes,
-    primary,
-  );
+
   const candidate: Quest = {
     identity: {
       id: questId,
-      slug: `${args.template.id.replace(/_v1$/, "")}_${token}`,
-      title,
+      slug: args.slug ?? `${args.templateId.replace(/_v1$/, "")}_${stableToken(questId)}`,
+      title: args.title,
       schema_version: 1,
       type: args.questType,
       origin: QUEST_GENERATOR_VERSION,
     },
     purpose: {
-      reason:
-        args.questType === "CREATIVE"
-          ? "CREATE"
-          : args.questType === "EXPLORATION"
-            ? "EXPLORE"
-            : args.questType === "KNOWLEDGE"
-              ? "ASSESS"
-              : args.template.purpose,
-      primary_domain: args.template.domain,
+      reason: args.reason,
+      primary_domain: domain,
       generation_mode: args.mode,
     },
-    musical_context: args.context,
+    musical_context: contextFor(args.context),
     execution: {
-      primary_skill: { ...primary, domain: args.template.domain, role: "PRIMARY_SKILL" },
+      primary_skill: { ...primary, domain, role: "PRIMARY_SKILL" },
       secondary_skills: args.secondarySkills.map((slug) => ({
         ...entityRef(slug, "SKILL"),
         domain: skillDomain(slug)!,
@@ -300,39 +304,29 @@ function finalize(args: {
         domain: skillDomain(slug)!,
         role: "REQUIRED_TECHNIQUE" as const,
       })),
-      estimated_minutes: args.estimatedMinutes,
+      estimated_minutes: validateEstimatedMinutes(args.estimatedMinutes),
       ...(args.meter ? { meter: args.meter } : {}),
     },
     concepts: args.concepts.map((slug) => entityRef(slug, "CONCEPT")),
-    constraints: args.constraints.map((item) => ({
+    constraints: validateConstraints(args.constraints).map((item) => ({
       ...entityRef(item.slug, "CONSTRAINT"),
       parameters: item.parameters ?? {},
     })),
-    objective: resolvedObjective,
+    objective: args.objective,
     completion_contract: {
       attempt_rule: "MEANINGFUL_ACTIVITY",
       minimum_attempt_seconds: 60,
       clear_rule: "ALL_OBJECTIVE_CRITERIA",
       mastery_claimed: false,
     },
-    verification_profile:
-      resolvedObjective.kind === "IDENTIFICATION"
-        ? {
-            allowed_modes: ["SELF", "APP_VERIFIED"],
-            recommended_mode: "APP_VERIFIED",
-            verification_required_for_clear: false,
-          }
-        : {
-            allowed_modes: ["SELF", "SESSION"],
-            recommended_mode: "SESSION",
-            verification_required_for_clear: false,
-          },
+    verification_profile: args.verification,
     difficulty_profile: { declared_overall_demand: "I", computation_status: "PENDING_DIF_V1" },
     rewards: { policy: "STANDARD_PRACTICE", fixed_xp: null, progression_effects_embedded: false },
     metadata: {
+      ...args.metadata,
       generator_version: QUEST_GENERATOR_VERSION,
       compatibility_rule_version: QUEST_GENERATOR_RULE_VERSION,
-      template_id: args.template.id,
+      template_id: args.templateId,
       generation_mode: args.mode,
       seed: args.seed,
       ...(args.identity.nonce ? { generation_nonce: args.identity.nonce } : {}),
@@ -353,6 +347,43 @@ function finalize(args: {
   return { quest: finalized, persistence: toQuestPersistenceInput(finalized) };
 }
 
+function finalize(args: QuestComposition & { template: GeneratorTemplate }): GeneratedQuest {
+  const primary = entityRef(args.primarySkill, "SKILL");
+  const resolvedObjective = objective(
+    args.template,
+    args.questType,
+    args.constraints,
+    args.estimatedMinutes,
+    primary,
+  );
+  return buildResolvedQuest({
+    ...args,
+    templateId: args.template.id,
+    title: `${primary.name}: ${entityRef(args.concepts[0]!, "CONCEPT").name}`,
+    reason:
+      args.questType === "CREATIVE"
+        ? "CREATE"
+        : args.questType === "EXPLORATION"
+          ? "EXPLORE"
+          : args.questType === "KNOWLEDGE"
+            ? "ASSESS"
+            : args.template.purpose,
+    objective: resolvedObjective,
+    verification:
+      resolvedObjective.kind === "IDENTIFICATION"
+        ? {
+            allowed_modes: ["SELF", "APP_VERIFIED"],
+            recommended_mode: "APP_VERIFIED",
+            verification_required_for_clear: false,
+          }
+        : {
+            allowed_modes: ["SELF", "SESSION"],
+            recommended_mode: "SESSION",
+            verification_required_for_clear: false,
+          },
+  });
+}
+
 export function generateQuickQuest(input: QuickQuestInput = {}): GeneratedQuest {
   const effectiveSeed = String(input.seed ?? globalThis.crypto.randomUUID());
   const random = seeded(effectiveSeed);
@@ -370,7 +401,7 @@ export function generateQuickQuest(input: QuickQuestInput = {}): GeneratedQuest 
   const questType = input.quest_type ?? choose(template.questTypes, random);
   const primarySkill = choose(template.primarySkills, random);
   const concepts = [choose(template.concepts, random)];
-  const constraints = validateConstraints(template.defaultConstraints);
+  const constraints = template.defaultConstraints;
   return finalize({
     mode: "QUICK",
     template,
@@ -381,7 +412,7 @@ export function generateQuickQuest(input: QuickQuestInput = {}): GeneratedQuest 
     requiredTechniques: [],
     constraints,
     estimatedMinutes: 10,
-    context: contextFor({ tuning: input.tuning }),
+    context: { tuning: input.tuning },
     seed: effectiveSeed,
     identity: input,
   });
@@ -426,9 +457,9 @@ function generateComposedQuest(
     secondarySkills: secondary,
     requiredTechniques: required,
     constraints: assembleConstraints(input, template),
-    estimatedMinutes: validateEstimatedMinutes(input.estimated_minutes ?? 10),
+    estimatedMinutes: input.estimated_minutes ?? 10,
     meter: input.meter,
-    context: contextFor(input),
+    context: input,
     seed: effectiveSeed,
     identity: input,
   });

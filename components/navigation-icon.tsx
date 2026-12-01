@@ -6,6 +6,13 @@ type NavigationIconProps = {
 
 const paths: Record<NavigationItem["icon"], React.ReactNode> = {
   home: <path d="M3 10.8 12 3l9 7.8V21h-6v-6H9v6H3V10.8Z" />,
+  paths: (
+    <>
+      <circle cx="5" cy="18" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <path d="M6.5 16c0-7 10 0 10-8" />
+    </>
+  ),
   generate: (
     <>
       <path d="M12 2v20M2 12h20" />

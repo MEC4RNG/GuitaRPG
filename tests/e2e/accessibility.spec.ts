@@ -511,3 +511,37 @@ test("First notes lets a new guitarist hear and follow a phrase without starting
   await expectAccessible(page, "One-string melody");
   expect(writes).toEqual([]);
 });
+
+test("Learning Paths preserves a visitor's chosen Skill through onboarding and Quest resume", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/learn/paths");
+  await expect(page.getByRole("heading", { name: "Triad Navigator" })).toBeVisible();
+  const index = page.getByRole("navigation", { name: "Skills on this path" });
+  await index.getByRole("link", { name: "Quest 2, Find C three ways" }).click();
+  const step = page.getByRole("article", { name: "Find C three ways" });
+  const setup = step.getByRole("link", { name: "Set up a Player to play Find C three ways" });
+  await expect(setup).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Visitor learning map");
+  await setup.click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/onboarding" &&
+      url.searchParams.get("next") === "/learn/paths#find-three-inversions",
+  );
+  await completeGuestOnboarding(page);
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/paths#find-three-inversions$/);
+  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await step.getByRole("button", { name: "Open Quest: Find C three ways" }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { name: "With your guitar" })).toBeVisible();
+  const saved = page.url();
+  await page.goto("/learn/paths");
+  await expect(step.getByText("In progress")).toBeVisible();
+  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await step.getByRole("button", { name: "Resume Quest: Find C three ways" }).click();
+  await expect(page).toHaveURL(saved);
+});
