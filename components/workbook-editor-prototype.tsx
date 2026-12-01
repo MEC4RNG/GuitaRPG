@@ -969,10 +969,11 @@ function ChordDiagramView({
 function UnsupportedView({ node }: NodeViewProps) {
   const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
   const activity = useMemo(() => readActivityBlock(node.attrs.original), [node.attrs.original]);
-  if (readReferenceRecording(node.attrs.original))
+  const recording = readReferenceRecording(node.attrs.original);
+  if (recording)
     return (
       <NodeViewWrapper className="workbook-music-block" contentEditable={false}>
-        <WorkbookRecording />
+        <WorkbookRecording recording={recording} />
       </NodeViewWrapper>
     );
   if (activity)

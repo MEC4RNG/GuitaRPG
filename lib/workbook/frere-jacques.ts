@@ -14,7 +14,7 @@ function paragraph(id: string, text: string): WorkbookBlockV1 {
   return { id, version: 1, type: "paragraph", content: [{ text }] };
 }
 
-function openingTab(): WorkbookBlockV1 {
+export function frereJacquesOpeningTab(): Extract<WorkbookBlockV1, { type: "guitar_tab" }> {
   return {
     id: "frere-jacques-opening-tab",
     type: "guitar_tab",
@@ -71,7 +71,7 @@ export const starterWorkbook = {
         "On Map, listen again and follow the four fret numbers on the thinnest string. In standard tuning, 0 is open high E. Play 0, 2, 4, 0, one note per beat.",
         "When you can hum the phrase without the recording, choose Explore. The Workbooks pane keeps these pages together so you can return to the opening whenever you need it.",
       ],
-      [firstMelodyRecordingBlock(), openingTab()],
+      [firstMelodyRecordingBlock(), frereJacquesOpeningTab()],
     ),
     page(
       "experiment",

@@ -1,5 +1,6 @@
 import { readReferenceRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookRecording } from "./workbook-recording";
+import { DisplayTab } from "./workbook-display-tab";
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
 import { readActivityBlock } from "@/lib/workbook/codex-activity";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
@@ -17,57 +18,6 @@ function InlineRuns({ runs }: { runs: TextRun[] }) {
     if (run.marks?.includes("bold")) node = <strong>{node}</strong>;
     return <Fragment key={index}>{node}</Fragment>;
   });
-}
-
-function DisplayTab({ block }: { block: Extract<WorkbookBlockV1, { type: "guitar_tab" }> }) {
-  const lineLength = block.positions_per_line ?? 16;
-  const strings = [...block.tuning.strings_low_to_high].reverse();
-  const systems = Array.from({ length: Math.ceil(block.events.length / lineLength) }, (_, i) =>
-    block.events.slice(i * lineLength, (i + 1) * lineLength),
-  );
-  return (
-    <figure className="workbook-display-tab">
-      <figcaption>Tablature · {block.tuning.display_name}</figcaption>
-      {systems.map((events, index) => (
-        <div
-          className="workbook-display-tab__scroll"
-          role="region"
-          aria-label={`Tablature system ${index + 1}, horizontally scrollable`}
-          tabIndex={0}
-          key={index}
-        >
-          <table
-            aria-label={`Guitar tablature system ${index + 1}`}
-            style={{ minWidth: `${Math.max(14, events.length * 1.8 + 3)}rem` }}
-          >
-            <tbody>
-              {strings.map((string) => (
-                <tr key={string.string_number}>
-                  <th scope="row">{string.open_pitch}</th>
-                  {events.map((event) => {
-                    const note = event.notes.find((n) => n.string_number === string.string_number);
-                    const value =
-                      note?.state === "OPEN"
-                        ? "0"
-                        : note?.state === "MUTED"
-                          ? "x"
-                          : note?.state === "FRETTED"
-                            ? note.fret
-                            : "";
-                    return (
-                      <td key={event.id}>
-                        <span>{value}</span>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
-    </figure>
-  );
 }
 
 function DisplayChord({ block }: { block: Extract<WorkbookBlockV1, { type: "chord_diagram" }> }) {
@@ -168,7 +118,8 @@ export function WorkbookDisplay({
           case "chord_diagram":
             return <DisplayChord key={block.id} block={block} />;
           case "unsupported": {
-            if (readReferenceRecording(block.original)) return <WorkbookRecording key={block.id} />;
+            const recording = readReferenceRecording(block.original);
+            if (recording) return <WorkbookRecording key={block.id} recording={recording} />;
             const activity = readActivityBlock(block.original);
             if (activity)
               return (
