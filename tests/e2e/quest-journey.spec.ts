@@ -75,37 +75,172 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(page).toHaveURL(/\/quest\/[0-9a-f-]+$/);
   const questId = new URL(page.url()).pathname.split("/").at(-1)!;
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  const overview = page.locator(".journey-header__status-strip");
+  await expect(overview).toBeVisible();
+  await expect(overview.locator(".journey-header__stat")).toHaveCount(5);
+  await expect(page.locator(".journey-header__meta")).toHaveCount(0);
+  await expect(page.locator(".journey-header__stat--status")).toHaveAttribute(
+    "data-lifecycle",
+    "ACTIVE",
+  );
+  const header = page.locator(".journey-header");
+  await expect(header.locator(".journey-header__topics")).toHaveCount(0);
+  await expect(overview).toBeVisible();
+  expect(
+    await overview.evaluate((strip) => {
+      const card = strip.closest("header")!.getBoundingClientRect();
+      const rect = strip.getBoundingClientRect();
+      return (
+        rect.left >= card.left &&
+        rect.right <= card.right &&
+        strip.scrollWidth <= strip.clientWidth + 1
+      );
+    }),
+  ).toBe(true);
+  const mapRail = page.getByRole("region", { name: "Map the Quest", exact: true });
+  const topics = mapRail.locator('button[aria-controls^="component-"]');
+  async function openComponents() {
+    const show = page.getByRole("button", { name: "Show components", exact: true });
+    if (await show.isVisible()) await show.click();
+  }
+  async function openMapReferences() {
+    const show = page.getByRole("button", { name: "Show Quest references", exact: true });
+    if (await show.isVisible()) await show.click();
+  }
+  await openComponents();
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
-  const primaryTab = page.getByRole("tab", { name: "Primary Focus" });
-  await expect(primaryTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("Primary focus");
-  const mapReference = page.getByRole("button", { name: /^Open Codex Peek for / }).first();
+  const primaryTopic = topics.first();
+  await expect(primaryTopic).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".map-topic__summary")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What it is" })).toHaveCount(0);
+  const mapReference = page
+    .locator("#map-topic-title")
+    .getByRole("button", { name: /^Open Codex Peek for / });
+  await expect(mapReference).toHaveCSS("cursor", "pointer");
   await mapReference.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(mapReference).toBeFocused();
-  await expect(primaryTab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true");
-  await primaryTab.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Musical Concepts" })).toHaveAttribute(
+  await expect(primaryTopic).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".mec-stage", { hasText: "Map" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await openMapReferences();
+  await expect(page.getByRole("heading", { name: "Linked pages" })).toBeVisible();
+  await page.getByRole("link", { name: "Open or link a Workbook" }).click();
+  await expect(page).toHaveURL(/\/workbooks\?quest=[0-9a-f-]+&stage=MAP&relationship=REFERENCE/);
+  await expect(page.locator(".workbook-context")).toBeVisible();
+  await page.getByRole("button", { name: "Quick Note" }).click();
+  await expect(page.getByRole("button", { name: "Link current page" })).toBeEnabled();
+  await page.getByRole("button", { name: "Link current page" }).click();
+  await expect(page.getByText("Page linked to this Quest Journey.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Return to Journey" }).click();
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  await expect(mapRail).toBeVisible();
+  await openMapReferences();
+  await expect(page.locator(".journey-practice li a").first()).toBeVisible();
+  await openComponents();
+  const anotherTopic = topics.nth(1);
+  await anotherTopic.click();
+  await expect(anotherTopic).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".mec-stage", { hasText: "Map" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("heading", { name: "How to explore" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Beginner" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Intermediate" }).click();
+  await expect(page.getByRole("tab", { name: "Intermediate" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.locator(".map-topic__level-actions button")).toBeEnabled();
   await expectAccessible(page, "Quest Journey Map");
 
-  await page.getByRole("button", { name: "Explore" }).click();
-  await expect(page.getByText("Practice focus", { exact: true })).toBeVisible();
+  await primaryTopic.click();
+  await page.locator(".map-topic__level-actions button").click();
+  const exploreRail = page.getByRole("region", { name: "Explore the Quest", exact: true });
+  await expect(exploreRail).toBeVisible();
+  await openComponents();
+  await expect(exploreRail.getByLabel("Activity level")).toBeVisible();
+  await expect(exploreRail.getByLabel("Learning activity")).toBeVisible();
+  await expect(page.locator(".journey-tempo")).toHaveCount(0);
+  const primaryModule = exploreRail.locator('button[aria-controls^="component-"]').first();
+  await expect(primaryModule).toHaveAttribute("aria-expanded", "true");
+  await expect(primaryModule).toHaveCSS("cursor", "pointer");
+  await exploreRail.getByRole("button", { name: /^Add page to / }).click();
+  const dialog = page.getByRole("dialog", { name: /^Add page to / });
+  await dialog.getByRole("button", { name: "Link existing page" }).click();
+  await expect(dialog.getByRole("searchbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await primaryModule.click();
+  await expect(primaryModule).toHaveAttribute("aria-expanded", "false");
+  await primaryModule.click();
+  await expect(primaryModule).toHaveAttribute("aria-expanded", "true");
+  await expect(exploreRail.getByText("No linked pages yet.")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Quest Journey Explore");
   await page.reload();
-  await expect(page.getByText("Practice focus", { exact: true })).toBeVisible();
+  await expect(exploreRail).toBeVisible();
+  const mobileCodex = page
+    .getByRole("navigation", { name: "Mobile navigation" })
+    .getByRole("link", { name: "Codex", exact: true });
+  if (await mobileCodex.isVisible()) {
+    await mobileCodex.click();
+    await expect(page).toHaveURL(/\/codex$/);
+    await page.goBack();
+    await expect(page).toHaveURL(`/quest/${questId}`);
+    await expect(exploreRail).toBeVisible();
+    await expect(page.locator(".journey-header__stat--status")).toHaveAttribute(
+      "data-lifecycle",
+      "ACTIVE",
+    );
+  }
   await page.getByRole("button", { name: "Craft" }).click();
   await expect(
-    page.getByText("Create something using what you discovered.", { exact: true }),
+    page.getByRole("heading", { name: "Create something using what you discovered" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No Quest composition yet" })).toBeVisible();
   await expectAccessible(page, "Quest Journey Craft");
-  await page.getByRole("button", { name: "Map" }).click();
-  await expect(page.getByRole("tab", { name: "Primary Focus" })).toBeVisible();
+
+  await page.goto("/prototype/studio-atlas/home");
+  const recentQuest = page
+    .getByRole("region", { name: "Recent Quests" })
+    .getByRole("link")
+    .filter({ hasText: title });
+  await expect(recentQuest).toHaveAttribute("href", `/quest/${questId}`);
+  const craftMarker = recentQuest.locator(".atlas-stage-marker[data-stage='CRAFT']");
+  await expect(craftMarker).toHaveText("Craft");
+  await expect(
+    craftMarker.locator("svg.atlas-stage-icon[aria-hidden='true'][focusable='false']"),
+  ).toBeVisible();
+  const craftArt = recentQuest.locator("picture img");
+  await expect(craftArt).toHaveAttribute("alt", "");
+  await craftArt.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      craftArt.evaluate((image: HTMLImageElement) =>
+        image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : "",
+      ),
+    )
+    .toMatch(/^\/images\/studio-atlas\/stages\/craft-(?:compact|wide)\.webp$/);
+  await recentQuest.click();
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  await expect(stages.getByRole("button", { name: /^Craft/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.locator(".mec-stage", { hasText: "Map" }).click();
+  await expect(mapRail).toBeVisible();
+  await openComponents();
+  await expect(primaryTopic).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole("button", { name: "Start Practice" }).click();
@@ -121,5 +256,8 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
 
   await page.goto(`/quest/${questId}`);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Primary Focus" })).toBeVisible();
+  await expect(mapRail).toBeVisible();
+  await openComponents();
+  await expect(primaryTopic).toBeVisible();
+  await expect(page.getByRole("link", { name: "Session Workbook" })).toBeVisible();
 });

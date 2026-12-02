@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { QuestJourneySurface } from "@/components/quest-journey-surface";
+import { QuestWorkshop } from "@/components/quest-workshop";
 
 export const metadata: Metadata = { title: "Quest Journey" };
 
@@ -9,5 +9,5 @@ export default async function QuestJourneyPage({
   params: Promise<{ questId: string }>;
 }) {
   const { questId } = await params;
-  return <QuestJourneySurface questId={questId} />;
+  return <QuestWorkshop questId={questId} fromWorkshop={false} />;
 }

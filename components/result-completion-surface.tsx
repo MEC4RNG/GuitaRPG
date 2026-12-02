@@ -8,6 +8,8 @@ import {
   type FinalizedResult,
   type SelfCriterionInput,
 } from "@/lib/evidence/repository";
+import { resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { parseQuest, type Quest } from "@/lib/quest/runtime";
 import type { CriterionState, ReflectionValue } from "@/lib/evidence/runtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { safeErrorMessage } from "@/lib/ux/safe-error";
@@ -31,7 +33,7 @@ type EvidenceRow = {
   rationale: string | null;
 };
 type SessionRow = { status: "ACTIVE" | "PAUSED" | "ENDED"; quest_id: string };
-type QuestRow = { title: string };
+type QuestRow = { title: string; resolved_snapshot: unknown };
 type QueryResponse<T> = { data: T | null; error: { message: string } | null };
 type Query<T> = PromiseLike<QueryResponse<T[]>> & {
   eq(column: string, value: string): Query<T>;
@@ -49,7 +51,8 @@ type ResultReadClient = {
 
 type CompletionSnapshot = {
   session: SessionRow;
-  quest: QuestRow;
+  questTitle: string;
+  quest: Quest | null;
   activeSeconds: number;
   criteria: CriterionRow[];
   result: FinalizedResult | null;
@@ -70,7 +73,13 @@ const humanize = (value: string) =>
     .replaceAll("_", " ")
     .replace(/^./, (letter) => letter.toUpperCase());
 
-export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
+export function ResultCompletionSurface({
+  sessionId,
+  learningPathsEnabled,
+}: {
+  sessionId: string;
+  learningPathsEnabled: boolean;
+}) {
   const [client] = useState(() => createBrowserSupabaseClient() as unknown as ResultReadClient);
   const [snapshot, setSnapshot] = useState<CompletionSnapshot | null>(null);
   const [inputs, setInputs] = useState<Record<number, string>>({});
@@ -88,7 +97,7 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
     if (session.error || !session.data)
       throw new Error(session.error?.message ?? "Session not found");
     const [quest, criteria, active, result] = await Promise.all([
-      (client.from("quests").select("title") as unknown as Query<QuestRow>)
+      (client.from("quests").select("title,resolved_snapshot") as unknown as Query<QuestRow>)
         .eq("id", session.data.quest_id)
         .single(),
       (
@@ -137,9 +146,16 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
       resultCriteria = criterionResponse.data ?? [];
       evidence = evidenceResponse.data ?? [];
     }
+    let definition: Quest | null = null;
+    try {
+      definition = parseQuest(quest.data.resolved_snapshot);
+    } catch {
+      // Historical Results can still use their persisted criterion rows.
+    }
     setSnapshot({
       session: session.data,
-      quest: quest.data,
+      questTitle: quest.data.title,
+      quest: definition,
       activeSeconds: Number(active.data),
       criteria: criteria.data ?? [],
       result: result.data,
@@ -197,6 +213,12 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
         ) : null}
       </div>
     );
+  const quest = snapshot.quest;
+  const guided = quest ? resolvePathQuest(quest) : null;
+  const minimum = quest?.completion_contract.minimum_attempt_seconds;
+  const belowMinimum = typeof minimum === "number" && snapshot.activeSeconds < minimum;
+  const criterionLabel = (metric: string) =>
+    guided?.step.criteria.find((item) => item.metric === metric)?.label ?? humanize(metric);
   const resultEvidence = (metric: string) =>
     snapshot.evidence.find((item) => item.criterion_metric === metric);
 
@@ -204,15 +226,28 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
     <div className="session-practice result-completion">
       <header className="session-practice__header">
         <span className="page-header__eyebrow">INSTRUMENT HUD · RESULT</span>
-        <h1>{snapshot.quest.title}</h1>
+        <h1>{snapshot.questTitle}</h1>
         <p>
-          {snapshot.activeSeconds} recorded active seconds. Completion describes what happened;
-          verification describes how the claim is supported.
+          {snapshot.activeSeconds} seconds of active practice.
+          {typeof minimum === "number" &&
+            ` This Quest needs at least ${minimum} active seconds before its criteria can be assessed.`}
         </p>
       </header>
       <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
         Back to Quest Journey
       </Link>
+      {guided && learningPathsEnabled && snapshot.result && (
+        <div className="session-notice">
+          <p>
+            {snapshot.result.outcome === "CLEARED"
+              ? "You cleared this step. Your skill map records it once, even when you play it again."
+              : "This attempt is saved. You can practice this step again from its Quest."}
+          </p>
+          <Link className="text-link" href={`/learn/paths#${guided.step.slug}`}>
+            Return to {guided.path.title}
+          </Link>
+        </div>
+      )}
       {error ? (
         <p className="session-notice" role="alert">
           {error}
@@ -236,7 +271,7 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
                   <span className="panel__label">
                     {evidence ? humanize(evidence.verification_mode) : "No observation"}
                   </span>
-                  <h2>{humanize(criterion.metric)}</h2>
+                  <h2>{criterionLabel(criterion.metric)}</h2>
                   <p className="result-state">{stateLabel[criterion.criterion_state]}</p>
                   {evidence ? <p>{humanize(evidence.evidence_confidence)} confidence</p> : null}
                 </article>
@@ -249,47 +284,64 @@ export function ResultCompletionSurface({ sessionId }: { sessionId: string }) {
         </>
       ) : (
         <>
-          <section className="session-control-grid" aria-label="Objective criteria">
-            {snapshot.criteria.map((criterion) => (
-              <article className="panel" key={criterion.ordinal}>
-                <span className="panel__label">YOUR ASSESSMENT</span>
-                <h2>{humanize(criterion.metric)}</h2>
-                <p>
-                  Target: {criterion.operator} {String(criterion.criterion_value)} {criterion.unit}
-                </p>
-                <label htmlFor={`criterion-${criterion.ordinal}`}>Self-reported observation</label>
-                {typeof criterion.criterion_value === "boolean" ? (
-                  <select
-                    id={`criterion-${criterion.ordinal}`}
-                    value={inputs[criterion.ordinal] ?? ""}
-                    onChange={(event) =>
-                      setInputs((current) => ({
-                        ...current,
-                        [criterion.ordinal]: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">Not sure / cannot evaluate</option>
-                    <option value="true">Yes</option>
-                    <option value="false">No</option>
-                  </select>
-                ) : (
-                  <input
-                    id={`criterion-${criterion.ordinal}`}
-                    type={typeof criterion.criterion_value === "number" ? "number" : "text"}
-                    value={inputs[criterion.ordinal] ?? ""}
-                    placeholder="Leave blank if unknown"
-                    onChange={(event) =>
-                      setInputs((current) => ({
-                        ...current,
-                        [criterion.ordinal]: event.target.value,
-                      }))
-                    }
-                  />
-                )}
-              </article>
-            ))}
-          </section>
+          {guided && belowMinimum && snapshot.session.status === "ENDED" ? (
+            <p className="session-notice">
+              This Session ended before the minimum practice time. You can save this attempt and
+              return to the Quest to try again.
+            </p>
+          ) : (
+            <section className="session-control-grid" aria-label="Objective criteria">
+              {snapshot.criteria.map((criterion) => (
+                <article className="panel" key={criterion.ordinal}>
+                  <span className="panel__label">YOUR ASSESSMENT</span>
+                  <h2>{criterionLabel(criterion.metric)}</h2>
+                  {guided ? null : (
+                    <p>
+                      Target{" "}
+                      {criterion.operator === "GTE"
+                        ? "at least"
+                        : criterion.operator === "LTE"
+                          ? "at most"
+                          : "exactly"}{" "}
+                      {String(criterion.criterion_value)} {criterion.unit}
+                    </p>
+                  )}
+                  <label htmlFor={`criterion-${criterion.ordinal}`}>
+                    Self-reported observation
+                  </label>
+                  {typeof criterion.criterion_value === "boolean" ? (
+                    <select
+                      id={`criterion-${criterion.ordinal}`}
+                      value={inputs[criterion.ordinal] ?? ""}
+                      onChange={(event) =>
+                        setInputs((current) => ({
+                          ...current,
+                          [criterion.ordinal]: event.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Not sure / cannot evaluate</option>
+                      <option value="true">Yes</option>
+                      <option value="false">No</option>
+                    </select>
+                  ) : (
+                    <input
+                      id={`criterion-${criterion.ordinal}`}
+                      type={typeof criterion.criterion_value === "number" ? "number" : "text"}
+                      value={inputs[criterion.ordinal] ?? ""}
+                      placeholder="Leave blank if unknown"
+                      onChange={(event) =>
+                        setInputs((current) => ({
+                          ...current,
+                          [criterion.ordinal]: event.target.value,
+                        }))
+                      }
+                    />
+                  )}
+                </article>
+              ))}
+            </section>
+          )}
           <section className="panel result-reflection">
             <span className="panel__label">OPTIONAL REFLECTION</span>
             <label htmlFor="result-reflection">Challenge fit</label>

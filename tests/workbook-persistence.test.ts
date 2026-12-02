@@ -23,6 +23,8 @@ function clientWith(options: {
       select: () => chain,
       eq: () => chain,
       order: () => chain,
+      range: (from: number, to: number) =>
+        Promise.resolve({ data: data.slice(from, to + 1), error: null }),
       then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve),
     };
     return chain;
@@ -57,6 +59,19 @@ describe("Workbook persistence repository", () => {
     expect(snapshot.authenticated).toBe(true);
     expect(snapshot.anonymous).toBe(true);
     expect(snapshot.pages[0].document).toEqual(document);
+  });
+
+  it("includes original Pages beyond a single library query batch", async () => {
+    const document = starterWorkbookDocument();
+    const pages = Array.from({ length: 503 }, (_, index) => ({
+      id: String(index),
+      workbook_id: "workbook",
+      document,
+    }));
+    const result = await readWorkbookSnapshot(
+      clientWith({ user: { id: "player" }, workbooks: [{ id: "workbook" }], pages }),
+    );
+    expect(result.pages.map((page) => page.id)).toEqual(pages.map((page) => page.id));
   });
 
   it("uses stable save request IDs and revision tokens", async () => {

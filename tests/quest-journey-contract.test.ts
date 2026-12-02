@@ -47,6 +47,7 @@ describe("QST-006 Quest Journey contract", () => {
     expect(route).toContain('MAP", "EXPLORE", "CRAFT');
     expect(route).toContain("startJourneyPractice");
     expect(practice).toContain("startPracticeSession");
-    expect(read("app/quest/[questId]/page.tsx")).toContain("QuestJourneySurface");
+    expect(read("app/quest/[questId]/page.tsx")).toContain("QuestWorkshop");
+    expect(read("components/quest-workshop.tsx")).toContain("QuestJourneySurface");
   });
 });

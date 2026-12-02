@@ -7,6 +7,9 @@ export type QuestCodexReference = {
   name: string;
   role: string;
   href: string | null;
+  fullHref?: string;
+  /** UI-only scope for live, owner-validated Quest learning actions. */
+  learningQuestId?: string;
   parameter?: string;
 };
 

@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { learningPreferenceText, type LearningFocus } from "@/lib/onboarding/learning-preferences";
+import { LearningPreferenceFields } from "./learning-preference-fields";
 
 import { completeOnboarding, type OnboardingRpcClient } from "@/lib/onboarding/completion";
 import { safeOnboardingReturnPath } from "@/lib/onboarding/return-path";
@@ -20,9 +23,27 @@ type Profile = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => createBrowserSupabaseClient() as any;
 
-export function OnboardingFlow({ next }: { next?: string }) {
+export function OnboardingFlow({
+  next,
+  learningFirst = false,
+}: {
+  next?: string;
+  learningFirst?: boolean;
+}) {
+  const router = useRouter();
+  const saving = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [focus, setFocus] = useState<LearningFocus | null>(null);
+  const [interest, setInterest] = useState("");
   const returnPath = safeOnboardingReturnPath(next);
-  const continueLabel = returnPath === "/generate" ? "Continue to Generate" : "Continue as guest";
+  const continueLabel =
+    returnPath === "/generate"
+      ? "Continue to Generate"
+      : returnPath !== "/"
+        ? "Continue"
+        : learningFirst
+          ? "Go to your dashboard"
+          : "Continue as guest";
   const [ready, setReady] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [complete, setComplete] = useState(false);
@@ -36,11 +57,15 @@ export function OnboardingFlow({ next }: { next?: string }) {
   const [calibration, setCalibration] = useState<"SKIPPED" | "IN_PROGRESS">("SKIPPED");
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
       setMessage("");
       try {
         const supabase = db();
-        let { data } = await supabase.auth.getUser();
+        const identity = await supabase.auth.getUser();
+        if (identity.error && identity.error.name !== "AuthSessionMissingError")
+          throw new Error("Identity unavailable");
+        let { data } = identity;
         if (!data.user) {
           const anonymous = await supabase.auth.signInAnonymously();
           data = { user: anonymous.data.user };
@@ -65,42 +90,65 @@ export function OnboardingFlow({ next }: { next?: string }) {
         ]);
         const profile = profileResult.data as
           (Profile & Record<string, string | number | null>) | null;
-        if (profile?.onboarding_status === "COMPLETE") {
+        if (profileResult.error || !profile) throw new Error("Player profile unavailable");
+        const rows = (tuningResult.data ?? []) as Tuning[];
+        if (!active) return;
+        if (profile.onboarding_status === "COMPLETE") {
           setComplete(true);
         } else {
-          await supabase
+          if (tuningResult.error || !rows.length) throw new Error("Tuning options unavailable");
+          const update = await supabase
             .from("player_profiles")
             .update({ onboarding_status: "IN_PROGRESS" })
-            .eq("player_id", data.user.id);
+            .eq("player_id", data.user.id)
+            .neq("onboarding_status", "COMPLETE");
+          if (update.error) throw new Error("Player setup unavailable");
           setExperience(String(profile?.experience_background ?? "UNSPECIFIED"));
           setMinutes(String(profile?.typical_session_minutes ?? 20));
           setChallenge(String(profile?.challenge_preference ?? "BALANCED"));
         }
-        const rows = (tuningResult.data ?? []) as Tuning[];
+        if (!active) return;
         setTunings(rows);
         setTuningId(rows.find((row) => row.slug === "standard_tuning")?.id ?? rows[0]?.id ?? "");
         setReady(true);
       } catch {
-        setMessage("We could not create a private Player session. Please try again.");
+        if (active) setMessage("We could not create a private Player session. Please try again.");
       }
     };
-    void load();
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [loadAttempt]);
 
-  const finish = async () => {
+  const finish = async (skip = false) => {
+    if (saving.current) return;
     if (!tuningId) return setMessage("Choose a preferred tuning before continuing.");
+    saving.current = true;
+    setSubmitting(true);
     setMessage("Saving your Player setup…");
-    const result = await completeOnboarding(db() as OnboardingRpcClient, {
-      experienceBackground: experience,
-      typicalSessionMinutes: Number(minutes) || null,
-      challengePreference: challenge,
-      calibrationStatus: calibration,
-      tuningContextId: tuningId,
-      goal,
-    });
-    if (!result.complete) return setMessage(result.error);
-    setMessage("");
-    setComplete(true);
+    try {
+      const result = await completeOnboarding(db() as OnboardingRpcClient, {
+        experienceBackground: skip ? "UNSPECIFIED" : experience,
+        typicalSessionMinutes: Number(minutes) || null,
+        challengePreference: challenge,
+        calibrationStatus: calibration,
+        tuningContextId: tuningId,
+        goal: learningFirst
+          ? learningPreferenceText(skip ? "quests" : focus, skip ? "" : interest)
+          : goal,
+      });
+      if (!result.complete) return setMessage(result.error);
+      setMessage("");
+      setComplete(true);
+      if (skip) router.replace(returnPath === "/" ? "/generate" : returnPath);
+    } catch {
+      setMessage("Player setup could not be saved. Please retry.");
+    } finally {
+      saving.current = false;
+      setSubmitting(false);
+    }
   };
 
   if (!ready)
@@ -124,15 +172,107 @@ export function OnboardingFlow({ next }: { next?: string }) {
     return (
       <section className="onboarding">
         <span className="panel__label">PLAYER READY</span>
-        <h1>Welcome to GuitaRPG.</h1>
-        <p>
-          Your preferences are saved. Skills remain UNRATED until future practice evidence or an
-          honest diagnostic can assess them.
-        </p>
-        <AccountRecoveryPanel onboarding continueHref={returnPath} continueLabel={continueLabel} />
+        <h1>Welcome to Sound Uncharted.</h1>
+        {learningFirst ? (
+          <>
+            <p>Your starting point is saved. You can change it any time in Profile.</p>
+            <Link className="action-button action-button--primary" href={returnPath}>
+              {continueLabel}
+            </Link>
+            <AccountRecoveryPanel onboarding confirmationNext={returnPath} offerContinue={false} />
+          </>
+        ) : (
+          <>
+            <p>
+              Your preferences are saved. Skills remain UNRATED until future practice evidence or an
+              honest diagnostic can assess them.
+            </p>
+            <AccountRecoveryPanel
+              onboarding
+              continueHref={returnPath}
+              continueLabel={continueLabel}
+            />
+          </>
+        )}
       </section>
     );
   }
+  const practiceFields = (
+    <>
+      <label>
+        Typical session length (minutes)
+        <input
+          min="1"
+          max="1440"
+          type="number"
+          value={minutes}
+          onChange={(event) => setMinutes(event.target.value)}
+        />
+      </label>
+      <label>
+        Challenge preference
+        <select value={challenge} onChange={(event) => setChallenge(event.target.value)}>
+          <option value="RELAXED">Relaxed</option>
+          <option value="BALANCED">Balanced</option>
+          <option value="CHALLENGE">Challenge me</option>
+          <option value="PUSH_ME">Push me</option>
+        </select>
+      </label>
+      <label>
+        Preferred tuning
+        <select value={tuningId} onChange={(event) => setTuningId(event.target.value)}>
+          {tunings.map((tuning) => (
+            <option key={tuning.id} value={tuning.id}>
+              {tuning.display_name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+  if (learningFirst)
+    return (
+      <section className="onboarding onboarding--learning">
+        <h1>Set your starting point.</h1>
+        <p>
+          Your answers help choose what appears first on your dashboard. You can change them in
+          Profile.
+        </p>
+        <div className="onboarding__grid">
+          <LearningPreferenceFields
+            experience={experience}
+            onExperience={setExperience}
+            focus={focus}
+            onFocus={setFocus}
+            interest={interest}
+            onInterest={setInterest}
+          />
+        </div>
+        <details className="onboarding-practice-options">
+          <summary>Practice settings</summary>
+          <div className="onboarding__grid">{practiceFields}</div>
+        </details>
+        <div className="hero__actions">
+          <button
+            className="action-button action-button--primary"
+            disabled={submitting}
+            onClick={() => void finish()}
+            type="button"
+          >
+            Save and continue
+          </button>
+          <button
+            className="action-button action-button--secondary"
+            disabled={submitting}
+            onClick={() => void finish(true)}
+            type="button"
+          >
+            Skip setup and play
+          </button>
+        </div>
+        {message && <p role="status">{message}</p>}
+      </section>
+    );
   return (
     <section className="onboarding">
       <span className="panel__label">FIRST-RUN SETUP</span>
@@ -150,35 +290,7 @@ export function OnboardingFlow({ next }: { next?: string }) {
             <option value="EXPERIENCED">Experienced</option>
           </select>
         </label>
-        <label>
-          Typical session length (minutes)
-          <input
-            min="1"
-            max="1440"
-            type="number"
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-          />
-        </label>
-        <label>
-          Challenge preference
-          <select value={challenge} onChange={(event) => setChallenge(event.target.value)}>
-            <option value="RELAXED">Relaxed</option>
-            <option value="BALANCED">Balanced</option>
-            <option value="CHALLENGE">Challenge me</option>
-            <option value="PUSH_ME">Push me</option>
-          </select>
-        </label>
-        <label>
-          Preferred tuning
-          <select value={tuningId} onChange={(event) => setTuningId(event.target.value)}>
-            {tunings.map((tuning) => (
-              <option key={tuning.id} value={tuning.id}>
-                {tuning.display_name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {practiceFields}
         <label className="onboarding__wide">
           A practice goal (optional)
           <input
@@ -217,6 +329,7 @@ export function OnboardingFlow({ next }: { next?: string }) {
         <button
           className="action-button action-button--primary"
           onClick={() => void finish()}
+          disabled={submitting}
           type="button"
         >
           Save and continue

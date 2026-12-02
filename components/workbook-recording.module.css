@@ -1,0 +1,17 @@
+.recording {
+  margin: 0.85rem 0;
+  max-width: 100%;
+}
+.recording figcaption {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+.recording audio {
+  display: block;
+  width: min(100%, 22rem);
+}
+@media print {
+  .recording audio {
+    display: none;
+  }
+}
