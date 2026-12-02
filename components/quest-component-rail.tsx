@@ -12,6 +12,7 @@ export function QuestComponentRail({
   stage,
   topics,
   current,
+  activePageId,
   blocked,
   readOnly,
   children,
@@ -27,6 +28,7 @@ export function QuestComponentRail({
   stage: QuestJourneyStage;
   topics: JourneyTopic[];
   current: JourneyTopic;
+  activePageId: string | null;
   blocked: boolean;
   readOnly: boolean;
   children?: ReactNode;
@@ -95,6 +97,7 @@ export function QuestComponentRail({
                           <li key={page.id}>
                             <button
                               type="button"
+                              aria-current={page.id === activePageId ? "page" : undefined}
                               disabled={blocked}
                               onClick={() => onOpenPage(topic, page)}
                             >

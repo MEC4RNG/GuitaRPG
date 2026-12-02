@@ -1027,6 +1027,11 @@ test("Triad Construction keeps split desktop references and a separate full-widt
   await expectNoHorizontalOverflow(page);
 });
 
+async function openExplorePageActions(page: Page) {
+  const actions = page.locator(".explore-editor").getByRole("button", { name: "Page actions" });
+  if ((await actions.getAttribute("aria-expanded")) !== "true") await actions.click();
+}
+
 async function exploreComponents(page: Page) {
   const rail = page.getByRole("region", { name: "Explore the Quest" });
   await expect(rail).toBeVisible();
@@ -1153,6 +1158,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await expect(page.getByRole("textbox", { name: "Workbook page document" })).toContainText(
     "Find home",
   );
+  await openExplorePageActions(page);
   const fullEditor = page
     .locator(".explore-editor")
     .getByRole("link", { name: "Open Full Editor" });
@@ -1176,6 +1182,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   try {
     await page.getByLabel("Page title").fill("My tonal home study");
     await expect(status).toHaveText("Unsaved changes");
+    await openExplorePageActions(page);
     await expect(handoff).toBeDisabled();
     for (const stage of await page.locator(".mec-stage").all()) {
       await expect(stage).toBeDisabled();
@@ -1217,7 +1224,9 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   ).toBeVisible();
   await activity.getByRole("button", { name: "Open saved lesson page" }).click();
   await expect(page.getByLabel("Page title")).toHaveValue("My tonal home study");
+  await openExplorePageActions(page);
   await expect(fullEditor).toHaveAttribute("href", new RegExp(`page=${pageId}$`));
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Return to activity" }).click();
   await expect(page.locator(".explore-editor")).toHaveCount(0);
   await expect(picker.getByLabel("Learning activity")).toBeEnabled();
@@ -1233,10 +1242,11 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await activity.getByRole("button", { name: "Save lesson to Workbook" }).click();
   await expect(page.locator(".explore-editor")).toBeVisible();
   await expect(page.getByLabel("Page title")).toHaveValue("Hear the other degrees");
-  await expect(page.locator("#explore-editor-title")).toContainText(
-    "Scale-Degree Recognition Practice",
-  );
+  await expect(
+    page.locator(".explore-editor").getByText("Scale-Degree Recognition Practice", { exact: true }),
+  ).toBeVisible();
   await expectExplorePageCount(page, 2);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Return to activity" }).click();
   await expect(picker.getByLabel("Learning activity")).toBeEnabled();
   await page.reload();
@@ -1544,12 +1554,14 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await peek.getByRole("button", { name: "Save lesson to Workbook" }).click();
   await expect(peek).toHaveCount(0);
   await expect(page.getByLabel("Page title")).toHaveValue("Hear the other degrees");
+  await openExplorePageActions(page);
   const fullEditor = page
     .locator(".explore-editor")
     .getByRole("link", { name: "Open Full Editor" });
   const savedHref = await fullEditor.getAttribute("href");
   expect(savedHref).toBeTruthy();
   await expectExplorePageCount(page, 1);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Return to activity" }).click();
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await openMapPeek();
@@ -1557,6 +1569,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await peek.getByLabel("Learning activity").selectOption("sdr.aural.i1");
   await expect(peek.getByLabel("Save to Workbook")).toHaveCount(0);
   await peek.getByRole("button", { name: "Open saved lesson page" }).click();
+  await openExplorePageActions(page);
   await expect(fullEditor).toHaveAttribute("href", savedHref!);
   await expectExplorePageCount(page, 1);
   await expect(page).toHaveURL(questUrl);

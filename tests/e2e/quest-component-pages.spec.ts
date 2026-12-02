@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectAccessible, expectNoHorizontalOverflow } from "./helpers/accessibility";
 import { completeGuestOnboarding } from "./helpers/player-flow";
 
 test("new and duplicate pages from a component editor remain its Craft references", async ({
@@ -45,21 +46,29 @@ test("new and duplicate pages from a component editor remain its Craft reference
       }),
     { times: 1 },
   );
+  if (!(await add.isVisible())) await editor.getByRole("button", { name: "Page actions" }).click();
   await add.click();
   await expect(
     editor.getByRole("status").filter({ hasText: "Page could not be created." }),
   ).toBeVisible();
+  if (!(await add.isVisible())) await editor.getByRole("button", { name: "Page actions" }).click();
   await add.click();
   await expect(editor.getByLabel("Page title")).toHaveValue("Page 2");
+  await expect(editor.getByRole("button", { name: "Lesson details" })).toHaveCount(0);
   expect(creates).toBe(1);
   const duplicate = editor.getByRole("button", { name: "Duplicate page" });
   if (!(await duplicate.isVisible()))
     await editor.getByRole("button", { name: /Page actions/i }).click();
   await duplicate.click();
   await expect(editor.getByLabel("Page title")).toHaveValue("Page 2 copy");
-  await expect(
-    rail.getByRole("list", { name: "Pages for String Set" }).getByRole("button"),
-  ).toHaveCount(3);
+  const pages = rail.getByRole("list", { name: "Pages for String Set" });
+  await expect(pages.getByRole("button")).toHaveCount(3);
+  await expect(pages.getByRole("button", { name: "Page 2 copy", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await pages.getByRole("button", { name: "My string pairs", exact: true }).click();
+  await expect(editor.getByLabel("Page title")).toHaveValue("My string pairs");
   await stages.getByRole("button", { name: /Craft/ }).click();
   const craft = await selectStringSet("Craft");
   const references = craft.getByRole("list", { name: "Pages for String Set" });
@@ -72,4 +81,90 @@ test("new and duplicate pages from a component editor remain its Craft reference
     ).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: "No Quest composition yet" })).toBeVisible();
+});
+
+test("the open triad lesson puts its editable page and tools at the top of Explore", async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+  await completeGuestOnboarding(page);
+  await page.goto("/learn/paths");
+  await page
+    .getByRole("article", { name: "Change one note" })
+    .getByRole("button", { name: /Open Quest/ })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Quest Journey stages" })
+    .getByRole("button", { name: /Explore/ })
+    .click();
+  const rail = page.getByRole("region", { name: "Explore the Quest" });
+  await expect(rail).toBeVisible();
+  const show = rail.getByRole("button", { name: "Show components" });
+  if (await show.isVisible()) await show.click();
+  await rail.getByLabel("Learning activity").selectOption("triad.theory.f1");
+  const title = "Find the three chord tones";
+  const activity = page.locator(".atlas-lesson");
+  await expect(activity.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await activity.getByRole("button", { name: "Save lesson to Workbook" }).click();
+  const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  const editor = canvas.locator(".explore-editor");
+  const paperTitle = editor.getByLabel("Page title");
+  const body = editor.getByRole("textbox", { name: "Workbook page document" });
+  await expect(paperTitle).toHaveValue(title);
+  await expect(editor.getByText("Triad Construction Practice", { exact: true })).toBeVisible();
+  await expect(body).toContainText("Spell and compare");
+  const details = editor.getByRole("button", { name: "Lesson details" });
+  const titleHeadings = editor.getByRole("heading", { name: title, exact: true });
+  const source = body.getByText("Codex lesson source: triad.theory.f1", { exact: true });
+  await expect(titleHeadings).toHaveCount(1);
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  await expect(source).toBeHidden();
+  let edits = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/rpc/save_player_workbook_page_v1")) edits++;
+  });
+  await details.focus();
+  await details.press("Enter");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(titleHeadings).toHaveCount(2);
+  await expect(source).toBeVisible();
+  await details.press("Space");
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  await expect(source).toBeHidden();
+  await expect(editor.locator(".workbook-status")).toHaveText("Saved");
+  const top = (await canvas.boundingBox())!.y;
+  expect((await paperTitle.boundingBox())!.y - top).toBeLessThan(isMobile ? 160 : 110);
+  expect((await body.boundingBox())!.y - top).toBeLessThan(isMobile ? 300 : 210);
+  await expectNoHorizontalOverflow(page);
+  const actions = editor.getByRole("button", { name: "Page actions" });
+  await actions.click();
+  await expect(editor.getByRole("link", { name: "Open Full Editor" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(actions).toBeFocused();
+  const toolbar = editor.getByRole("toolbar", { name: "Workbook editing tools" });
+  await expect(toolbar.getByRole("button", { name: "Insert tablature" })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Insert chord diagram" })).toBeVisible();
+  expect(edits).toBe(0);
+  await body.press("ControlOrMeta+End");
+  const bold = toolbar.getByRole("button", { name: "Bold", exact: true });
+  await bold.click();
+  const note = "I kept C and G while changing the third.";
+  const save = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/rpc/save_player_workbook_page_v1") &&
+      (response.request().postData() ?? "").includes(note),
+  );
+  await page.keyboard.insertText(note);
+  expect((await save).ok()).toBe(true);
+  await expect(body.locator("strong").filter({ hasText: note })).toBeVisible();
+  // Audit the whole page from its resting position, with its navigation below the sticky header.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expectAccessible(page, "Open Explore Workbook page");
+  await editor.getByRole("button", { name: "Return to activity" }).click();
+  await expect(activity.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await activity.getByRole("button", { name: "Open saved lesson page" }).click();
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  await expect(source).toBeHidden();
+  await expect(body.locator("strong").filter({ hasText: note })).toBeVisible();
 });

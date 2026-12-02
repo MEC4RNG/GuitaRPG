@@ -24,6 +24,7 @@ import { WorkbookPageFiling } from "./workbook-page-filing";
 import { WorkbookAssociations } from "./workbook-associations";
 import { starterReaderHref, starterWorkbook } from "@/lib/workbook/frere-jacques";
 import starterStyles from "./starter-workbook.module.css";
+import explorePageStyles from "./workbook-explore-page.module.css";
 import { starterWorkbookDocument } from "@/lib/workbook/document-v1";
 import {
   buildLessonWorkbookDocument,
@@ -73,8 +74,11 @@ export function WorkbookPersistenceSurface({
   craftReadOnly = false,
   onReturnToExplore,
   embeddedExplore,
+  compactExplore = false,
+  lessonSources,
   lessonSource = null,
   onEmbeddedPendingChange,
+  onEmbeddedActivePageChange,
   onEmbeddedPageSaved,
   onEmbeddedPageLinked,
   onEmbeddedPageDeleted,
@@ -91,8 +95,11 @@ export function WorkbookPersistenceSurface({
   craftReadOnly?: boolean;
   onReturnToExplore?: () => Promise<void>;
   embeddedExplore?: { pageId: string; moduleKey: string | null; topic?: JourneyTopic };
+  compactExplore?: boolean;
+  lessonSources?: readonly CodexLessonWorkbookSource[];
   lessonSource?: CodexLessonWorkbookSource | null;
   onEmbeddedPendingChange?: (pending: boolean) => void;
+  onEmbeddedActivePageChange?: (id: string) => void;
   onEmbeddedPageLinked?: (link: WorkbookContextLinkRow) => void;
   onEmbeddedPageDeleted?: (id: string) => void;
   onEmbeddedPageSaved?: (page: WorkbookPageRow) => void;
@@ -112,6 +119,13 @@ export function WorkbookPersistenceSurface({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [initialPageId, setInitialPageId] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<WorkbookEditorPage | null>(null);
+  const reportExploreSelection = useCallback(
+    (page: WorkbookEditorPage) => {
+      setActivePage(page);
+      onEmbeddedActivePageChange?.(page.id);
+    },
+    [onEmbeddedActivePageChange],
+  );
   const [revisions, setRevisions] = useState<WorkbookRevisionRow[]>([]);
   const [anonymous, setAnonymous] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -776,70 +790,107 @@ export function WorkbookPersistenceSurface({
       childReceipts.current.delete(key);
       return upsertPage(created);
     }
-    return (
-      <section className="explore-editor" aria-labelledby="explore-editor-title">
-        <header className="craft-workspace__header">
-          <div>
-            <p className="eyebrow">EXPLORE WORKBOOK</p>
-            <h2 id="explore-editor-title">
-              {owner.title} · {page.title}
-            </h2>
-          </div>
-          <div className="craft-workspace__actions">
-            {onReturnToActivity ? (
-              <button
-                type="button"
-                className="action-button action-button--secondary"
-                disabled={pendingEdits || transferring}
-                onClick={() => void onReturnToActivity()}
-              >
-                Return to activity
-              </button>
-            ) : null}
-            {onContinueInCraft ? (
-              <button
-                type="button"
-                className="action-button action-button--primary"
-                disabled={pendingEdits || transferring || !activePage}
-                onClick={async () => {
-                  if (!activePage || pendingEdits || transferring) return;
-                  setTransferring(true);
-                  try {
-                    await onContinueInCraft(activePage.id);
-                  } finally {
-                    setTransferring(false);
-                  }
-                }}
-              >
-                Continue in Craft
-              </button>
-            ) : null}
-            <Link
-              className="action-button action-button--secondary"
-              aria-disabled={pendingEdits}
-              href={
-                pendingEdits
-                  ? "#explore-editor-title"
-                  : `/workbooks?quest=${context.questId}&stage=EXPLORE&relationship=APPLIES_TO&page=${page.id}`
+    const cannotLeave = pendingEdits || transferring;
+    const activeId = activePage?.id ?? page.id;
+    const backToActivity = onReturnToActivity ? (
+      <button
+        type="button"
+        className={
+          compactExplore ? explorePageStyles.back : "action-button action-button--secondary"
+        }
+        disabled={cannotLeave}
+        aria-label="Return to activity"
+        title={compactExplore ? "Return to activity" : undefined}
+        onClick={() => void onReturnToActivity()}
+      >
+        {compactExplore ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+        ) : (
+          "Return to activity"
+        )}
+      </button>
+    ) : null;
+    const editorActions = (
+      <>
+        {onContinueInCraft && (
+          <button
+            type="button"
+            className={compactExplore ? undefined : "action-button action-button--primary"}
+            disabled={cannotLeave || !activePage}
+            onClick={async () => {
+              if (!activePage || cannotLeave) return;
+              setTransferring(true);
+              try {
+                await onContinueInCraft(activeId);
+              } finally {
+                setTransferring(false);
               }
-              onClick={(event) => {
-                if (pendingEdits) event.preventDefault();
-              }}
-            >
-              Open Full Editor
-            </Link>
-          </div>
-        </header>
-        <p role="status" className="workbook-library__message">
-          {message}
-        </p>
+            }}
+          >
+            Continue in Craft
+          </button>
+        )}
+        <Link
+          className={compactExplore ? undefined : "action-button action-button--secondary"}
+          aria-disabled={cannotLeave}
+          href={
+            cannotLeave
+              ? "#explore-editor-title"
+              : workbookContextHref(questId, "EXPLORE", "APPLIES_TO", { pageId: activeId })
+          }
+          onClick={(event) => {
+            if (cannotLeave) event.preventDefault();
+          }}
+        >
+          Open Full Editor
+        </Link>
+      </>
+    );
+    return (
+      <section
+        className={`explore-editor${compactExplore ? ` ${explorePageStyles.compact}` : ""}`}
+        aria-labelledby={compactExplore ? undefined : "explore-editor-title"}
+      >
+        {!compactExplore && (
+          <header className="craft-workspace__header">
+            <div>
+              <p className="eyebrow">EXPLORE WORKBOOK</p>
+              <h2 id="explore-editor-title">
+                {owner.title} · {page.title}
+              </h2>
+            </div>
+            <div className="craft-workspace__actions">
+              {backToActivity}
+              {editorActions}
+            </div>
+          </header>
+        )}
+        {(!compactExplore || message) && (
+          <p role="status" className="workbook-library__message">
+            {message}
+          </p>
+        )}
         <WorkbookEditorPrototype
           key={page.id}
           persistent
           workbookTitle={owner.title}
+          compactExplore={compactExplore}
+          lessonSources={lessonSources}
+          backToActivity={compactExplore ? backToActivity : undefined}
+          pageActions={compactExplore ? editorActions : undefined}
           initialActivePageId={page.id}
           initialPages={[page]}
-          onActivePageChange={setActivePage}
+          onActivePageChange={reportExploreSelection}
           onPendingChange={reportEmbeddedPending}
           onCreatePage={async (title, document) => {
             const scoped = embeddedExplore.topic

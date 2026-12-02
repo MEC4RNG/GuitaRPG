@@ -186,6 +186,13 @@
   color: var(--surface-text);
   cursor: pointer;
 }
+.pageList button[aria-current="page"],
+.rail :global(.explore-unassigned) button[aria-current="page"] {
+  color: var(--sa-paper, #f4eee2);
+  background: #26423c;
+  box-shadow: inset 0 0 0 1px #a88a52;
+  font-weight: 650;
+}
 .activityPicker {
   display: grid;
   gap: 0.45rem;
@@ -276,6 +283,12 @@
 .workspace.workspace > :global(.journey-canvas) {
   padding: clamp(0.75rem, 1.5vw, 1.25rem);
   background: var(--sa-panel, #171e23);
+}
+.workspace.workspace > :global(.journey-canvas[data-open-workbook]) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .workspace :global(.atlas-lesson > header),
 .workspace :global(.atlas-free-activity),

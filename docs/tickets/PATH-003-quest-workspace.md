@@ -8,11 +8,16 @@ Opening a Quest or expanding a component is a reading action. The first explicit
 
 Craft reads the original Explore pages through their Quest and component associations. Selecting a reference shows it alongside the composition. Editing, autosave and Session credit keep their existing entry points.
 
+In Explore, opening a page puts the owning Workbook, editable page title, save status and editing toolbar at the top of the middle column. The component rail marks the current page. Page actions include opening the full editor and continuing in Craft.
+
+An untouched Codex lesson opens on its explanation. **Lesson details** reveals its original heading, reference and revision inside the editor. A custom page heading or edited source paragraph stays visible.
+
 ## Review
 
 1. Open a guided Quest from Learning Paths. Check the compact summary, working player and stage navigation.
 2. In Explore, save an activity under a custom title and tag. Save a second reference under another component in the same Workbook.
 3. In Craft, open both references while working on the same composition. Reload and reopen a reference, then find the tagged page on the Workbook shelf.
 4. Repeat on a narrow screen and check that the components, workspace and references remain reachable by keyboard and touch.
+5. Save and reopen the Triad Construction lesson **Find the three chord tones**. Check the editable title, insert tools and autosave. Use **Return to activity** to go back to the same lesson.
 
 A possible later Compendium could group existing Workbooks while preserving their original pages. Its design is open.

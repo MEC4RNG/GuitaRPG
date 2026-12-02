@@ -121,6 +121,13 @@ export function QuestJourneySurface({
   initialLessonId?: string;
 }) {
   const router = useRouter();
+  const lessonSources = useMemo(
+    () =>
+      Object.values(mapCodexLearning).flatMap(({ modules }) =>
+        modules.flatMap(({ source }) => (source ? [source] : [])),
+      ),
+    [mapCodexLearning],
+  );
   const { activeReference, learningSlot, completePeek } = useCodexPeek();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [pending, setPending] = useState(false);
@@ -173,6 +180,18 @@ export function QuestJourneySurface({
     moduleKey: string | null;
     topic?: JourneyTopic;
   } | null>(null);
+  const [activeExplorePageId, setActiveExplorePageId] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLElement>(null);
+  const compactPageOpen = atlas && detail?.journey.currentStage === "EXPLORE" && !!openExplorePage;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!compactPageOpen || !canvas) return;
+    canvas.focus({ preventScroll: true });
+    const top = canvas.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(canvas).scrollMarginTop) || 0;
+    if (top < inset || top > window.innerHeight / 2) canvas.scrollIntoView({ block: "start" });
+  }, [compactPageOpen, openExplorePage]);
+
   const [editorPending, setEditorPending] = useState(false);
   const [craftPageId, setCraftPageId] = useState<string | undefined>();
   const lessonReceipts = useRef(
@@ -570,7 +589,7 @@ export function QuestJourneySurface({
       const nextJourney = await setQuestJourneyStage(client(), questId, "EXPLORE");
       setDetail((current) => (current ? { ...current, journey: nextJourney } : current));
       setLearningFocus(null);
-      setModuleMessage("Workbook created, linked, and opened in Explore.");
+      setModuleMessage(atlas ? "" : "Workbook created, linked, and opened in Explore.");
     } catch {
       setError(
         "Your Workbook may already be safe. Retry to resume the same creation and linking operation.",
@@ -596,6 +615,7 @@ export function QuestJourneySurface({
         : null,
     );
     if (atlas) {
+      setModuleMessage("");
       setOpenExplorePage(null);
       rememberActivitySelection(window.sessionStorage, journey.playerId, questId, {
         topicKey: topic.key,
@@ -623,6 +643,8 @@ export function QuestJourneySurface({
     if (pending || editorPending) return;
     setPending(true);
     setOpenExplorePage(null);
+    setModuleMessage("");
+    canvasRef.current?.focus({ preventScroll: true });
     try {
       const api = client();
       const [links, snapshot] = await Promise.all([
@@ -648,6 +670,7 @@ export function QuestJourneySurface({
 
   async function saveLesson(lesson: CodexLessonWorkbookSource) {
     if (pending || editorPending || archived) return false;
+    setModuleMessage("");
     const existing = matchingPageFor(lesson);
     if (existing) {
       setOpenExplorePage({ pageId: existing.id, moduleKey: lesson.skillSlug });
@@ -711,7 +734,6 @@ export function QuestJourneySurface({
       setSavedLessonPages((current) => ({ ...current, [lesson.moduleId]: page.id }));
       lessonReceipts.current.delete(lesson.moduleId);
       setLessonTargetLocks((current) => ({ ...current, [lesson.moduleId]: false }));
-      setModuleMessage("Lesson page saved and opened in Explore.");
       return true;
     } catch {
       setError(
@@ -783,12 +805,15 @@ export function QuestJourneySurface({
 
   function openComponentPage(topic: (typeof topics)[number] | null, page: WorkbookPageRow) {
     if (journey.currentStage === "EXPLORE") {
-      if (!editorPending)
+      if (!editorPending) {
+        setActiveExplorePageId(page.id);
+        setModuleMessage("");
         setOpenExplorePage({
           pageId: page.id,
           moduleKey: topic?.moduleKey ?? null,
           topic: topic ?? undefined,
         });
+      }
       return;
     }
     setReferencePageId(page.id);
@@ -836,6 +861,9 @@ export function QuestJourneySurface({
                 <button
                   type="button"
                   className="text-link"
+                  aria-current={
+                    compactPageOpen && page.id === activeExplorePageId ? "page" : undefined
+                  }
                   disabled={editorPending || pending}
                   onClick={() => openComponentPage(null, page)}
                 >
@@ -1294,7 +1322,7 @@ export function QuestJourneySurface({
         </p>
       ) : null}
 
-      {editorPending ? (
+      {editorPending && !compactPageOpen ? (
         <p role="status" className="session-notice">
           Wait for your Workbook to show Saved before switching pages, stages or starting practice.
         </p>
@@ -1391,6 +1419,7 @@ export function QuestJourneySurface({
             stage={journey.currentStage}
             topics={railTopics}
             current={railTopic}
+            activePageId={compactPageOpen ? activeExplorePageId : null}
             blocked={pending || (journey.currentStage !== "CRAFT" && editorPending)}
             readOnly={archived}
             pagesFor={pagesFor}
@@ -1458,6 +1487,8 @@ export function QuestJourneySurface({
         {atlas && inspector}
         <section
           id={atlas ? "atlas-quest-canvas" : undefined}
+          ref={canvasRef}
+          data-open-workbook={compactPageOpen || undefined}
           tabIndex={atlas ? -1 : undefined}
           className="panel journey-canvas"
           aria-label="Quest workspace"
@@ -1726,8 +1757,11 @@ export function QuestJourneySurface({
                 ) : null}
                 {atlas && openExplorePage ? (
                   <WorkbookPersistenceSurface
+                    compactExplore
+                    lessonSources={lessonSources}
                     context={exploreContext}
                     embeddedExplore={openExplorePage}
+                    onEmbeddedActivePageChange={setActiveExplorePageId}
                     onEmbeddedPageLinked={acceptEmbeddedLink}
                     onEmbeddedPageDeleted={removeEmbeddedPage}
                     onEmbeddedPendingChange={setEditorPending}

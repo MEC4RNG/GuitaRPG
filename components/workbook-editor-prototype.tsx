@@ -12,9 +12,15 @@ import {
 import StarterKit from "@tiptap/starter-kit";
 import { closeHistory } from "@tiptap/pm/history";
 import { Plugin } from "@tiptap/pm/state";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { NavigationIcon } from "./navigation-icon";
+import compact from "./workbook-explore-editor.module.css";
+import {
+  readGeneratedLessonIntro,
+  type CodexLessonWorkbookSource,
+} from "@/lib/workbook/lesson-template";
 import { readComponentSource } from "@/lib/workbook/quest-component";
 import { readReferenceRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookRecording } from "./workbook-recording";
@@ -54,6 +60,10 @@ type WorkbookEditorPrototypeProps = {
   initialActivePageId?: string;
   persistent?: boolean;
   singlePage?: boolean;
+  compactExplore?: boolean;
+  lessonSources?: readonly CodexLessonWorkbookSource[];
+  backToActivity?: ReactNode;
+  pageActions?: ReactNode;
   onSavePage?: (page: WorkbookEditorPage, requestId: string) => Promise<WorkbookSaveResult>;
   onCreatePage?: (title: string, document: WorkbookDocumentV1) => Promise<WorkbookEditorPage>;
   onDuplicatePage?: (pageId: string) => Promise<WorkbookEditorPage>;
@@ -1051,12 +1061,72 @@ const UnsupportedBlock = Node.create({
   addNodeView: () => ReactNodeViewRenderer(UnsupportedView),
 });
 
+// These compact toolbar glyphs use the same stroke and geometry as the site navigation.
+const toolGlyphs = {
+  undo: <path d="m8 5-5 5 5 5M3 10h10a6 6 0 1 1 0 12" transform="translate(1 -2)" />,
+  redo: <path d="m16 5 5 5-5 5m5-5H11a6 6 0 0 0 0 12" transform="translate(-1 -2)" />,
+  bold: <path d="M6.5 4h7a4 4 0 0 1 0 8h-7m0-8v16h8a4 4 0 0 0 0-8h-8" />,
+  italic: <path d="M12 4h8M4 20h8M16 4 8 20" />,
+  bullets: (
+    <>
+      <path d="M9 6h12M9 12h12M9 18h12" />
+      <path strokeWidth="3.5" d="M3 6h.1M3 12h.1M3 18h.1" />
+    </>
+  ),
+  numbered: (
+    <>
+      <path d="M10 7h11M10 17h11M2 5l2-1v6M2 10h4m-4 5c1-2 4-2 4 0 0 1-1 2-4 5h4" />
+    </>
+  ),
+  tab: (
+    <>
+      <path d="M3 5h18M3 10h18M3 15h18M3 20h18" />
+      <path strokeWidth="4" d="M8 4v2m8 8v2" />
+    </>
+  ),
+  chord: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="1.5" />
+      <path d="M9.5 3v18m5-18v18M4 9h16M4 15h16" />
+    </>
+  ),
+  more: (
+    <g fill="currentColor" stroke="none">
+      <circle cx="4" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="20" cy="12" r="1.8" />
+    </g>
+  ),
+  pencil: <path d="m14.5 5.5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15l-1 5Z" />,
+};
+function ToolIcon({ name }: { name: keyof typeof toolGlyphs }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {toolGlyphs[name]}
+    </svg>
+  );
+}
+
 export function WorkbookEditorPrototype({
   initialPages,
   workbookTitle = "Guitar ideas",
   initialActivePageId,
   persistent = false,
   singlePage = false,
+  compactExplore = false,
+  lessonSources,
+  backToActivity,
+  pageActions,
   onSavePage,
   onCreatePage,
   onDuplicatePage,
@@ -1104,6 +1174,17 @@ export function WorkbookEditorPrototype({
   const statusRef = useRef<HTMLParagraphElement>(null);
   const pagesRef = useRef(pages);
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
+  const lessonIntro = useMemo(
+    () =>
+      compactExplore && lessonSources && activePage
+        ? readGeneratedLessonIntro(activePage.document, lessonSources)
+        : null,
+    [compactExplore, lessonSources, activePage],
+  );
+  const [openLessonFor, setOpenLessonFor] = useState<string | null>(null);
+  const initialFocusPage = useRef<string | null>(null);
+  const detailsOpen = openLessonFor === activePageId;
+  const foldTitle = Boolean(lessonIntro && lessonIntro.title === activePage?.title);
   const activities = useMemo(
     () => (persistent && activePage ? workbookActivities(activePage.document) : []),
     [persistent, activePage],
@@ -1278,6 +1359,35 @@ export function WorkbookEditorPrototype({
     if (editor && page)
       editor.commands.setContent(workbookToEditorJson(page.document), { emitUpdate: false });
   }, [activePageId, editor]);
+  useEffect(() => {
+    if (!editor) return;
+    const isFirstPresentation = initialFocusPage.current !== activePageId;
+    initialFocusPage.current = activePageId;
+    if (!lessonIntro || detailsOpen) return;
+    // Position is in the original ProseMirror document; folding never rewrites it.
+    const doc = editor.state.doc;
+    if (doc.childCount < 5) return;
+    const firstHidden = foldTitle ? 0 : doc.child(0).nodeSize;
+    const afterIntro = [0, 1, 2, 3].reduce((end, index) => end + doc.child(index).nodeSize, 0);
+    const inDetails = () => {
+      const { from, to } = editor.state.selection;
+      return from < afterIntro && to > firstHidden;
+    };
+    if (isFirstPresentation && !editor.isFocused) {
+      editor.commands.setTextSelection(foldTitle ? afterIntro + 1 : 1);
+    } else if (inDetails()) {
+      editor.commands.setTextSelection(afterIntro + 1);
+    }
+    function revealSelectedDetails() {
+      if (editor?.isFocused && inDetails()) setOpenLessonFor(activePageId);
+    }
+    editor.on("selectionUpdate", revealSelectedDetails);
+    editor.on("focus", revealSelectedDetails);
+    return () => {
+      editor.off("selectionUpdate", revealSelectedDetails);
+      editor.off("focus", revealSelectedDetails);
+    };
+  }, [editor, lessonIntro, activePageId, detailsOpen, foldTitle]);
   if (!editor) return <p>Preparing the Workbook editor…</p>;
   const switchPage = (id: string) => {
     setPageActionsOpen(false);
@@ -1454,45 +1564,403 @@ export function WorkbookEditorPrototype({
       statusRef.current?.focus();
     }
   };
-  return (
-    <section className="workbook-prototype" aria-labelledby="workbook-title">
-      <header className="workbook-header">
-        <div>
-          <span className="eyebrow">
-            {persistent ? "Player workbook" : "Non-production prototype"}
-          </span>
-          {singlePage ? (
-            <h2 id="workbook-title">{workbookTitle}</h2>
-          ) : (
-            <h1 id="workbook-title">
-              {persistent ? workbookTitle : "Interactive Workbook Editor"}
-            </h1>
-          )}
-          <p>
-            {persistent
-              ? "Your structured pages autosave after the server accepts each revision."
-              : "Test one continuous document with rich text, tablature, and chord diagrams. Nothing is saved remotely."}
-          </p>
-        </div>
-        {!persistent ? (
-          <label>
-            Workbook title
-            <input defaultValue="Guitar ideas" />
-          </label>
-        ) : null}
-      </header>
-      <p ref={statusRef} className="workbook-status" role="status" tabIndex={-1}>
-        {status}
-        {persistent && (status.startsWith("Save failed") || status.startsWith("Offline")) ? (
-          <button type="button" onClick={() => setRetryNonce((value) => value + 1)}>
-            Retry pending save
+  function renamePage(title: string) {
+    setPages((items) =>
+      items.map((page) => (page.id === activePageId ? { ...page, title } : page)),
+    );
+    if (persistent) markDirty(activePageId);
+  }
+  const saveStatus = (
+    <p ref={statusRef} className="workbook-status" role="status" tabIndex={-1}>
+      {status}
+      {persistent && (status.startsWith("Save failed") || status.startsWith("Offline")) ? (
+        <button type="button" onClick={() => setRetryNonce((value) => value + 1)}>
+          Retry pending save
+        </button>
+      ) : null}
+    </p>
+  );
+  const actionsMenu = (
+    <div
+      className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
+      ref={pageActionsRef}
+    >
+      <button
+        className="workbook-page-actions__toggle"
+        type="button"
+        aria-label="Page actions"
+        title="Page actions"
+        aria-expanded={pageActionsOpen}
+        aria-controls="workbook-page-actions-menu"
+        onClick={() => setPageActionsOpen((open) => !open)}
+      >
+        {compactExplore ? (
+          <ToolIcon name="more" />
+        ) : (
+          <>
+            Page actions <span aria-hidden="true">▾</span>
+          </>
+        )}
+      </button>
+      <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
+        {compactExplore && (
+          <button
+            type="button"
+            disabled={dirtyPageIds.size > 0}
+            onClick={() => {
+              setPageActionsOpen(false);
+              void addPage();
+            }}
+          >
+            + New page
           </button>
+        )}
+        {persistent && !compactExplore ? (
+          <>
+            <button
+              type="button"
+              disabled={activeIndex === 0 || dirtyPageIds.size > 0}
+              onClick={() => {
+                setPageActionsOpen(false);
+                void movePage(activePageId, -1);
+              }}
+            >
+              Move page earlier
+            </button>
+            <button
+              type="button"
+              disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
+              onClick={() => {
+                setPageActionsOpen(false);
+                void movePage(activePageId, 1);
+              }}
+            >
+              Move page later
+            </button>
+          </>
         ) : null}
-      </p>
+        <button
+          type="button"
+          disabled={compactExplore && dirtyPageIds.size > 0}
+          onClick={() => {
+            setPageActionsOpen(false);
+            void duplicatePage();
+          }}
+        >
+          Duplicate page
+        </button>
+        <button
+          type="button"
+          disabled={pages.length === 1 || (compactExplore && dirtyPageIds.size > 0)}
+          onClick={() => {
+            setPageActionsOpen(false);
+            void deletePage();
+          }}
+        >
+          Delete page
+        </button>
+        {pageActions && <div className={compact.destinations}>{pageActions}</div>}
+      </div>
+    </div>
+  );
+  const sourceLinks = (
+    <>
+      {activities.length > 0 &&
+        (dirtyPageIds.size > 0 ? (
+          <p>Saving your edits…</p>
+        ) : (
+          activities.map(({ activity, id }) => (
+            <p key={id}>
+              <WorkbookActivityLink activity={activity} pageId={activePageId} blockId={id} />
+            </p>
+          ))
+        ))}
+      {activeArpeggio && (
+        <p>
+          {dirtyPageIds.size === 0 ? (
+            <WorkbookArpeggioLink pageId={activePageId} />
+          ) : (
+            "Save pending · the builder link will be available when your edits are saved."
+          )}
+        </p>
+      )}
+    </>
+  );
+  const pageData = (
+    <section className="workbook-json" aria-labelledby="json-title">
+      <div>
+        <h2 id="json-title">Document JSON round trip</h2>
+        <p>
+          Display or download the active page only. Import JSON text or a local JSON file; files
+          stay in this browser and are limited to 1 MB.
+        </p>
+      </div>
+      <div className="workbook-json__actions">
+        <button type="button" onClick={exportJson}>
+          Display document JSON
+        </button>
+        <button type="button" onClick={downloadJson}>
+          Download JSON file
+        </button>
+        <button type="button" onClick={importJsonText}>
+          Import JSON text
+        </button>
+        <label className="workbook-file-import">
+          Import JSON file
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              void importJsonFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        {!compactExplore && (
+          <button
+            type="button"
+            onClick={() => {
+              const document = starterWorkbookDocument();
+              editor.commands.setContent(workbookToEditorJson(document));
+              setJsonText("");
+              setStatus("Prototype page reset");
+            }}
+          >
+            Reset prototype
+          </button>
+        )}
+      </div>
+      <label>
+        Workbook document JSON
+        <textarea
+          spellCheck={false}
+          value={jsonText}
+          onChange={(event) => setJsonText(event.target.value)}
+          placeholder="Exported workbook document JSON appears here"
+        />
+      </label>
+    </section>
+  );
+  const formatTools = [
+    {
+      label: "Bold",
+      icon: "bold",
+      pressed: toolbarState?.bold,
+      action: () => editor.chain().focus().toggleBold().run(),
+    },
+    {
+      label: "Italic",
+      icon: "italic",
+      pressed: toolbarState?.italic,
+      action: () => editor.chain().focus().toggleItalic().run(),
+    },
+    {
+      label: "Bullets",
+      icon: "bullets",
+      pressed: toolbarState?.bulletList,
+      action: () => editor.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "Numbered",
+      icon: "numbered",
+      pressed: toolbarState?.orderedList,
+      action: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+  ] as const;
+  const formatButtons = formatTools.map(({ label, icon, pressed, action }) => (
+    <button
+      key={label}
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed ?? false}
+      onClick={action}
+    >
+      {compactExplore ? <ToolIcon name={icon} /> : label}
+    </button>
+  ));
+  const historyButtons = (
+    <>
+      <button
+        type="button"
+        aria-label="Undo"
+        title="Undo"
+        disabled={!toolbarState?.canUndo}
+        onClick={() => editor.chain().focus().undo().run()}
+      >
+        {compactExplore ? <ToolIcon name="undo" /> : "Undo"}
+      </button>
+      <button
+        type="button"
+        aria-label="Redo"
+        title="Redo"
+        disabled={!toolbarState?.canRedo}
+        onClick={() => editor.chain().focus().redo().run()}
+      >
+        {compactExplore ? <ToolIcon name="redo" /> : "Redo"}
+      </button>
+    </>
+  );
+  const insertButtons = (
+    <>
+      <button
+        type="button"
+        aria-label="Insert tablature"
+        title="Insert tablature"
+        onClick={() => insertMusical("tab")}
+      >
+        {compactExplore ? (
+          <>
+            <ToolIcon name="tab" />
+            <span>Tab</span>
+          </>
+        ) : (
+          "Insert tablature"
+        )}
+      </button>
+      <button
+        type="button"
+        aria-label="Insert chord diagram"
+        title="Insert chord diagram"
+        onClick={() => insertMusical("chord")}
+      >
+        {compactExplore ? (
+          <>
+            <ToolIcon name="chord" />
+            <span>Chord</span>
+          </>
+        ) : (
+          "Insert chord diagram"
+        )}
+      </button>
+    </>
+  );
+  const toolbar = (
+    <div
+      className={compactExplore ? compact.toolbar : "workbook-toolbar"}
+      role="toolbar"
+      aria-label="Workbook editing tools"
+    >
+      {compactExplore ? (
+        <>
+          <div className={compact.toolGroup}>{historyButtons}</div>
+          <div className={compact.toolGroup}>
+            <select
+              aria-label="Text style"
+              title="Text style"
+              value={toolbarState?.heading ? "heading" : "paragraph"}
+              onChange={(event) => {
+                if (event.target.value === "heading")
+                  editor.chain().focus().setHeading({ level: 2 }).run();
+                else editor.chain().focus().setParagraph().run();
+              }}
+            >
+              <option value="paragraph">Paragraph</option>
+              <option value="heading">Heading</option>
+            </select>
+          </div>
+          <div className={compact.toolGroup}>{formatButtons}</div>
+          <div className={compact.toolGroup}>{insertButtons}</div>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            aria-pressed={toolbarState?.paragraph ?? false}
+            onClick={() => editor.chain().focus().setParagraph().run()}
+          >
+            Paragraph
+          </button>
+          <button
+            type="button"
+            aria-pressed={toolbarState?.heading ?? false}
+            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+          >
+            Heading
+          </button>
+          {formatButtons}
+          {historyButtons}
+          {insertButtons}
+        </>
+      )}
+    </div>
+  );
+  return (
+    <section
+      className={compactExplore ? `workbook-prototype ${compact.sheet}` : "workbook-prototype"}
+      aria-labelledby={compactExplore ? "explore-editor-title" : "workbook-title"}
+    >
+      {compactExplore ? (
+        <header className={compact.header}>
+          <div className={compact.meta}>
+            <div className={compact.trail}>
+              {backToActivity}
+              <span className={compact.book} title={workbookTitle}>
+                <NavigationIcon icon="workbooks" />
+                <span>{workbookTitle}</span>
+              </span>
+            </div>
+            {saveStatus}
+            {actionsMenu}
+          </div>
+          <h2
+            id="explore-editor-title"
+            className={compact.title}
+            aria-label={activePage.title || "Untitled page"}
+          >
+            <label title="Edit page title">
+              <span className={compact.titleField}>
+                <span aria-hidden="true">{activePage.title || "Untitled page"} </span>
+                <textarea
+                  aria-label="Page title"
+                  rows={1}
+                  value={activePage.title}
+                  placeholder="Untitled page"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  onChange={(event) => renamePage(event.target.value.replace(/[\r\n]+/g, " "))}
+                />
+              </span>
+              <ToolIcon name="pencil" />
+            </label>
+          </h2>
+        </header>
+      ) : (
+        <header className="workbook-header">
+          <div>
+            <span className="eyebrow">
+              {persistent ? "Player workbook" : "Non-production prototype"}
+            </span>
+            {singlePage ? (
+              <h2 id="workbook-title">{workbookTitle}</h2>
+            ) : (
+              <h1 id="workbook-title">
+                {persistent ? workbookTitle : "Interactive Workbook Editor"}
+              </h1>
+            )}
+            <p>
+              {persistent
+                ? "Your structured pages autosave after the server accepts each revision."
+                : "Test one continuous document with rich text, tablature, and chord diagrams. Nothing is saved remotely."}
+            </p>
+          </div>
+          {!persistent ? (
+            <label>
+              Workbook title
+              <input defaultValue="Guitar ideas" />
+            </label>
+          ) : null}
+        </header>
+      )}
+      {!compactExplore && saveStatus}
       <div
         className={singlePage ? "workbook-layout workbook-layout--single-page" : "workbook-layout"}
       >
-        {!singlePage && (
+        {!singlePage && !compactExplore && (
           <nav
             className="workbook-pages"
             aria-label={persistent ? "Workbook pages" : "Temporary workbook pages"}
@@ -1524,216 +1992,62 @@ export function WorkbookEditorPrototype({
             <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
               + New page
             </button>
-            <div
-              className={`workbook-page-actions ${pageActionsOpen ? "is-open" : ""}`}
-              ref={pageActionsRef}
-            >
-              <button
-                className="workbook-page-actions__toggle"
-                type="button"
-                aria-expanded={pageActionsOpen}
-                aria-controls="workbook-page-actions-menu"
-                onClick={() => setPageActionsOpen((open) => !open)}
-              >
-                Page actions <span aria-hidden="true">▾</span>
-              </button>
-              <div id="workbook-page-actions-menu" role="group" aria-label="Selected page actions">
-                {persistent ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={activeIndex === 0 || dirtyPageIds.size > 0}
-                      onClick={() => {
-                        setPageActionsOpen(false);
-                        void movePage(activePageId, -1);
-                      }}
-                    >
-                      Move page earlier
-                    </button>
-                    <button
-                      type="button"
-                      disabled={activeIndex === pages.length - 1 || dirtyPageIds.size > 0}
-                      onClick={() => {
-                        setPageActionsOpen(false);
-                        void movePage(activePageId, 1);
-                      }}
-                    >
-                      Move page later
-                    </button>
-                  </>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPageActionsOpen(false);
-                    void duplicatePage();
-                  }}
-                >
-                  Duplicate page
-                </button>
-                <button
-                  type="button"
-                  disabled={pages.length === 1}
-                  onClick={() => {
-                    setPageActionsOpen(false);
-                    void deletePage();
-                  }}
-                >
-                  Delete page
-                </button>
-              </div>
-            </div>
+            {actionsMenu}
           </nav>
         )}
         <div className="workbook-editor-area">
-          <label className="workbook-page-title">
-            Page title
-            <input
-              value={activePage.title}
-              onChange={(event) => {
-                const title = event.target.value;
-                setPages((items) =>
-                  items.map((page) => (page.id === activePageId ? { ...page, title } : page)),
-                );
-                if (persistent) markDirty(activePageId);
-              }}
-            />
-          </label>
-          {activities.length > 0 &&
-            (dirtyPageIds.size > 0 ? (
-              <p>Saving your edits…</p>
-            ) : (
-              activities.map(({ activity, id }) => (
-                <p key={id}>
-                  <WorkbookActivityLink activity={activity} pageId={activePageId} blockId={id} />
-                </p>
-              ))
-            ))}
-          {activeArpeggio && (
-            <p>
-              {dirtyPageIds.size === 0 ? (
-                <WorkbookArpeggioLink pageId={activePageId} />
-              ) : (
-                "Save pending · the builder link will be available when your edits are saved."
-              )}
-            </p>
-          )}
-          <div className="workbook-toolbar" role="toolbar" aria-label="Workbook editing tools">
-            <button
-              type="button"
-              aria-pressed={toolbarState?.paragraph ?? false}
-              onClick={() => editor.chain().focus().setParagraph().run()}
-            >
-              Paragraph
-            </button>
-            <button
-              type="button"
-              aria-pressed={toolbarState?.heading ?? false}
-              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            >
-              Heading
-            </button>
-            <button
-              type="button"
-              aria-pressed={toolbarState?.bold ?? false}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-            >
-              Bold
-            </button>
-            <button
-              type="button"
-              aria-pressed={toolbarState?.italic ?? false}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-            >
-              Italic
-            </button>
-            <button
-              type="button"
-              aria-pressed={toolbarState?.bulletList ?? false}
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
-            >
-              Bullets
-            </button>
-            <button
-              type="button"
-              aria-pressed={toolbarState?.orderedList ?? false}
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            >
-              Numbered
-            </button>
-            <button
-              type="button"
-              disabled={!toolbarState?.canUndo}
-              onClick={() => editor.chain().focus().undo().run()}
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              disabled={!toolbarState?.canRedo}
-              onClick={() => editor.chain().focus().redo().run()}
-            >
-              Redo
-            </button>
-            <button type="button" onClick={() => insertMusical("tab")}>
-              Insert tablature
-            </button>
-            <button type="button" onClick={() => insertMusical("chord")}>
-              Insert chord diagram
-            </button>
-          </div>
-          <EditorContent editor={editor} />
-          <section className="workbook-json" aria-labelledby="json-title">
-            <div>
-              <h2 id="json-title">Document JSON round trip</h2>
-              <p>
-                Display or download the active page only. Import JSON text or a local JSON file;
-                files stay in this browser and are limited to 1 MB.
-              </p>
-            </div>
-            <div className="workbook-json__actions">
-              <button type="button" onClick={exportJson}>
-                Display document JSON
-              </button>
-              <button type="button" onClick={downloadJson}>
-                Download JSON file
-              </button>
-              <button type="button" onClick={importJsonText}>
-                Import JSON text
-              </button>
-              <label className="workbook-file-import">
-                Import JSON file
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={(event) => {
-                    void importJsonFile(event.target.files?.[0]);
-                    event.target.value = "";
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  const document = starterWorkbookDocument();
-                  editor.commands.setContent(workbookToEditorJson(document));
-                  setJsonText("");
-                  setStatus("Prototype page reset");
-                }}
-              >
-                Reset prototype
-              </button>
-            </div>
-            <label>
-              Workbook document JSON
-              <textarea
-                spellCheck={false}
-                value={jsonText}
-                onChange={(event) => setJsonText(event.target.value)}
-                placeholder="Exported workbook document JSON appears here"
+          {!compactExplore && (
+            <label className="workbook-page-title">
+              Page title
+              <input
+                value={activePage.title}
+                onChange={(event) => renamePage(event.target.value)}
               />
             </label>
-          </section>
+          )}
+          {!compactExplore && sourceLinks}
+          {toolbar}
+          {lessonIntro && (
+            <div className={compact.lessonDetails}>
+              <button
+                type="button"
+                aria-label="Lesson details"
+                aria-expanded={detailsOpen}
+                aria-controls="explore-page-content"
+                onClick={() => setOpenLessonFor(detailsOpen ? null : activePageId)}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                >
+                  <path d="m5 3 5 5-5 5" />
+                </svg>
+                Lesson details
+              </button>
+              {lessonIntro.status === "DRAFT_REVIEW" && <span>Preview draft</span>}
+            </div>
+          )}
+          <EditorContent
+            editor={editor}
+            id={compactExplore ? "explore-page-content" : undefined}
+            className={compactExplore ? compact.document : undefined}
+            data-fold-details={lessonIntro && !detailsOpen ? true : undefined}
+            data-fold-title={lessonIntro && !detailsOpen && foldTitle ? true : undefined}
+          />
+          {compactExplore && sourceLinks}
+          {compactExplore ? (
+            <details className={compact.data}>
+              <summary>Page data</summary>
+              {pageData}
+            </details>
+          ) : (
+            pageData
+          )}
         </div>
       </div>
     </section>
