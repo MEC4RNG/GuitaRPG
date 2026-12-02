@@ -10,7 +10,7 @@ import { resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { questCriterionLabel } from "@/lib/ux/quest-discovery";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex-reference";
 import { CodexV2Reference } from "@/components/codex-v2-reference";
@@ -119,9 +119,19 @@ export function QuestJourneySurface({
   const [error, setError] = useState<string | null>(null);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [toolkitTopicKey, setToolkitTopicKey] = useState<string | null>(null);
-  const [referenceOpen, setReferenceOpen] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches,
-  );
+  const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
+  const [roomForReference, setRoomForReference] = useState(false);
+  const referenceOpen = referenceChoice ?? roomForReference;
+  const observeReferenceWidth = useCallback((shell: HTMLElement | null) => {
+    if (!shell) return;
+    const observer = new ResizeObserver(([entry]) => {
+      // Match the 56rem container query that puts the reference beside the editor.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setRoomForReference(entry.contentRect.width >= 56 * rem);
+    });
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, []);
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
   const [referenceView, setReferenceView] = useState<"reference" | "notes">("reference");
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
@@ -348,6 +358,13 @@ export function QuestJourneySurface({
     );
   const { quest, journey } = detail;
   const guided = atlas ? resolvePathQuest(quest) : null;
+  const guidedReference = guided && {
+    pathSlug: guided.path.slug,
+    version: guided.path.version,
+    stepSlug: guided.step.slug,
+    selectedRecordingId,
+    onSelectRecording: setSelectedRecordingId,
+  };
   const guidedPanel = guided && journey.currentStage !== "MAP";
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
@@ -747,15 +764,8 @@ export function QuestJourneySurface({
               Notes
             </button>
           </div>
-          {referenceOpen && referenceView === "reference" && (
-            <GuidedQuestReference
-              selectedRecordingId={selectedRecordingId}
-              onSelectRecording={setSelectedRecordingId}
-              pathSlug={guided.path.slug}
-              version={guided.path.version}
-              stepSlug={guided.step.slug}
-              placement="panel"
-            />
+          {referenceOpen && referenceView === "reference" && guidedReference && (
+            <GuidedQuestReference {...guidedReference} placement="panel" />
           )}
           <div hidden={referenceView !== "notes"}>
             <GuidedQuestNotes
@@ -937,6 +947,7 @@ export function QuestJourneySurface({
   return (
     <section
       className={`generate-stack journey-shell${atlas ? " journey-shell--atlas" : ""}`}
+      ref={guidedPanel && referenceChoice === null ? observeReferenceWidth : undefined}
       aria-labelledby="quest-journey-title"
       onClickCapture={(event) => {
         if (!editorPending || !(event.target instanceof Element)) return;
@@ -999,7 +1010,12 @@ export function QuestJourneySurface({
           </Link>
         )}
       </div>
-      <header className="journey-header">
+      <header
+        className="journey-header"
+        data-guided-recording={
+          Boolean(guidedReference && journey.currentStage === "MAP") || undefined
+        }
+      >
         <dl className="journey-header__status-strip" aria-label="Quest overview">
           <div
             className="journey-header__stat journey-header__stat--status"
@@ -1030,6 +1046,9 @@ export function QuestJourneySurface({
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
         </div>
+        {guidedReference && journey.currentStage === "MAP" && (
+          <GuidedQuestReference {...guidedReference} placement="header" />
+        )}
         <div
           className="journey-header__topics"
           aria-label="Quest challenge items"
@@ -1153,17 +1172,10 @@ export function QuestJourneySurface({
         })}
       </nav>
 
-      {guided && journey.currentStage === "MAP" && (
+      {guided && guidedReference && journey.currentStage === "MAP" && (
         <div className={guidedStyles.mapMaterials}>
           <GuidedQuestBrief step={guided.step} />
-          <GuidedQuestReference
-            selectedRecordingId={selectedRecordingId}
-            onSelectRecording={setSelectedRecordingId}
-            pathSlug={guided.path.slug}
-            version={guided.path.version}
-            stepSlug={guided.step.slug}
-            placement="map"
-          />
+          <GuidedQuestReference {...guidedReference} placement="map" />
         </div>
       )}
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
@@ -1197,7 +1209,7 @@ export function QuestJourneySurface({
               className={`action-button action-button--secondary ${guidedStyles.toggle}`}
               aria-expanded={referenceOpen}
               aria-controls="atlas-quest-inspector"
-              onClick={() => setReferenceOpen(!referenceOpen)}
+              onClick={() => setReferenceChoice(!referenceOpen)}
             >
               {referenceOpen ? "Hide notes and references" : "Show notes and references"}
             </button>

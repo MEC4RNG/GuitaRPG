@@ -199,6 +199,7 @@ test("a guided Quest clear persists on the skill map and reopens the same Journe
 
 test("the guided reference plays the selected tab and survives a Workbook save", async ({
   page,
+  isMobile,
 }) => {
   await completeGuestOnboarding(page);
   await page.goto("/learn/paths");
@@ -207,12 +208,38 @@ test("the guided reference plays the selected tab and survives a Workbook save",
     .getByRole("button", { name: /Open Quest/ })
     .click();
   const music = page.getByRole("region", { name: "Listening and tablature" });
-  const player = music.locator("audio");
+  const recording = page.getByRole("region", { name: "Quest recording" });
+  const player = recording.locator("audio");
+  await expect(player).toBeVisible();
+  const questUrl = page.url();
+  const viewports = isMobile
+    ? [[390, 844]]
+    : [
+        [1024, 768],
+        [1366, 768],
+        [390, 844],
+      ];
+  for (const [width, height] of viewports) {
+    await page.setViewportSize({ width, height });
+    await page.goto(questUrl);
+    await expect(player).toBeInViewport({ ratio: 1 });
+    // An on-screen box can still have its play button covered by fixed navigation.
+    await expect
+      .poll(() =>
+        player.evaluate((audio) => {
+          const { left, top, height } = audio.getBoundingClientRect();
+          const target = document.elementFromPoint(left + 20, top + height / 2);
+          return target === audio || audio.contains(target);
+        }),
+      )
+      .toBe(true);
+    await expect(page.locator("main audio")).toHaveCount(1);
+  }
   const source = "/audio/triad-navigator/build-two-triads.mp3";
   await expect(player).toHaveAttribute("src", source);
   await expect(music.getByText(/Read the numbered columns/)).toBeVisible();
   await expect(music.getByRole("table").first().getByRole("rowheader")).toHaveCount(6);
-  await music.getByLabel("Loop recording").check();
+  await recording.getByLabel("Loop recording").check();
   await expect(player).toHaveJSProperty("loop", true);
   await player.evaluate(async (audio: HTMLAudioElement) => {
     audio.muted = true;
@@ -221,11 +248,14 @@ test("the guided reference plays the selected tab and survives a Workbook save",
   await expect
     .poll(() => player.evaluate((audio: HTMLAudioElement) => audio.currentTime))
     .toBeGreaterThan(0);
-  await music.getByRole("button", { name: /Frère Jacques/ }).click();
+  await recording.getByRole("button", { name: /Frère Jacques/ }).click();
   await expect(player).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+  await recording.getByRole("link", { name: "View guitar tab" }).click();
+  await expect(page).toHaveURL(/#guided-quest-tab$/);
+  await expect(music.getByRole("table").first()).toBeInViewport();
   const melody = music.getByRole("rowheader", { name: "String 1, E4" }).locator("..");
   await expect(melody.getByRole("cell")).toHaveText(["0", "2", "4", "0"]);
-  await music.getByRole("button", { name: "Quest example" }).click();
+  await recording.getByRole("button", { name: "Quest example" }).click();
   await music.getByRole("button", { name: "Save this example to a workbook" }).click();
   const form = music.getByRole("form", { name: "Save example to a workbook" });
   await form.getByRole("combobox").selectOption("quick-notes");
@@ -249,12 +279,22 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
     .getByRole("article", { name: "Change one note" })
     .getByRole("button", { name: /Open Quest/ })
     .click();
-  await page.getByRole("button", { name: /Frère Jacques/ }).click();
+  await page
+    .getByRole("region", { name: "Quest recording" })
+    .getByRole("button", { name: /Frère Jacques/ })
+    .click();
+  await page.setViewportSize({ width: 390, height: 844 });
   const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
   await stages.getByRole("button", { name: /Explore/ }).click();
   const toggle = page.getByRole("button", { name: /(show|hide) notes and references/i });
   const panel = page.getByRole("complementary", { name: "Notes and references" });
   const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(panel.getByRole("button", { name: /Frère Jacques/ })).toBeVisible();
   await expect(panel.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
@@ -265,6 +305,9 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
     .poll(async () => (await canvas.boundingBox())!.width)
     .toBeGreaterThan(openWidth + 160);
   await toggle.click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await panel.getByRole("button", { name: "Notes", exact: true }).click();
   const note = "The third moves one fret while the two outer notes stay still.";
   await panel.getByLabel("Practice note", { exact: true }).fill(note);

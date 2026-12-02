@@ -15,18 +15,28 @@ describe("guided listening and tablature", () => {
         placement: "map",
       }),
     );
+    const header = renderToStaticMarkup(
+      createElement(GuidedQuestReference, {
+        ...path,
+        stepSlug: "build-two-triads",
+        placement: "header",
+      }),
+    );
     const [example, melody] = getGuidedQuestExamples(
       path.pathSlug,
       path.version,
       "build-two-triads",
     );
-    expect(html).toContain(`src="${example.recording.src}"`);
-    expect(html).toContain(melody.title);
-    expect(html).not.toContain(`src="${melody.recording.src}"`);
+    expect(header).toContain(`src="${example.recording.src}"`);
+    expect(header).toContain('href="#guided-quest-tab"');
+    expect(html).toContain('id="guided-quest-tab"');
+    expect(html).not.toContain("<audio");
+    expect(header).toContain(melody.title);
+    expect(header).not.toContain(`src="${melody.recording.src}"`);
     expect(html).toContain('aria-label="Column 1"');
     expect(html).toContain('aria-label="String 1, E4"');
     expect(html).toContain("fret 5 on G3");
-    expect(html).toContain("Loop recording");
+    expect(header).toContain("Loop recording");
     expect(html).toContain("How to read this tab");
   });
 
