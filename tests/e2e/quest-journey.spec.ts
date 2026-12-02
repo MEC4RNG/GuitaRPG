@@ -83,33 +83,34 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
     "data-lifecycle",
     "ACTIVE",
   );
-  const headerGeometry = await page.locator(".journey-header").evaluate((header) => {
-    const region = (selector: string) => {
-      const element = header.querySelector(selector);
-      if (!element) throw new Error(`Missing header region: ${selector}`);
-      return element.getBoundingClientRect();
-    };
-    const strip = region(".journey-header__status-strip");
-    const intro = region(".journey-header__intro");
-    const challenges = region(".journey-header__topics");
-    return {
-      stripBeforeTitle: strip.bottom < intro.top,
-      titleBeforeChallenges: intro.bottom < challenges.top,
-      stripFitsCard: strip.right <= header.getBoundingClientRect().right + 1,
-      noStripOverflow:
-        (header.querySelector(".journey-header__status-strip")?.scrollWidth ?? Infinity) <=
-        (header.querySelector(".journey-header__status-strip")?.clientWidth ?? 0) + 1,
-    };
-  });
-  expect(headerGeometry).toEqual({
-    stripBeforeTitle: true,
-    titleBeforeChallenges: true,
-    stripFitsCard: true,
-    noStripOverflow: true,
-  });
+  const header = page.locator(".journey-header");
+  await expect(header.locator(".journey-header__topics")).toHaveCount(0);
+  await expect(overview).toBeVisible();
+  expect(
+    await overview.evaluate((strip) => {
+      const card = strip.closest("header")!.getBoundingClientRect();
+      const rect = strip.getBoundingClientRect();
+      return (
+        rect.left >= card.left &&
+        rect.right <= card.right &&
+        strip.scrollWidth <= strip.clientWidth + 1
+      );
+    }),
+  ).toBe(true);
+  const mapRail = page.getByRole("region", { name: "Map the Quest", exact: true });
+  const topics = mapRail.locator('button[aria-controls^="component-"]');
+  async function openComponents() {
+    const show = page.getByRole("button", { name: "Show components", exact: true });
+    if (await show.isVisible()) await show.click();
+  }
+  async function openMapReferences() {
+    const show = page.getByRole("button", { name: "Show Quest references", exact: true });
+    if (await show.isVisible()) await show.click();
+  }
+  await openComponents();
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
-  const primaryTopic = page.locator(".journey-header__topics button").first();
-  await expect(primaryTopic).toHaveAttribute("aria-pressed", "true");
+  const primaryTopic = topics.first();
+  await expect(primaryTopic).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".map-topic__summary")).toBeVisible();
   await expect(page.getByRole("heading", { name: "What it is" })).toHaveCount(0);
   const mapReference = page
@@ -120,11 +121,12 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(mapReference).toBeFocused();
-  await expect(primaryTopic).toHaveAttribute("aria-pressed", "true");
+  await expect(primaryTopic).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".mec-stage", { hasText: "Map" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await openMapReferences();
   await expect(page.getByRole("heading", { name: "Linked pages" })).toBeVisible();
   await page.getByRole("link", { name: "Open or link a Workbook" }).click();
   await expect(page).toHaveURL(/\/workbooks\?quest=[0-9a-f-]+&stage=MAP&relationship=REFERENCE/);
@@ -135,10 +137,13 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(page.getByText("Page linked to this Quest Journey.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Return to Journey" }).click();
   await expect(page).toHaveURL(`/quest/${questId}`);
+  await expect(mapRail).toBeVisible();
+  await openMapReferences();
   await expect(page.locator(".journey-practice li a").first()).toBeVisible();
-  const anotherTopic = page.locator(".journey-header__topics button").nth(1);
+  await openComponents();
+  const anotherTopic = topics.nth(1);
   await anotherTopic.click();
-  await expect(anotherTopic).toHaveAttribute("aria-pressed", "true");
+  await expect(anotherTopic).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".mec-stage", { hasText: "Map" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -156,35 +161,32 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(page.locator(".map-topic__level-actions button")).toBeEnabled();
   await expectAccessible(page, "Quest Journey Map");
 
-  await page.locator(".journey-header__topics button").first().click();
+  await primaryTopic.click();
   await page.locator(".map-topic__level-actions button").click();
-  await expect(page.getByRole("heading", { name: "Explore the Quest ingredients" })).toBeVisible();
+  const exploreRail = page.getByRole("region", { name: "Explore the Quest", exact: true });
+  await expect(exploreRail).toBeVisible();
+  await openComponents();
+  await expect(exploreRail.getByLabel("Activity level")).toBeVisible();
+  await expect(exploreRail.getByLabel("Learning activity")).toBeVisible();
   await expect(page.locator(".journey-tempo")).toHaveCount(0);
-  const firstModule = page.locator(".explore-module").first();
-  await expect(firstModule.locator(".explore-module__disclosure")).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await expect(
-    firstModule.locator(".explore-module__heading .explore-module__reorder"),
-  ).toBeVisible();
-  await firstModule.locator("summary").filter({ hasText: "Use an existing Page" }).click();
-  await expect(firstModule.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
-  const pointer = await firstModule
-    .locator(".explore-module__disclosure")
-    .evaluate((node) => getComputedStyle(node).cursor);
-  expect(pointer).toBe("pointer");
-  await expectNoHorizontalOverflow(page);
-
-  const primaryModule = page.locator(".explore-module__disclosure").first();
+  const primaryModule = exploreRail.locator('button[aria-controls^="component-"]').first();
+  await expect(primaryModule).toHaveAttribute("aria-expanded", "true");
+  await expect(primaryModule).toHaveCSS("cursor", "pointer");
+  await exploreRail.getByRole("button", { name: /^Add page to / }).click();
+  const dialog = page.getByRole("dialog", { name: /^Add page to / });
+  await dialog.getByRole("button", { name: "Link existing page" }).click();
+  await expect(dialog.getByRole("searchbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await primaryModule.click();
   await expect(primaryModule).toHaveAttribute("aria-expanded", "false");
   await primaryModule.click();
   await expect(primaryModule).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("No module-assigned pages yet.")).toBeVisible();
+  await expect(exploreRail.getByText("No linked pages yet.")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Quest Journey Explore");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Explore the Quest ingredients" })).toBeVisible();
+  await expect(exploreRail).toBeVisible();
   const mobileCodex = page
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("link", { name: "Codex", exact: true });
@@ -193,9 +195,7 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
     await expect(page).toHaveURL(/\/codex$/);
     await page.goBack();
     await expect(page).toHaveURL(`/quest/${questId}`);
-    await expect(
-      page.getByRole("heading", { name: "Explore the Quest ingredients" }),
-    ).toBeVisible();
+    await expect(exploreRail).toBeVisible();
     await expect(page.locator(".journey-header__stat--status")).toHaveAttribute(
       "data-lifecycle",
       "ACTIVE",
@@ -238,7 +238,9 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   );
 
   await page.locator(".mec-stage", { hasText: "Map" }).click();
-  await expect(page.locator(".journey-header__topics button").first()).toBeVisible();
+  await expect(mapRail).toBeVisible();
+  await openComponents();
+  await expect(primaryTopic).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole("button", { name: "Start Practice" }).click();
@@ -254,6 +256,8 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
 
   await page.goto(`/quest/${questId}`);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.locator(".journey-header__topics button").first()).toBeVisible();
+  await expect(mapRail).toBeVisible();
+  await openComponents();
+  await expect(primaryTopic).toBeVisible();
   await expect(page.getByRole("link", { name: "Session Workbook" })).toBeVisible();
 });

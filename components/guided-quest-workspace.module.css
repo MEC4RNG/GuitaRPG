@@ -1,13 +1,3 @@
-.mapMaterials {
-  display: grid;
-  align-items: start;
-  gap: var(--space-4);
-}
-
-.mapMaterials > * {
-  min-width: 0;
-}
-
 .toggle {
   margin-inline-start: auto;
 }
@@ -77,23 +67,280 @@
   white-space: pre-line;
 }
 
+.rail,
+.component,
+.componentBody,
+.activityPicker,
+.pageReference,
+.componentReference {
+  min-width: 0;
+}
+.rail {
+  color: var(--surface-text);
+  background: var(--sa-panel, #171e23);
+  border: 1px solid var(--sa-border-subtle, #3b4b54);
+  border-radius: var(--sa-radius, 0.75rem);
+  overflow: clip;
+}
+.railHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.8rem;
+}
+.railHeading h2,
+.panel h2 {
+  margin: 0;
+  color: var(--surface-text);
+  font: 500 1.3rem/1.2 var(--sa-font-display, Georgia, serif);
+}
+.mobileToggle,
+.reorder button {
+  font-size: 0.85rem;
+  color: var(--surface-accent);
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.railBody {
+  padding: 0 0.6rem 0.65rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.railBody[data-mobile-open="false"] {
+  display: none;
+}
+.component {
+  background: var(--surface-bg);
+  border: 1px solid var(--sa-border-subtle, #3b4b54);
+  border-radius: 0.5rem;
+  overflow: clip;
+}
+.component[data-current] {
+  border-color: var(--surface-accent);
+}
+.componentTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  gap: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.componentTitle small,
+.componentTitle strong {
+  display: block;
+}
+.componentTitle small,
+.pageReference small {
+  color: var(--surface-muted);
+  font-size: 0.76rem;
+}
+.componentTitle strong {
+  font-size: 0.91rem;
+  line-height: 1.3;
+}
+.component[data-current] .componentTitle {
+  color: var(--surface-accent);
+}
+.chevron {
+  font-size: 1rem;
+}
+.componentBody {
+  padding: 0.1rem 0.65rem 0.65rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.componentBody[hidden] {
+  display: none;
+}
+.componentBody p,
+.componentReference p,
+.pageReference small {
+  margin: 0;
+  line-height: 1.45;
+  font-size: 0.88rem;
+}
+.componentBody p {
+  color: var(--surface-muted);
+}
+.pageList {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.pageList button {
+  width: 100%;
+  min-height: 2.75rem;
+  background: var(--surface-raised);
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.35rem;
+  color: var(--surface-text);
+  cursor: pointer;
+}
+.activityPicker {
+  display: grid;
+  gap: 0.45rem;
+}
+.activityPicker h3 {
+  margin: 0.2rem 0;
+  font-size: 0.95rem;
+}
+.activityPicker label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+.activityPicker select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.35rem;
+  color: var(--surface-text);
+  background: var(--surface-raised);
+  font: inherit;
+}
+.reorder {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+.reorder button:disabled {
+  opacity: 0.5;
+}
+.panel.panel {
+  align-content: start;
+}
+.pageReference {
+  display: grid;
+  gap: 0.75rem;
+  scroll-margin-block-start: calc(var(--topbar-height, 4.5rem) + 1rem);
+}
+.pageReference h3 {
+  margin: 0.2rem 0;
+}
+.pageReference > header button {
+  margin-top: 0;
+}
+.pageReference :global(.workbook-display) {
+  padding: 0.7rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.readingHeader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.readingHeader h2 {
+  margin-block: 0.3rem 0;
+}
+.shortcuts.shortcuts {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.4rem;
+  margin-block: -0.5rem;
+}
+.shortcuts.shortcuts > * {
+  min-height: 2.75rem;
+  margin-block: 0;
+}
+.shortcuts.shortcuts > a,
+.shortcuts.shortcuts > button {
+  font-size: 0.85rem;
+}
+.shortcuts.shortcuts > button {
+  border-color: transparent;
+  background: transparent;
+  padding: 0 0.4rem;
+  color: var(--surface-accent);
+}
+
+.workspace.workspace > :global(.journey-canvas),
+.workspace.workspace > .panel {
+  min-width: 0;
+  scroll-margin-block-start: calc(var(--topbar-height, 4.5rem) + 1rem);
+}
+.workspace.workspace > :global(.journey-canvas) {
+  padding: clamp(0.75rem, 1.5vw, 1.25rem);
+  background: var(--sa-panel, #171e23);
+}
+.workspace :global(.atlas-lesson > header),
+.workspace :global(.atlas-free-activity),
+.workspace :global(.map-topic__summary) {
+  padding: clamp(0.9rem, 1.7vw, 1.35rem);
+  border: 1px solid #cab999;
+  border-radius: 0.55rem;
+  background: var(--sa-paper, #f4eee2);
+  color: var(--sa-paper-text, #243132);
+}
+.workspace :global(.atlas-free-activity) {
+  --surface-muted: #465450;
+}
+.workspace :global(.atlas-lesson > header p),
+.workspace :global(.atlas-free-activity > p),
+.workspace :global(.map-topic__summary > p) {
+  color: #394a46;
+}
+.workspace .readingHeader > div p {
+  color: #394a46;
+}
+.workspace :global(.map-topic__summary button) {
+  color: #394e47;
+}
+.workspace :global(.atlas-free-activity > details[open]) {
+  color: var(--surface-text);
+  background: var(--surface-panel);
+  padding: 0.65rem;
+  border-radius: 0.4rem;
+}
 @container atlas-journey (min-width: 56rem) {
-  .workspace.workspace[data-reference-open="true"] {
-    grid-template-columns: minmax(0, 1fr) clamp(19rem, 32cqi, 25rem);
+  .workspace.workspace[data-reference-open] {
+    grid-template-columns: clamp(12.5rem, 19cqi, 17rem) minmax(0, 1fr);
+    gap: clamp(0.55rem, 1.1cqi, 1rem);
   }
-  .workspace > :global(.journey-canvas) {
+  .workspace.workspace[data-reference-open="true"] {
+    grid-template-columns: clamp(12.5rem, 19cqi, 17rem) minmax(0, 1fr) clamp(14rem, 23cqi, 21rem);
+  }
+  .workspace > .rail {
     grid-column: 1;
     grid-row: 1;
   }
-  .workspace > .panel {
+  .workspace > :global(.journey-canvas) {
     grid-column: 2;
     grid-row: 1;
   }
-  .mapMaterials {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .workspace > .panel {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .workspace > .rail,
+  .workspace > .panel {
+    position: sticky;
+    top: calc(var(--topbar-height, 4.5rem) + 0.5rem);
+    max-height: calc(100dvh - var(--topbar-height, 4.5rem) - 1rem);
+    overflow-y: auto;
+    overscroll-behavior-block: contain;
+  }
+  .mobileToggle {
+    display: none;
+  }
+  .railBody[data-mobile-open] {
+    display: grid;
   }
 }
-
 @container atlas-journey (max-width: 35rem) {
   .toggle {
     margin-inline-start: 0;

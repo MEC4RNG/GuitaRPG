@@ -21,7 +21,9 @@ export function MobileNavigationMenu({
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 64rem)");
     const closeOnDesktop = () => {
-      if (desktop.matches && dialogRef.current?.open) dialogRef.current.close();
+      if (dialogRef.current?.open && !triggerRef.current?.getClientRects().length) {
+        dialogRef.current.close();
+      }
     };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);

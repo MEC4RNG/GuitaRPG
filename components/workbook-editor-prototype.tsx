@@ -15,6 +15,7 @@ import { Plugin } from "@tiptap/pm/state";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
+import { readComponentSource } from "@/lib/workbook/quest-component";
 import { readReferenceRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookRecording } from "./workbook-recording";
 import { readActivityBlock, workbookActivities } from "@/lib/workbook/codex-activity";
@@ -970,6 +971,13 @@ function UnsupportedView({ node }: NodeViewProps) {
   const phrase = useMemo(() => readArpeggioBlock(node.attrs.original), [node.attrs.original]);
   const activity = useMemo(() => readActivityBlock(node.attrs.original), [node.attrs.original]);
   const recording = readReferenceRecording(node.attrs.original);
+  const component = readComponentSource(node.attrs.original);
+  if (component)
+    return (
+      <NodeViewWrapper contentEditable={false}>
+        <small>Quest component · {component.name}</small>
+      </NodeViewWrapper>
+    );
   if (recording)
     return (
       <NodeViewWrapper className="workbook-music-block" contentEditable={false}>

@@ -1,3 +1,4 @@
+import { readComponentSource } from "@/lib/workbook/quest-component";
 import { readReferenceRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookRecording } from "./workbook-recording";
 import { DisplayTab } from "./workbook-display-tab";
@@ -118,6 +119,8 @@ export function WorkbookDisplay({
           case "chord_diagram":
             return <DisplayChord key={block.id} block={block} />;
           case "unsupported": {
+            const component = readComponentSource(block.original);
+            if (component) return <small key={block.id}>Quest component · {component.name}</small>;
             const recording = readReferenceRecording(block.original);
             if (recording) return <WorkbookRecording key={block.id} recording={recording} />;
             const activity = readActivityBlock(block.original);

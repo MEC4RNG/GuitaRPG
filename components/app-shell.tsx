@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import {
+  desktopNavigationLayout,
   findActiveNavigationItem,
   getNavigationItem,
   NAVIGATION_GROUPS,
@@ -14,6 +15,7 @@ import {
 import { MobileNav } from "./mobile-nav";
 import { MobileNavigationMenu } from "./mobile-navigation-menu";
 import { Sidebar } from "./sidebar";
+import { AtlasCompass } from "./studio-atlas-primitives";
 import { CodexPeekProvider } from "./codex-peek";
 
 type AppShellProps = {
@@ -40,7 +42,8 @@ export function AppShell({
       firstNotes ||
       pathname === "/learn/paths" ||
       pathname === "/workshop" ||
-      pathname.startsWith("/workbooks/"));
+      pathname.startsWith("/quest/") ||
+      workbookRoute);
   const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";
   const groups = atlas ? studioNavigationGroups(atlasHome, arpeggioBuilder) : NAVIGATION_GROUPS;
   const items = groups.flatMap((group) => group.items);
@@ -51,14 +54,18 @@ export function AppShell({
     ? "Develop"
     : groups.find((group) => active && group.items.includes(active))?.label;
   const workspaceTitle = workbookRoute
-    ? "Sound Uncharted · Workbooks"
+    ? atlas
+      ? "Workbooks"
+      : "Sound Uncharted · Workbooks"
     : firstNotes
       ? "First notes"
-      : atlas && pathname === "/onboarding"
-        ? "Player setup"
-        : atlas && pathname.startsWith("/session/")
-          ? "Practice session"
-          : current.label;
+      : atlas && pathname.startsWith("/quest/")
+        ? "Quest Journey"
+        : atlas && pathname === "/onboarding"
+          ? "Player setup"
+          : atlas && pathname.startsWith("/session/")
+            ? "Practice session"
+            : current.label;
   const workbookWorkspace = workbookRoute || (atlas && pathname === "/workshop");
   const prototypeClass =
     pathname === "/prototype/workbook" || pathname === "/workbooks"
@@ -69,6 +76,7 @@ export function AppShell({
     <div
       className={`app-shell app-shell--${surface}${prototypeClass}${workbookWorkspace ? " app-shell--workbook-workspace" : ""}${atlas ? " app-shell--atlas" : ""}${atlas && collapsed ? " app-shell--atlas-compact" : ""}`}
       data-surface={surface}
+      data-desktop-navigation={atlas ? desktopNavigationLayout(pathname) : undefined}
     >
       <CodexPeekProvider>
         <div className="app-shell__frame">
@@ -89,7 +97,17 @@ export function AppShell({
             <header
               className={atlas && pathname === "/workshop" ? "topbar topbar--workshop" : "topbar"}
             >
-              <div>
+              {atlas && (
+                <Link
+                  href={atlasHome}
+                  className="focus-home-link"
+                  aria-label="Sound Uncharted home"
+                >
+                  <AtlasCompass />
+                  <span>Sound Uncharted</span>
+                </Link>
+              )}
+              <div className="topbar__location">
                 {atlas ? (
                   groupLabel && <span className="topbar__eyebrow">{groupLabel}</span>
                 ) : (
@@ -103,7 +121,21 @@ export function AppShell({
                 )}
                 <strong>{workspaceTitle}</strong>
               </div>
-              {workbookWorkspace ? (
+              {atlas ? (
+                <nav className="focus-header-links" aria-label="Application navigation">
+                  {items
+                    .filter((item) => ["paths", "quests", "workbooks"].includes(item.icon))
+                    .map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={item.href === active?.href ? "page" : undefined}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                </nav>
+              ) : workbookWorkspace ? (
                 <nav className="workbook-app-navigation" aria-label="Application navigation">
                   {items.map((item) => (
                     <Link

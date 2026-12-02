@@ -122,3 +122,81 @@
     padding: 0;
   }
 }
+
+.focus-home-link,
+.focus-header-links {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .app-shell--atlas:is(
+    [data-desktop-navigation="focus"],
+    [data-desktop-navigation="workbooks"]:has([data-workbook-focused])
+  ) {
+    --sidebar-width: 0px;
+    --desktop-rail: none;
+    --desktop-header-links: flex;
+  }
+  .app-shell--atlas .sidebar {
+    display: var(--desktop-rail, block);
+  }
+  .app-shell--atlas .app-shell__workspace {
+    margin-inline-start: var(--sidebar-width);
+    width: auto;
+  }
+  .app-shell--atlas .topbar {
+    flex-wrap: nowrap;
+    gap: 1.25rem;
+  }
+  .app-shell--atlas .focus-home-link,
+  .app-shell--atlas .focus-header-links,
+  .app-shell--atlas .mobile-menu-button {
+    display: var(--desktop-header-links, none);
+  }
+  .focus-home-link {
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    border-inline-end: 1px solid var(--sa-border-subtle);
+    padding-inline-end: 1.25rem;
+    color: var(--sa-text);
+    font:
+      600 1.15rem/1.1 Georgia,
+      serif;
+  }
+  .focus-home-link svg {
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--sa-brand);
+  }
+  .focus-header-links {
+    margin-inline-start: auto;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .focus-header-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.7rem;
+    color: var(--sa-text);
+    font-size: 0.92rem;
+    border-radius: 0.35rem;
+  }
+  .focus-header-links a:is(:hover, [aria-current="page"]) {
+    color: var(--sa-brand);
+    background: var(--sa-raised);
+  }
+  .app-shell--atlas .mobile-menu-panel {
+    inset: 4.4rem 1rem auto auto;
+    width: min(32rem, calc(100vw - 2rem));
+    height: auto;
+    max-height: calc(100dvh - 5.5rem);
+    border: 1px solid var(--sa-border-control);
+    border-radius: 0.65rem;
+  }
+  .app-shell--atlas .mobile-menu-group > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

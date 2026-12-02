@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
+import styles from "./guided-quest-workspace.module.css";
 import { CodexV2Reference } from "./codex-v2-reference";
 import type { CodexV2ReferenceBlock } from "@/lib/codex/v2/content";
 import type { CodexLessonWorkbookSource } from "@/lib/workbook/lesson-template";
 
 export function AtlasLessonActivity({
   lesson,
+  bookmark,
   blocks,
   disabled,
   saved,
@@ -16,6 +19,7 @@ export function AtlasLessonActivity({
   onSave,
 }: {
   lesson: CodexLessonWorkbookSource;
+  bookmark?: ReactNode;
   blocks: CodexV2ReferenceBlock[];
   disabled: boolean;
   saved: boolean;
@@ -28,10 +32,15 @@ export function AtlasLessonActivity({
   return (
     <section className="atlas-lesson" aria-labelledby="atlas-lesson-title">
       <header>
-        <p className="eyebrow">
-          Learning activity · {lesson.applicationTitle} · {lesson.level}
-        </p>
-        <h2 id="atlas-lesson-title">{lesson.title}</h2>
+        <div className={styles.readingHeader}>
+          <div>
+            <p className="eyebrow">
+              Learning activity · {lesson.applicationTitle} · {lesson.level}
+            </p>
+            <h2 id="atlas-lesson-title">{lesson.title}</h2>
+          </div>
+          {bookmark}
+        </div>
         <p>{lesson.explanation}</p>
         <p className="atlas-lesson-note">
           {lesson.status === "DRAFT_REVIEW"

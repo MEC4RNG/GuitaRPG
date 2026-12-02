@@ -55,69 +55,142 @@
   border-color: #d6af70;
 }
 
-/* Each revisitable stage uses the same artwork and glyph as the Recent Quests shelf. */
+/* The stage control is a single strip. The selected tab carries the gold accent. */
 .journey-shell--atlas .mec-navigator {
-  border: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
   padding: 0;
-  background: transparent;
-  gap: 0.4rem;
+  overflow: hidden;
+  border: 1px solid var(--sa-border-control);
+  border-radius: 0.55rem;
+  background: #122226;
+}
+.journey-shell--atlas .atlas-stage-control {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.8rem;
+  border: 0;
+  border-radius: 0;
+  isolation: isolate;
+  background: #122226;
+}
+.journey-shell--atlas .atlas-stage-control + .atlas-stage-control {
+  border-inline-start: 1px solid var(--sa-border-control);
+}
+.journey-shell--atlas .atlas-stage-control .atlas-stage-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.journey-shell--atlas .atlas-stage-control .atlas-stage-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding: 0.4rem 0.25rem;
+}
+.journey-shell--atlas .atlas-stage-control[aria-pressed="true"] {
+  color: #152020;
+  background: var(--sa-brand, #d6af70);
+}
+.journey-shell--atlas .atlas-stage-control[aria-pressed="true"] .atlas-stage-art,
+.journey-shell--atlas .atlas-stage-control[aria-pressed="true"]::after {
+  display: none;
+}
+.journey-shell--atlas .atlas-stage-control[aria-pressed="true"] .atlas-stage-icon {
+  color: currentColor;
+}
+.journey-shell--atlas {
+  width: min(100%, 96rem);
+  gap: 0.85rem;
+}
+.journey-shell--atlas > .sa-actions {
+  gap: 0.15rem 1rem;
+}
+.journey-shell--atlas > .sa-actions .text-link {
+  margin: 0;
+}
+.journey-shell--atlas .journey-header {
+  gap: 0.65rem 1.25rem;
+  padding: clamp(0.8rem, 1.5vw, 1.25rem);
+}
+.journey-shell--atlas .journey-header h1 {
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+}
+.journey-shell--atlas .journey-header__status-strip {
+  padding: 0;
+  border: 0;
 }
 @container atlas-journey (min-width: 48rem) {
   .journey-shell--atlas .journey-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-  }
-  .journey-shell--atlas .journey-header__status-strip,
-  .journey-shell--atlas .journey-header__intro {
-    grid-column: 1 / -1;
-  }
-  .journey-shell--atlas .journey-header__actions {
-    justify-content: flex-end;
-    max-width: 20rem;
+    padding: 0.75rem 1rem;
+    grid-template:
+      "intro status" auto
+      "intro actions" auto / minmax(0, 1.15fr) minmax(14rem, 1fr);
+    align-items: center;
   }
   .journey-shell--atlas .journey-header[data-guided-recording] {
-    grid-template-columns: minmax(0, 1.4fr) minmax(19rem, 1fr);
+    grid-template-areas: "intro status" "intro actions" "player player";
   }
-  .journey-header[data-guided-recording] .journey-header__intro {
-    grid-column: 1;
-    align-self: center;
+  .journey-shell--atlas .journey-header__intro {
+    grid-area: intro;
+    gap: 0.2rem;
   }
-  .journey-header[data-guided-recording] .journey-header__actions {
-    justify-self: end;
+  .journey-shell--atlas .journey-header__intro p {
+    max-width: 70ch;
+    line-height: 1.4;
+  }
+  .journey-shell--atlas .journey-header__status-strip {
+    grid-area: status;
+    justify-content: flex-end;
+  }
+  .journey-shell--atlas .journey-header__actions {
+    grid-area: actions;
+    justify-content: flex-end;
+  }
+  .journey-shell--atlas #guided-quest-player {
+    grid-area: player;
   }
 }
-
-@container atlas-journey (max-width: 38rem) {
+@container atlas-journey (min-width: 70rem) {
   .journey-shell--atlas .journey-header {
-    padding: 0.8rem;
-    gap: 0.65rem;
+    grid-template: "intro status actions" auto / minmax(20rem, 1.35fr) minmax(16rem, 1fr) auto;
   }
-  /* Put the instrument controls ahead of the wrapping status badges on phones. */
-  .journey-header[data-guided-recording] .journey-header__intro,
-  .journey-header[data-guided-recording] #guided-quest-player {
+  .journey-shell--atlas .journey-header[data-guided-recording] {
+    grid-template-areas: "intro status actions" "player player player";
+  }
+}
+@container atlas-journey (max-width: 48rem) {
+  .journey-shell--atlas .journey-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .journey-shell--atlas .journey-header__intro,
+  .journey-shell--atlas #guided-quest-player {
     order: -1;
   }
   .journey-shell--atlas .atlas-journey-domain .atlas-domain-art {
     width: 100%;
     mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 15%) 46%, rgb(0 0 0 / 40%));
   }
-  .journey-shell--atlas .journey-header__topics {
-    min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 0.3rem 0.2rem 0.45rem;
-    scroll-padding-inline: 0.2rem;
-    scrollbar-color: #b2986b #243535;
-    scrollbar-width: thin;
-  }
-  .journey-shell--atlas .journey-header .journey-header__topics button {
-    flex: 0 0 auto;
-    max-width: min(73%, 15rem);
-    overflow-wrap: anywhere;
+}
+@media (min-width: 64rem) {
+  .app-shell--atlas .app-content:has(.journey-shell--atlas) {
+    width: min(100%, 100rem);
+    max-width: none;
+    padding: 0.85rem clamp(1rem, 2vw, 2rem) 2rem;
   }
 }
-.journey-shell--atlas .mec-stage:focus-visible,
+.journey-shell--atlas .mec-stage:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+
 .journey-shell--atlas button:focus-visible {
   outline: 2px solid #8fb6e4;
   outline-offset: 3px;

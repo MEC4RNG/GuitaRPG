@@ -123,6 +123,22 @@ const ARPEGGIO_BUILDER: NavigationItem = {
   surface: "codex",
 };
 
+// Collections leave room for the site rail. Detail and practice routes use the header.
+const browseRoutes = new Set([
+  "/",
+  "/prototype/studio-atlas/home",
+  "/quests",
+  "/learn/paths",
+  "/skills",
+  "/codex",
+  "/history",
+]);
+
+export function desktopNavigationLayout(pathname: string) {
+  if (pathname === "/workbooks") return "workbooks";
+  return browseRoutes.has(pathname) ? "browse" : "focus";
+}
+
 export function isRouteActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);

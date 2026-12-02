@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, expectNoHorizontalOverflow } from "./helpers/accessibility";
 import { completeGuestOnboarding } from "./helpers/player-flow";
 import { generateQuickQuest } from "../../lib/quest/generator";
@@ -1027,6 +1027,21 @@ test("Triad Construction keeps split desktop references and a separate full-widt
   await expectNoHorizontalOverflow(page);
 });
 
+async function exploreComponents(page: Page) {
+  const rail = page.getByRole("region", { name: "Explore the Quest" });
+  await expect(rail).toBeVisible();
+  const show = rail.getByRole("button", { name: "Show components" });
+  if (await show.isVisible()) await show.click();
+  return rail;
+}
+
+async function expectExplorePageCount(page: Page, count: number) {
+  const rail = await exploreComponents(page);
+  await expect(
+    rail.getByRole("list", { name: "Pages for Scale-Degree Recognition" }).getByRole("button"),
+  ).toHaveCount(count);
+}
+
 test("Quest Codex lesson opens in new tabs and links the exact Explore ingredient", async ({
   page,
 }) => {
@@ -1085,17 +1100,19 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
   await page.getByRole("button", { name: "Close Codex Peek" }).last().click();
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByRole("button", { name: /Open Scale.Degree Recognition in Explore/ }).click();
-  const ingredient = page.locator(".explore-module").first();
-  await expect(ingredient.locator(".explore-module__disclosure")).toContainText("1 linked page");
+  const ingredient = await exploreComponents(page);
+  await expectExplorePageCount(page, 1);
   await expect(
     ingredient.getByRole("button", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();
-  const picker = ingredient.locator("summary").filter({ hasText: "Use an existing Page" });
-  await expect(picker).toHaveCSS("cursor", "pointer");
-  await picker.click();
-  await expect(ingredient.getByRole("searchbox", { name: /Find a Page for/ })).toBeVisible();
+  const add = ingredient.getByRole("button", { name: "Add page to Scale-Degree Recognition" });
+  await expect(add).toHaveCSS("cursor", "pointer");
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "Add page to Scale-Degree Recognition" });
+  await dialog.getByRole("button", { name: "Link existing page" }).click();
+  await expect(dialog.getByRole("searchbox")).toBeVisible();
   await page.reload();
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await expectExplorePageCount(page, 1);
 });
 
 test("F3 Map lesson opens exact activity, saves explicitly and continues the same page in Craft", async ({
@@ -1128,7 +1145,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
     activity.getByRole("heading", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();
   await expect(activity).toContainText("Self-check:");
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("0 linked pages");
+  await expectExplorePageCount(page, 0);
   await expect(page.getByRole("textbox", { name: "Workbook page document" })).toHaveCount(0);
   await activity.getByRole("button", { name: "Save lesson to Workbook" }).click();
   await expect(page.locator(".explore-editor")).toBeVisible();
@@ -1193,7 +1210,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
 
   // F3C: the same-tab activity selection survives reload and reopens existing material.
   await page.locator(".mec-stage", { hasText: "Explore" }).click();
-  const picker = page.locator(".atlas-activity-picker");
+  const picker = await exploreComponents(page);
   await expect(picker.getByLabel("Learning activity")).toHaveValue("sdr.aural.f1");
   await expect(
     activity.getByRole("heading", { name: "Hear the tonal home", exact: true }),
@@ -1209,7 +1226,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await expect(
     activity.getByRole("heading", { name: "Hear the other degrees", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await expectExplorePageCount(page, 1);
   await activity
     .getByLabel("Save to Workbook")
     .selectOption({ label: "Scale-Degree Recognition Practice" });
@@ -1219,7 +1236,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await expect(page.locator("#explore-editor-title")).toContainText(
     "Scale-Degree Recognition Practice",
   );
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("2 linked pages");
+  await expectExplorePageCount(page, 2);
   await page.getByRole("button", { name: "Return to activity" }).click();
   await expect(picker.getByLabel("Learning activity")).toBeEnabled();
   await page.reload();
@@ -1261,7 +1278,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await expectNoHorizontalOverflow(page);
   await craft.getByRole("button", { name: "Back to Explore" }).click();
   await expect(picker.getByLabel("Learning activity")).toHaveValue("sdr.aural.i1");
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("2 linked pages");
+  await expectExplorePageCount(page, 2);
 
   // F3E: the accepted Journey must reflow as a whole, including the desktop
   // rail's intermediate widths and phone landscape. No implicit Session.
@@ -1294,7 +1311,8 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await page.getByRole("tab", { name: "Advanced", exact: true }).press("Home");
   await expect(beginner).toBeFocused();
   await expect(beginner).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("link", { name: "Go to Quest toolkit" }).click();
+  const showReferences = page.getByRole("button", { name: "Show Quest references" });
+  if (await showReferences.isVisible()) await showReferences.click();
   await expect(page.locator("#atlas-quest-inspector")).toBeVisible();
   await page.getByRole("link", { name: "Return to workspace" }).click();
   await expect(page.locator("#atlas-quest-canvas")).toBeVisible();
@@ -1518,7 +1536,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expect(
     page.locator(".atlas-lesson").getByRole("heading", { name: "Hear the other degrees" }),
   ).toBeVisible();
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("0 linked pages");
+  await expectExplorePageCount(page, 0);
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await openMapPeek();
   await peek.getByLabel("Learning level").selectOption("intermediate");
@@ -1531,7 +1549,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
     .getByRole("link", { name: "Open Full Editor" });
   const savedHref = await fullEditor.getAttribute("href");
   expect(savedHref).toBeTruthy();
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await expectExplorePageCount(page, 1);
   await page.getByRole("button", { name: "Return to activity" }).click();
   await page.locator(".mec-stage", { hasText: "Map" }).click();
   await openMapPeek();
@@ -1540,7 +1558,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expect(peek.getByLabel("Save to Workbook")).toHaveCount(0);
   await peek.getByRole("button", { name: "Open saved lesson page" }).click();
   await expect(fullEditor).toHaveAttribute("href", savedHref!);
-  await expect(page.locator(".explore-module__disclosure").first()).toContainText("1 linked page");
+  await expectExplorePageCount(page, 1);
   await expect(page).toHaveURL(questUrl);
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
