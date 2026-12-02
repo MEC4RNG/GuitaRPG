@@ -5658,6 +5658,7 @@ a {
   padding: 0.75rem;
 }
 .workbook-library--redesign .workbook-prototype {
+  width: 100%;
   max-width: none;
   gap: 0.65rem;
 }
