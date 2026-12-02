@@ -79,15 +79,49 @@ export function lessonWorkbookSourceMarker(moduleId: string) {
   return `Codex lesson source: ${moduleId}`;
 }
 
+function lessonWorkbookDetails(lesson: CodexLessonWorkbookSource) {
+  return [
+    `Reference: ${lesson.skillName} · ${lesson.applicationTitle} · ${lesson.level}. ${lesson.status === "DRAFT_REVIEW" ? "Preview draft, not an approved published lesson." : "Codex educational reference."}`,
+    lessonWorkbookSourceMarker(lesson.moduleId),
+    `Codex revision: ${lesson.revision} · /codex/skills/${lesson.skillSlug}`,
+  ];
+}
+
+/** Only unedited template blocks from a known lesson are eligible to fold. */
+export function readGeneratedLessonIntro(
+  document: WorkbookDocumentV1,
+  sources: readonly CodexLessonWorkbookSource[],
+) {
+  const [heading, reference, marker, revision, body] = document.blocks;
+  if (
+    heading?.type !== "heading" ||
+    heading.level !== 1 ||
+    !body ||
+    (body.type !== "paragraph" && body.type !== "heading")
+  )
+    return null;
+  const leading = [heading, reference, marker, revision];
+  const text = leading.map((block, index) => {
+    if (!block || (block.type !== "paragraph" && !(index === 0 && block.type === "heading")))
+      return null;
+    if (block.content.some((run) => run.marks?.length)) return null;
+    return block.content.map((run) => run.text).join("");
+  });
+  const source = sources.find((item) => lessonWorkbookSourceMarker(item.moduleId) === text[2]);
+  if (
+    !source ||
+    source.title !== text[0] ||
+    !lessonWorkbookDetails(source).every((value, index) => text[index + 1] === value)
+  )
+    return null;
+  return source;
+}
+
 /** Private editable starting page. Creates no Quest, Session, Result, or XP evidence. */
 export function buildLessonWorkbookDocument(lesson: CodexLessonWorkbookSource): WorkbookDocumentV1 {
   const blocks: WorkbookBlockV1[] = [
     headingBlock(lesson.title, 1),
-    textBlock(
-      `Reference: ${lesson.skillName} · ${lesson.applicationTitle} · ${lesson.level}. ${lesson.status === "DRAFT_REVIEW" ? "Preview draft, not an approved published lesson." : "Codex educational reference."}`,
-    ),
-    textBlock(lessonWorkbookSourceMarker(lesson.moduleId)),
-    textBlock(`Codex revision: ${lesson.revision} · /codex/skills/${lesson.skillSlug}`),
+    ...lessonWorkbookDetails(lesson).map(textBlock),
     textBlock(lesson.explanation),
     headingBlock("What I want to learn"),
     listBlock(lesson.outcomes, "bullet_list"),

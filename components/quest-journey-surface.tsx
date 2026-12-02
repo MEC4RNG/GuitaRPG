@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import { QuestComponentRail } from "./quest-component-rail";
+import { QuestComponentSave } from "./quest-component-save";
+import { componentExplorePages } from "@/lib/workbook/quest-component";
+import { WorkbookDisplay } from "./workbook-display";
 import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
 import guidedStyles from "./guided-quest-workspace.module.css";
@@ -33,7 +37,11 @@ import {
 import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 import type { WorkbookRouteContext } from "@/lib/workbook/context";
 import { questCodexReferences, type QuestCodexReference } from "@/lib/quest/codex-references";
-import { questJourneyTopics, topicWorkbookDocument } from "@/lib/quest/journey-topics";
+import {
+  questJourneyTopics,
+  topicWorkbookDocument,
+  type JourneyTopic,
+} from "@/lib/quest/journey-topics";
 import {
   ensureQuestJourney,
   setQuestJourneyStage,
@@ -113,6 +121,13 @@ export function QuestJourneySurface({
   initialLessonId?: string;
 }) {
   const router = useRouter();
+  const lessonSources = useMemo(
+    () =>
+      Object.values(mapCodexLearning).flatMap(({ modules }) =>
+        modules.flatMap(({ source }) => (source ? [source] : [])),
+      ),
+    [mapCodexLearning],
+  );
   const { activeReference, learningSlot, completePeek } = useCodexPeek();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [pending, setPending] = useState(false);
@@ -121,7 +136,8 @@ export function QuestJourneySurface({
   const [toolkitTopicKey, setToolkitTopicKey] = useState<string | null>(null);
   const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
   const [roomForReference, setRoomForReference] = useState(false);
-  const referenceOpen = referenceChoice ?? roomForReference;
+  const referenceOpen =
+    referenceChoice ?? (detail?.journey.currentStage === "MAP" || roomForReference);
   const observeReferenceWidth = useCallback((shell: HTMLElement | null) => {
     if (!shell) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -132,6 +148,7 @@ export function QuestJourneySurface({
     observer.observe(shell);
     return () => observer.disconnect();
   }, []);
+  const [referencePageId, setReferencePageId] = useState<string | null>(null);
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
   const [referenceView, setReferenceView] = useState<"reference" | "notes">("reference");
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
@@ -144,6 +161,16 @@ export function QuestJourneySurface({
   const [workbookLinks, setWorkbookLinks] = useState<WorkbookContextLinkRow[]>([]);
   const [workbookPages, setWorkbookPages] = useState<WorkbookPageRow[]>([]);
   const [workbooks, setWorkbooks] = useState<WorkbookRow[]>([]);
+  const acceptEmbeddedPage = useCallback((page: WorkbookPageRow) => {
+    setWorkbookPages((items) => [...items.filter((item) => item.id !== page.id), page]);
+  }, []);
+  const acceptEmbeddedLink = useCallback((link: WorkbookContextLinkRow) => {
+    setWorkbookLinks((items) => [...items.filter((item) => item.id !== link.id), link]);
+  }, []);
+  const removeEmbeddedPage = useCallback((pageId: string) => {
+    setWorkbookPages((items) => items.filter((item) => item.id !== pageId));
+    setWorkbookLinks((items) => items.filter((item) => item.page_id !== pageId));
+  }, []);
   const [moduleOrder, setModuleOrder] = useState<string[] | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [incomingDismissed, setIncomingDismissed] = useState(false);
@@ -151,7 +178,20 @@ export function QuestJourneySurface({
   const [openExplorePage, setOpenExplorePage] = useState<{
     pageId: string;
     moduleKey: string | null;
+    topic?: JourneyTopic;
   } | null>(null);
+  const [activeExplorePageId, setActiveExplorePageId] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLElement>(null);
+  const compactPageOpen = atlas && detail?.journey.currentStage === "EXPLORE" && !!openExplorePage;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!compactPageOpen || !canvas) return;
+    canvas.focus({ preventScroll: true });
+    const top = canvas.getBoundingClientRect().top;
+    const inset = parseFloat(getComputedStyle(canvas).scrollMarginTop) || 0;
+    if (top < inset || top > window.innerHeight / 2) canvas.scrollIntoView({ block: "start" });
+  }, [compactPageOpen, openExplorePage]);
+
   const [editorPending, setEditorPending] = useState(false);
   const [craftPageId, setCraftPageId] = useState<string | undefined>();
   const lessonReceipts = useRef(
@@ -311,6 +351,7 @@ export function QuestJourneySurface({
         ...detail,
         journey: await setQuestJourneyStage(client(), detail.questId, stage),
       });
+      setReferencePageId(null);
       return true;
     } catch {
       setError("The Journey stage could not be updated. Your previous stage is unchanged.");
@@ -365,7 +406,7 @@ export function QuestJourneySurface({
     selectedRecordingId,
     onSelectRecording: setSelectedRecordingId,
   };
-  const guidedPanel = guided && journey.currentStage !== "MAP";
+  const notesPanel = atlas && journey.currentStage !== "MAP";
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
   const archived = journey.lifecycleStatus === "ARCHIVED";
@@ -548,7 +589,7 @@ export function QuestJourneySurface({
       const nextJourney = await setQuestJourneyStage(client(), questId, "EXPLORE");
       setDetail((current) => (current ? { ...current, journey: nextJourney } : current));
       setLearningFocus(null);
-      setModuleMessage("Workbook created, linked, and opened in Explore.");
+      setModuleMessage(atlas ? "" : "Workbook created, linked, and opened in Explore.");
     } catch {
       setError(
         "Your Workbook may already be safe. Retry to resume the same creation and linking operation.",
@@ -574,6 +615,7 @@ export function QuestJourneySurface({
         : null,
     );
     if (atlas) {
+      setModuleMessage("");
       setOpenExplorePage(null);
       rememberActivitySelection(window.sessionStorage, journey.playerId, questId, {
         topicKey: topic.key,
@@ -601,6 +643,8 @@ export function QuestJourneySurface({
     if (pending || editorPending) return;
     setPending(true);
     setOpenExplorePage(null);
+    setModuleMessage("");
+    canvasRef.current?.focus({ preventScroll: true });
     try {
       const api = client();
       const [links, snapshot] = await Promise.all([
@@ -626,6 +670,7 @@ export function QuestJourneySurface({
 
   async function saveLesson(lesson: CodexLessonWorkbookSource) {
     if (pending || editorPending || archived) return false;
+    setModuleMessage("");
     const existing = matchingPageFor(lesson);
     if (existing) {
       setOpenExplorePage({ pageId: existing.id, moduleKey: lesson.skillSlug });
@@ -689,7 +734,6 @@ export function QuestJourneySurface({
       setSavedLessonPages((current) => ({ ...current, [lesson.moduleId]: page.id }));
       lessonReceipts.current.delete(lesson.moduleId);
       setLessonTargetLocks((current) => ({ ...current, [lesson.moduleId]: false }));
-      setModuleMessage("Lesson page saved and opened in Explore.");
       return true;
     } catch {
       setError(
@@ -737,15 +781,141 @@ export function QuestJourneySurface({
     }
   }
 
+  const availablePages = workbookPages.filter((page) =>
+    workbooks.some((book) => book.id === page.workbook_id && !book.archived_at),
+  );
+  const pagesFor = (topic: (typeof topics)[number]) =>
+    componentExplorePages(questId, topic, availablePages, workbookLinks);
+  const linkedComponentIds = new Set(
+    atlas ? topics.flatMap((topic) => pagesFor(topic).map((page) => page.id)) : [],
+  );
+  const unassignedLinks = workbookLinks.filter(
+    (link) =>
+      availablePages.some((page) => page.id === link.page_id) &&
+      link.stage === "EXPLORE" &&
+      !link.module_key &&
+      !linkedComponentIds.has(link.page_id),
+  );
+  const referencePage = availablePages.find((page) => page.id === referencePageId);
+  const railTopics = [
+    ...orderedModuleKeys.flatMap((key) => topics.filter((topic) => topic.moduleKey === key)),
+    ...topics.filter((topic) => !topic.moduleKey),
+  ];
+  const railTopic = journey.currentStage === "CRAFT" ? toolkitTopic : selectedTopic;
+
+  function openComponentPage(topic: (typeof topics)[number] | null, page: WorkbookPageRow) {
+    if (journey.currentStage === "EXPLORE") {
+      if (!editorPending) {
+        setActiveExplorePageId(page.id);
+        setModuleMessage("");
+        setOpenExplorePage({
+          pageId: page.id,
+          moduleKey: topic?.moduleKey ?? null,
+          topic: topic ?? undefined,
+        });
+      }
+      return;
+    }
+    setReferencePageId(page.id);
+    setReferenceView("reference");
+    setReferenceChoice(true);
+    requestAnimationFrame(() => {
+      const reference = document.getElementById("quest-page-reference");
+      if (!reference) return;
+      reference.focus({ preventScroll: true });
+      if (!roomForReference) reference.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function componentSave(topic: (typeof topics)[number], mode: "add" | "bookmark") {
+    return (
+      <QuestComponentSave
+        key={topic.key}
+        mode={mode}
+        questId={questId}
+        questTitle={quest.identity.title}
+        playerId={journey.playerId}
+        topic={topic}
+        lesson={mode === "bookmark" ? focusedLesson : undefined}
+        workbooks={workbooks}
+        pages={workbookPages}
+        links={workbookLinks}
+        disabled={archived || pending || editorPending}
+        onSaved={(book, page, link) => {
+          setWorkbooks((items) => [book, ...items.filter((item) => item.id !== book.id)]);
+          acceptEmbeddedPage(page);
+          acceptEmbeddedLink(link);
+        }}
+      />
+    );
+  }
+  const unassignedPages =
+    unassignedLinks.length > 0 ? (
+      <details className="explore-unassigned">
+        <summary>General Explore Pages / Unassigned</summary>
+        <ul>
+          {unassignedLinks.map((link) => {
+            const page = workbookPages.find((item) => item.id === link.page_id);
+            return page ? (
+              <li key={link.id}>
+                <button
+                  type="button"
+                  className="text-link"
+                  aria-current={
+                    compactPageOpen && page.id === activeExplorePageId ? "page" : undefined
+                  }
+                  disabled={editorPending || pending}
+                  onClick={() => openComponentPage(null, page)}
+                >
+                  {page.title}
+                </button>
+                {journey.currentStage === "EXPLORE" && (
+                  <label>
+                    Assign to
+                    <select
+                      defaultValue=""
+                      disabled={pending || archived || editorPending}
+                      onChange={async (event) => {
+                        if (!event.target.value) return;
+                        try {
+                          const updated = await assignExploreModulePage(
+                            client(),
+                            link.id,
+                            event.target.value,
+                          );
+                          setWorkbookLinks((current) =>
+                            current.map((item) => (item.id === updated.id ? updated : item)),
+                          );
+                        } catch {
+                          setModuleMessage("That legacy page could not be assigned.");
+                        }
+                      }}
+                    >
+                      <option value="">Choose module</option>
+                      {exploreModules.map((item) => (
+                        <option key={item.slug} value={item.slug}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      </details>
+    ) : null;
+
   const inspector = (
     <aside
       id={atlas ? "atlas-quest-inspector" : undefined}
       tabIndex={atlas ? -1 : undefined}
-      className={`panel journey-practice${guidedPanel ? ` ${guidedStyles.panel}` : ""}`}
-      hidden={Boolean(guidedPanel && !referenceOpen)}
+      className={`panel journey-practice${atlas ? ` ${guidedStyles.panel}` : ""}`}
+      hidden={atlas && !referenceOpen}
       aria-labelledby="journey-practice-title"
     >
-      {guidedPanel && guided && journey.currentStage !== "MAP" ? (
+      {notesPanel && journey.currentStage !== "MAP" ? (
         <>
           <h2 id="journey-practice-title">Notes and references</h2>
           <div className={guidedStyles.switcher} role="group" aria-label="Panel contents">
@@ -764,7 +934,7 @@ export function QuestJourneySurface({
               Notes
             </button>
           </div>
-          {referenceOpen && referenceView === "reference" && guidedReference && (
+          {referenceOpen && referenceView === "reference" && !referencePage && guidedReference && (
             <GuidedQuestReference {...guidedReference} placement="panel" />
           )}
           <div hidden={referenceView !== "notes"}>
@@ -807,8 +977,47 @@ export function QuestJourneySurface({
           </h2>
         </>
       )}
+      {atlas && referenceOpen && referenceView === "reference" && referencePage && (
+        <section
+          className={guidedStyles.pageReference}
+          id="quest-page-reference"
+          tabIndex={-1}
+          aria-label="Explore page reference"
+        >
+          <header>
+            <small>{workbooks.find((book) => book.id === referencePage.workbook_id)?.title}</small>
+            <h3>{referencePage.title}</h3>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setReferencePageId(null);
+                document.getElementById("atlas-quest-inspector")?.focus({ preventScroll: true });
+              }}
+            >
+              Close page reference
+            </button>
+          </header>
+          <WorkbookDisplay
+            key={referencePage.id}
+            document={referencePage.document}
+            pageId={referencePage.id}
+          />
+        </section>
+      )}
+      {notesPanel &&
+        !guidedReference &&
+        !referencePage &&
+        referenceView === "reference" &&
+        railTopic && (
+          <section className={guidedStyles.componentReference}>
+            <h3>{railTopic.name}</h3>
+            <p>{railTopic.codex?.definition ?? railTopic.questDetails[0]}</p>
+          </section>
+        )}
       {journey.currentStage === "MAP" ? (
         <>
+          {guided && <GuidedQuestBrief step={guided.step} />}
           {stageLinks.length ? (
             <ul className="journey-list">
               {stageLinks.map((link) => {
@@ -838,14 +1047,14 @@ export function QuestJourneySurface({
           </Link>
         </>
       ) : null}
-      {!guidedPanel && journey.currentStage === "EXPLORE" ? (
+      {!notesPanel && journey.currentStage === "EXPLORE" ? (
         <p>
           Select a module page to edit it here. Select any challenge item above to return to its Map
           detail.
         </p>
       ) : null}
-      {journey.currentStage === "CRAFT" && (!guidedPanel || referenceView === "reference") ? (
-        <details className="quest-toolkit" open={!guidedPanel}>
+      {journey.currentStage === "CRAFT" && (!notesPanel || referenceView === "reference") ? (
+        <details className="quest-toolkit" open={!notesPanel}>
           <summary>Creative guidance</summary>
           {atlas ? <p className="atlas-toolkit-objective">{quest.objective.summary}</p> : null}
           <dl className="journey-detail-list">
@@ -896,7 +1105,7 @@ export function QuestJourneySurface({
       ) : null}
       {atlas &&
       journey.currentStage === "CRAFT" &&
-      (!guidedPanel || referenceView === "reference") ? (
+      (!notesPanel || referenceView === "reference") ? (
         <details className="atlas-toolkit-reference">
           <summary>Musical reference tools</summary>
           <p className="atlas-lesson-note">
@@ -930,7 +1139,7 @@ export function QuestJourneySurface({
           )}
         </details>
       ) : null}
-      {journey.currentStage === "CRAFT" && (!guidedPanel || referenceView === "reference") ? (
+      {journey.currentStage === "CRAFT" && (!notesPanel || referenceView === "reference") ? (
         <div className="quest-toolkit__practice">
           <strong className="journey-duration">{quest.execution.estimated_minutes} minutes</strong>
           <p>Start Practice from the shared Quest header.</p>
@@ -944,10 +1153,73 @@ export function QuestJourneySurface({
     </aside>
   );
 
+  function questDestinations(compact: boolean) {
+    return (
+      <nav
+        className={compact ? "journey-links--compact" : "sa-actions journey-links--full"}
+        aria-label="Quest destinations"
+      >
+        {guided && (
+          <Link
+            className="text-link"
+            href={`/learn/paths#${guided.step.slug}`}
+            aria-label={compact ? `Back to the ${guided.path.title} learning path` : undefined}
+          >
+            {compact ? "Path" : `Back to ${guided.path.title}`}
+          </Link>
+        )}
+        <Link className="text-link journey-back" href="/quests">
+          {compact ? "Saved Quests" : "← Saved Quests"}
+        </Link>
+        {atlas && (
+          <Link
+            className="text-link"
+            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
+            aria-label={fromWorkshop ? "Open standalone Workshop" : "Open Quest in Workshop"}
+          >
+            {compact
+              ? "Workshop"
+              : fromWorkshop
+                ? "Open standalone Workshop"
+                : "Open Quest in Workshop"}
+          </Link>
+        )}
+      </nav>
+    );
+  }
+
+  const questOverview = (
+    <dl className="journey-header__status-strip" aria-label="Quest overview">
+      <div
+        className="journey-header__stat journey-header__stat--status"
+        data-lifecycle={journey.lifecycleStatus}
+      >
+        <dt>Status</dt>
+        <dd>{journeyStatusLabel[journey.lifecycleStatus]}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--stage">
+        <dt>Working stage</dt>
+        <dd>{journeyStageContent[journey.currentStage].label}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--demand">
+        <dt>Demand</dt>
+        <dd>Level {quest.difficulty_profile.declared_overall_demand}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--skill">
+        <dt>Primary Skill</dt>
+        <dd>{quest.execution.primary_skill.name}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--duration">
+        <dt>Suggested Session</dt>
+        <dd>{quest.execution.estimated_minutes} min</dd>
+      </div>
+    </dl>
+  );
+
   return (
     <section
       className={`generate-stack journey-shell${atlas ? " journey-shell--atlas" : ""}`}
-      ref={guidedPanel && referenceChoice === null ? observeReferenceWidth : undefined}
+      ref={atlas ? observeReferenceWidth : undefined}
       aria-labelledby="quest-journey-title"
       onClickCapture={(event) => {
         if (!editorPending || !(event.target instanceof Element)) return;
@@ -992,95 +1264,38 @@ export function QuestJourneySurface({
             learningSlot,
           )
         : null}
-      <div className="sa-actions">
-        {guided && (
-          <Link className="text-link" href={`/learn/paths#${guided.step.slug}`}>
-            Back to {guided.path.title}
-          </Link>
-        )}
-        <Link className="text-link journey-back" href="/quests">
-          ← Saved Quests
-        </Link>
-        {atlas && (
-          <Link
-            className="text-link"
-            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
-          >
-            {fromWorkshop ? "Open standalone Workshop" : "Open Quest in Workshop"}
-          </Link>
-        )}
-      </div>
+      {questDestinations(false)}
       <header
         className="journey-header"
         data-guided-recording={
           Boolean(guidedReference && journey.currentStage === "MAP") || undefined
         }
       >
-        <dl className="journey-header__status-strip" aria-label="Quest overview">
-          <div
-            className="journey-header__stat journey-header__stat--status"
-            data-lifecycle={journey.lifecycleStatus}
-          >
-            <dt>Status</dt>
-            <dd>{journeyStatusLabel[journey.lifecycleStatus]}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--stage">
-            <dt>Working stage</dt>
-            <dd>{journeyStageContent[journey.currentStage].label}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--demand">
-            <dt>Demand</dt>
-            <dd>Level {quest.difficulty_profile.declared_overall_demand}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--skill">
-            <dt>Primary Skill</dt>
-            <dd>{quest.execution.primary_skill.name}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--duration">
-            <dt>Suggested Session</dt>
-            <dd>{quest.execution.estimated_minutes} min</dd>
-          </div>
-        </dl>
+        {!atlas && questOverview}
         <div className="journey-header__intro">
-          {atlas ? <AtlasQuestIdentity quest={quest} journeyHeader /> : null}
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
+          {atlas && <AtlasQuestIdentity quest={quest} journeyHeader />}
         </div>
         {guidedReference && journey.currentStage === "MAP" && (
           <GuidedQuestReference {...guidedReference} placement="header" />
         )}
-        <div
-          className="journey-header__topics"
-          aria-label="Quest challenge items"
-          onFocus={(event) => {
-            const strip = event.currentTarget;
-            if (
-              atlas &&
-              strip.scrollWidth > strip.clientWidth &&
-              event.target.matches(":focus-visible")
-            ) {
-              const chip = event.target.getBoundingClientRect();
-              const frame = strip.getBoundingClientRect();
-              const focusInset = 4;
-              const overflowLeft = Math.min(0, chip.left - frame.left - focusInset);
-              const overflowRight = Math.max(0, chip.right - frame.right + focusInset);
-              strip.scrollBy({ left: overflowLeft + overflowRight, behavior: "instant" });
-            }
-          }}
-        >
-          {topics.map((topic) => (
-            <button
-              key={topic.key}
-              type="button"
-              aria-pressed={selectedTopic?.key === topic.key}
-              disabled={pending || archived || editorPending}
-              onClick={() => void selectTopicAndMap(topic.key)}
-            >
-              <span>{topic.name}</span>
-              <small>{topic.roles.join(" · ")}</small>
-            </button>
-          ))}
-        </div>
+        {!atlas && (
+          <div className="journey-header__topics" aria-label="Quest challenge items">
+            {topics.map((topic) => (
+              <button
+                key={topic.key}
+                type="button"
+                aria-pressed={selectedTopic?.key === topic.key}
+                disabled={pending || archived || editorPending}
+                onClick={() => void selectTopicAndMap(topic.key)}
+              >
+                <span>{topic.name}</span>
+                <small>{topic.roles.join(" · ")}</small>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="journey-header__actions">
           {archived ? (
             <button
@@ -1120,8 +1335,9 @@ export function QuestJourneySurface({
               ) : null}
             </>
           )}
-          <small>This Quest can span multiple practice Sessions.</small>
+          {!atlas && <small>This Quest can span multiple practice Sessions.</small>}
         </div>
+        {atlas && questOverview}
       </header>
       {error ? (
         <p className="session-notice" role="alert">
@@ -1129,7 +1345,7 @@ export function QuestJourneySurface({
         </p>
       ) : null}
 
-      {editorPending ? (
+      {editorPending && !compactPageOpen ? (
         <p role="status" className="session-notice">
           Wait for your Workbook to show Saved before switching pages, stages or starting practice.
         </p>
@@ -1156,8 +1372,7 @@ export function QuestJourneySurface({
                   <AtlasStageArtwork stage={stage} />
                   <span className="atlas-stage-caption">
                     <AtlasStageMarker stage={stage} />
-                    <small>{copy.verb}</small>
-                    {current ? <em>Current stage</em> : null}
+                    <small className="sr-only">{copy.verb}</small>
                   </span>
                 </>
               ) : (
@@ -1171,13 +1386,8 @@ export function QuestJourneySurface({
           );
         })}
       </nav>
+      {atlas && questDestinations(true)}
 
-      {guided && guidedReference && journey.currentStage === "MAP" && (
-        <div className={guidedStyles.mapMaterials}>
-          <GuidedQuestBrief step={guided.step} />
-          <GuidedQuestReference {...guidedReference} placement="map" />
-        </div>
-      )}
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
         <section className="panel" aria-label="Lesson from Codex">
           <p className="eyebrow">From the Codex</p>
@@ -1199,34 +1409,111 @@ export function QuestJourneySurface({
         </section>
       ) : null}
       {atlas ? (
-        <div className="atlas-workspace-jumps" aria-label="Quest workspace shortcuts">
-          <a href="#atlas-quest-canvas" className="text-link">
-            Go to current workspace
+        <div
+          className={`atlas-workspace-jumps ${guidedStyles.shortcuts}`}
+          aria-label="Quest workspace shortcuts"
+        >
+          <a href="#atlas-quest-canvas" className="text-link" aria-label="Go to current workspace">
+            <span className={guidedStyles.fullJumpLabel}>Go to current workspace</span>
+            <span className={guidedStyles.shortJumpLabel}>Workspace</span>
           </a>
-          {guidedPanel ? (
-            <button
-              type="button"
-              className={`action-button action-button--secondary ${guidedStyles.toggle}`}
-              aria-expanded={referenceOpen}
-              aria-controls="atlas-quest-inspector"
-              onClick={() => setReferenceChoice(!referenceOpen)}
-            >
-              {referenceOpen ? "Hide notes and references" : "Show notes and references"}
-            </button>
-          ) : (
-            <a href="#atlas-quest-inspector" className="text-link">
-              Go to Quest toolkit
-            </a>
-          )}
+          <button
+            type="button"
+            className={`action-button action-button--secondary ${guidedStyles.toggle}`}
+            aria-expanded={referenceOpen}
+            aria-controls="atlas-quest-inspector"
+            onClick={() => setReferenceChoice(!referenceOpen)}
+          >
+            {notesPanel
+              ? referenceOpen
+                ? "Hide notes and references"
+                : "Show notes and references"
+              : referenceOpen
+                ? "Hide Quest references"
+                : "Show Quest references"}
+          </button>
         </div>
       ) : null}
       <div
-        className={`journey-layout${guidedPanel ? ` ${guidedStyles.workspace}` : ""}`}
-        data-reference-open={guidedPanel ? referenceOpen : undefined}
+        className={`journey-layout${atlas ? ` ${guidedStyles.workspace}` : ""}`}
+        data-reference-open={atlas ? referenceOpen : undefined}
       >
-        {guidedPanel && inspector}
+        {atlas && railTopic && (
+          <QuestComponentRail
+            key={journey.currentStage}
+            stage={journey.currentStage}
+            topics={railTopics}
+            current={railTopic}
+            activePageId={compactPageOpen ? activeExplorePageId : null}
+            blocked={pending || (journey.currentStage !== "CRAFT" && editorPending)}
+            readOnly={archived}
+            pagesFor={pagesFor}
+            renderAdd={(topic) => componentSave(topic, "add")}
+            onSelect={(topic) => {
+              setReferencePageId(null);
+              if (journey.currentStage === "CRAFT") setToolkitTopicKey(topic.key);
+              else if (archived) setSelectedTopicKey(topic.key);
+              else selectActivity(topic.key, "foundational");
+            }}
+            onOpenPage={openComponentPage}
+            order={orderedModuleKeys}
+            onReorder={(keys) => void persistModuleOrder(keys)}
+            onReset={
+              orderedModuleKeys.some((key, index) => key !== suggestedModules[index]?.slug)
+                ? () => void persistModuleOrder(suggestedModules.map((item) => item.slug))
+                : undefined
+            }
+            unassigned={journey.currentStage === "MAP" ? null : unassignedPages}
+          >
+            {selectedTopic && !archived && (
+              <div className={guidedStyles.activityPicker} aria-label="Your activity">
+                <h3>Your activity</h3>
+                <label>
+                  Activity level
+                  <select
+                    value={mapLevel}
+                    disabled={pending || archived || editorPending}
+                    onChange={(event) =>
+                      selectActivity(selectedTopic.key, event.target.value as LearningLevel)
+                    }
+                  >
+                    {learningLevels.map((level) => (
+                      <option key={level.id} value={level.id}>
+                        {level.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Learning activity
+                  <select
+                    value={focusedLesson?.moduleId ?? ""}
+                    disabled={pending || archived || editorPending}
+                    onChange={(event) =>
+                      selectActivity(
+                        selectedTopic.key,
+                        mapLevel,
+                        mapLevelLessons.find((lesson) => lesson.id === event.target.value),
+                      )
+                    }
+                  >
+                    <option value="">Explore ingredient freely</option>
+                    {mapLevelLessons.map((lesson) => (
+                      <option key={lesson.id} value={lesson.id}>
+                        {lesson.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+          </QuestComponentRail>
+        )}
+        {atlas && inspector}
         <section
           id={atlas ? "atlas-quest-canvas" : undefined}
+          ref={canvasRef}
+          data-open-workbook={compactPageOpen || undefined}
           tabIndex={atlas ? -1 : undefined}
           className="panel journey-canvas"
           aria-label="Quest workspace"
@@ -1271,6 +1558,7 @@ export function QuestJourneySurface({
                     </ul>
                   ) : null}
                 </header>
+                {guidedReference && <GuidedQuestReference {...guidedReference} placement="map" />}
                 <section className="map-topic__learn" aria-labelledby="map-how-to-explore">
                   {atlas && !guided && quest.objective.criteria.length ? (
                     <details className="atlas-quest-criteria">
@@ -1422,89 +1710,15 @@ export function QuestJourneySurface({
           ) : null}
           {journey.currentStage === "EXPLORE" ? (
             <>
-              <section className="explore-workspaces" aria-labelledby="explore-workspaces-title">
-                {atlas && selectedTopic ? (
-                  <section
-                    className="atlas-activity-picker"
-                    aria-labelledby="atlas-activity-picker-title"
-                  >
-                    <div className="journey-section-heading">
-                      <div>
-                        <p className="eyebrow">EXPLORE · YOUR ACTIVITY</p>
-                        <h2 id="atlas-activity-picker-title">Choose what to explore</h2>
-                      </div>
-                      <button
-                        type="button"
-                        className="action-button action-button--secondary"
-                        disabled={pending || archived || editorPending}
-                        onClick={() => void chooseStage("MAP")}
-                      >
-                        Back to Map activity
-                      </button>
-                    </div>
-                    <div className="atlas-activity-fields">
-                      <label>
-                        Quest ingredient
-                        <select
-                          value={selectedTopic.key}
-                          disabled={pending || archived || editorPending}
-                          onChange={(event) => selectActivity(event.target.value, "foundational")}
-                        >
-                          {topics.map((topic) => (
-                            <option key={topic.key} value={topic.key}>
-                              {topic.name} · {topic.roles.join(" / ")}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Activity level
-                        <select
-                          value={mapLevel}
-                          disabled={pending || archived || editorPending}
-                          onChange={(event) =>
-                            selectActivity(selectedTopic.key, event.target.value as LearningLevel)
-                          }
-                        >
-                          {learningLevels.map((level) => (
-                            <option key={level.id} value={level.id}>
-                              {level.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Learning activity
-                        <select
-                          value={focusedLesson?.moduleId ?? ""}
-                          disabled={pending || archived || editorPending}
-                          onChange={(event) =>
-                            selectActivity(
-                              selectedTopic.key,
-                              mapLevel,
-                              mapLevelLessons.find((lesson) => lesson.id === event.target.value),
-                            )
-                          }
-                        >
-                          <option value="">Explore ingredient freely</option>
-                          {mapLevelLessons.map((lesson) => (
-                            <option key={lesson.id} value={lesson.id}>
-                              {lesson.title}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    {!mapLevelLessons.length ? (
-                      <p className="atlas-lesson-note">
-                        No draft lesson is available at this level. You can still explore the
-                        ingredient freely.
-                      </p>
-                    ) : null}
-                  </section>
-                ) : null}
-                {atlas && focusedLesson ? (
+              <section
+                className="explore-workspaces"
+                aria-label={atlas ? "Explore activity" : undefined}
+                aria-labelledby={atlas ? undefined : "explore-workspaces-title"}
+              >
+                {atlas && moduleMessage && <p role="status">{moduleMessage}</p>}
+                {atlas && openExplorePage ? null : atlas && focusedLesson ? (
                   <AtlasLessonActivity
+                    bookmark={selectedTopic && componentSave(selectedTopic, "bookmark")}
                     lesson={focusedLesson}
                     blocks={mapCodexLearning[focusedLesson.skillSlug]?.blocks ?? []}
                     disabled={pending || editorPending || archived}
@@ -1525,8 +1739,13 @@ export function QuestJourneySurface({
                     className="atlas-free-activity"
                     aria-labelledby="atlas-free-activity-title"
                   >
-                    <p className="eyebrow">{selectedTopic.roles.join(" · ")}</p>
-                    <h2 id="atlas-free-activity-title">{selectedTopic.name}</h2>
+                    <div className={guidedStyles.readingHeader}>
+                      <div>
+                        <p className="eyebrow">{selectedTopic.roles.join(" · ")}</p>
+                        <h2 id="atlas-free-activity-title">{selectedTopic.name}</h2>
+                      </div>
+                      {componentSave(selectedTopic, "bookmark")}
+                    </div>
                     {selectedTopic.codex ? <p>{selectedTopic.codex.definition}</p> : null}
                     {selectedTopic.questDetails.map((text) => (
                       <p key={text}>{text}</p>
@@ -1537,10 +1756,6 @@ export function QuestJourneySurface({
                         <CodexV2Reference blocks={selectedMapCodex.blocks} />
                       </details>
                     ) : null}
-                    <p className="atlas-lesson-note">
-                      Explore freely or connect a Workbook page below. No progress is recorded
-                      automatically.
-                    </p>
                   </section>
                 ) : learningFocus ? (
                   <div className="explore-learning-focus" role="status">
@@ -1567,250 +1782,209 @@ export function QuestJourneySurface({
                 ) : null}
                 {atlas && openExplorePage ? (
                   <WorkbookPersistenceSurface
+                    compactExplore
+                    lessonSources={lessonSources}
                     context={exploreContext}
                     embeddedExplore={openExplorePage}
+                    onEmbeddedActivePageChange={setActiveExplorePageId}
+                    onEmbeddedPageLinked={acceptEmbeddedLink}
+                    onEmbeddedPageDeleted={removeEmbeddedPage}
                     onEmbeddedPendingChange={setEditorPending}
+                    onEmbeddedPageSaved={acceptEmbeddedPage}
                     onContinueInCraft={atlas && !archived ? continuePageInCraft : undefined}
                     onReturnToActivity={atlas ? returnToActivity : undefined}
                   />
                 ) : null}
-                <div className="journey-section-heading">
-                  <div>
-                    <p className="eyebrow">MODULAR PRACTICE WORKSPACES</p>
-                    <h2 id="explore-workspaces-title">Explore the Quest ingredients</h2>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={
-                      pending ||
-                      archived ||
-                      editorPending ||
-                      orderedModuleKeys.every((key, index) => key === suggestedModules[index]?.slug)
-                    }
-                    onClick={() =>
-                      void persistModuleOrder(suggestedModules.map((item) => item.slug))
-                    }
-                  >
-                    Reset to Suggested Order
-                  </button>
-                </div>
-                <p role="status">{moduleMessage}</p>
-                {exploreModules.map((module, index) => {
-                  const expanded = expandedModules.has(module.slug);
-                  const links = workbookLinks.filter(
-                    (link) => link.stage === "EXPLORE" && link.module_key === module.slug,
-                  );
-                  const reference = [
-                    references.primarySkill,
-                    ...references.secondarySkills,
-                    ...references.requiredTechniques,
-                  ].find((item) => item.slug === module.slug);
-                  return (
-                    <section
-                      className="explore-module"
-                      key={module.slug}
-                      aria-labelledby={`module-${module.slug}`}
-                    >
-                      <div className="explore-module__heading">
-                        <button
-                          id={`module-${module.slug}`}
-                          type="button"
-                          className="explore-module__disclosure"
-                          aria-expanded={expanded}
-                          aria-controls={`module-panel-${module.slug}`}
-                          onClick={() =>
-                            setExpandedModules((current) => {
-                              const next = new Set(current);
-                              if (next.has(module.slug)) next.delete(module.slug);
-                              else next.add(module.slug);
-                              return next;
-                            })
-                          }
-                        >
-                          <span>
-                            <strong>{module.name}</strong>
-                            <small>{module.roles.join(" · ")}</small>
-                          </span>
-                          <span>
-                            {links.length} linked {links.length === 1 ? "page" : "pages"}
-                          </span>
-                        </button>
-                        <div
-                          className="explore-module__reorder"
-                          role="group"
-                          aria-label={`Reorder ${module.name}`}
-                        >
-                          <button
-                            type="button"
-                            aria-label={`Move ${module.name} earlier`}
-                            title="Move this ingredient earlier"
-                            disabled={pending || archived || editorPending || index === 0}
-                            onClick={() => {
-                              const next = [...orderedModuleKeys];
-                              [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                              void persistModuleOrder(next);
-                            }}
-                          >
-                            ↑ Earlier
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Move ${module.name} later`}
-                            title="Move this ingredient later"
-                            disabled={
-                              pending ||
-                              archived ||
-                              editorPending ||
-                              index === exploreModules.length - 1
-                            }
-                            onClick={() => {
-                              const next = [...orderedModuleKeys];
-                              [next[index + 1], next[index]] = [next[index], next[index + 1]];
-                              void persistModuleOrder(next);
-                            }}
-                          >
-                            ↓ Later
-                          </button>
-                        </div>
+                {!atlas && (
+                  <>
+                    <div className="journey-section-heading">
+                      <div>
+                        <p className="eyebrow">MODULAR PRACTICE WORKSPACES</p>
+                        <h2 id="explore-workspaces-title">Explore the Quest ingredients</h2>
                       </div>
-                      <div
-                        id={`module-panel-${module.slug}`}
-                        hidden={!expanded}
-                        className="explore-module__panel"
+                      <button
+                        type="button"
+                        disabled={
+                          pending ||
+                          archived ||
+                          editorPending ||
+                          orderedModuleKeys.every(
+                            (key, index) => key === suggestedModules[index]?.slug,
+                          )
+                        }
+                        onClick={() =>
+                          void persistModuleOrder(suggestedModules.map((item) => item.slug))
+                        }
                       >
-                        {module.roles.includes("Primary") ? (
-                          <p>{quest.objective.summary}</p>
-                        ) : (
-                          <p>
-                            This canonical Quest ingredient supports the shared objective; no
-                            separate target is inferred.
-                          </p>
-                        )}
-                        {reference ? (
-                          <p>
-                            Codex:{" "}
-                            <CodexReferenceLink
-                              reference={withLearning({
-                                ...reference,
-                                fullHref: fullCodexHref(module.slug),
-                              })}
-                            />
-                          </p>
-                        ) : null}
-                        {links.length ? (
-                          <ul>
-                            {links.map((link) => {
-                              const page = workbookPages.find((item) => item.id === link.page_id);
-                              return page ? (
-                                <li key={link.id}>
-                                  <button
-                                    type="button"
-                                    className="text-link"
-                                    disabled={editorPending || pending}
-                                    onClick={() =>
-                                      setOpenExplorePage({
-                                        pageId: page.id,
-                                        moduleKey: module.slug,
-                                      })
-                                    }
-                                  >
-                                    {page.title}
-                                  </button>
-                                </li>
-                              ) : null;
-                            })}
-                          </ul>
-                        ) : (
-                          <p>No module-assigned pages yet.</p>
-                        )}
-                        <div className="explore-module__actions">
-                          <button
-                            type="button"
-                            disabled={pending || archived || editorPending}
-                            onClick={() => void newModulePage(module.slug)}
-                          >
-                            New Page
-                          </button>
-                          <details className="explore-module__existing-page">
-                            <summary>Use an existing Page</summary>
-                            <WorkbookPagePicker
-                              compact
-                              searchLabel={`Find a Page for ${module.name}`}
-                              pages={workbookPages}
-                              workbooks={workbooks}
-                              preferredPageIds={workbookLinks.map((link) => link.page_id)}
-                              disabled={pending || archived || editorPending}
-                              onSelect={(page) => void linkModulePage(module.slug, page.id)}
-                            />
-                          </details>
-                        </div>
-                      </div>
-                    </section>
-                  );
-                })}
-                {workbookLinks.some((link) => link.stage === "EXPLORE" && !link.module_key) ? (
-                  <details className="explore-unassigned">
-                    <summary>General Explore Pages / Unassigned</summary>
-                    <ul>
-                      {workbookLinks
-                        .filter((link) => link.stage === "EXPLORE" && !link.module_key)
-                        .map((link) => {
-                          const page = workbookPages.find((item) => item.id === link.page_id);
-                          return page ? (
-                            <li key={link.id}>
+                        Reset to Suggested Order
+                      </button>
+                    </div>
+                    <p role="status">{moduleMessage}</p>
+                    {exploreModules.map((module, index) => {
+                      const expanded = expandedModules.has(module.slug);
+                      const links = workbookLinks.filter(
+                        (link) => link.stage === "EXPLORE" && link.module_key === module.slug,
+                      );
+                      const reference = [
+                        references.primarySkill,
+                        ...references.secondarySkills,
+                        ...references.requiredTechniques,
+                      ].find((item) => item.slug === module.slug);
+                      return (
+                        <section
+                          className="explore-module"
+                          key={module.slug}
+                          aria-labelledby={`module-${module.slug}`}
+                        >
+                          <div className="explore-module__heading">
+                            <button
+                              id={`module-${module.slug}`}
+                              type="button"
+                              className="explore-module__disclosure"
+                              aria-expanded={expanded}
+                              aria-controls={`module-panel-${module.slug}`}
+                              onClick={() =>
+                                setExpandedModules((current) => {
+                                  const next = new Set(current);
+                                  if (next.has(module.slug)) next.delete(module.slug);
+                                  else next.add(module.slug);
+                                  return next;
+                                })
+                              }
+                            >
+                              <span>
+                                <strong>{module.name}</strong>
+                                <small>{module.roles.join(" · ")}</small>
+                              </span>
+                              <span>
+                                {links.length} linked {links.length === 1 ? "page" : "pages"}
+                              </span>
+                            </button>
+                            <div
+                              className="explore-module__reorder"
+                              role="group"
+                              aria-label={`Reorder ${module.name}`}
+                            >
                               <button
                                 type="button"
-                                className="text-link"
-                                disabled={editorPending || pending}
-                                onClick={() =>
-                                  setOpenExplorePage({ pageId: page.id, moduleKey: null })
-                                }
+                                aria-label={`Move ${module.name} earlier`}
+                                title="Move this ingredient earlier"
+                                disabled={pending || archived || editorPending || index === 0}
+                                onClick={() => {
+                                  const next = [...orderedModuleKeys];
+                                  [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                                  void persistModuleOrder(next);
+                                }}
                               >
-                                {page.title}
+                                ↑ Earlier
                               </button>
-                              <label>
-                                Assign to
-                                <select
-                                  defaultValue=""
+                              <button
+                                type="button"
+                                aria-label={`Move ${module.name} later`}
+                                title="Move this ingredient later"
+                                disabled={
+                                  pending ||
+                                  archived ||
+                                  editorPending ||
+                                  index === exploreModules.length - 1
+                                }
+                                onClick={() => {
+                                  const next = [...orderedModuleKeys];
+                                  [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                                  void persistModuleOrder(next);
+                                }}
+                              >
+                                ↓ Later
+                              </button>
+                            </div>
+                          </div>
+                          <div
+                            id={`module-panel-${module.slug}`}
+                            hidden={!expanded}
+                            className="explore-module__panel"
+                          >
+                            {module.roles.includes("Primary") ? (
+                              <p>{quest.objective.summary}</p>
+                            ) : (
+                              <p>
+                                This canonical Quest ingredient supports the shared objective; no
+                                separate target is inferred.
+                              </p>
+                            )}
+                            {reference ? (
+                              <p>
+                                Codex:{" "}
+                                <CodexReferenceLink
+                                  reference={withLearning({
+                                    ...reference,
+                                    fullHref: fullCodexHref(module.slug),
+                                  })}
+                                />
+                              </p>
+                            ) : null}
+                            {links.length ? (
+                              <ul>
+                                {links.map((link) => {
+                                  const page = workbookPages.find(
+                                    (item) => item.id === link.page_id,
+                                  );
+                                  return page ? (
+                                    <li key={link.id}>
+                                      <button
+                                        type="button"
+                                        className="text-link"
+                                        disabled={editorPending || pending}
+                                        onClick={() =>
+                                          setOpenExplorePage({
+                                            pageId: page.id,
+                                            moduleKey: module.slug,
+                                          })
+                                        }
+                                      >
+                                        {page.title}
+                                      </button>
+                                    </li>
+                                  ) : null;
+                                })}
+                              </ul>
+                            ) : (
+                              <p>No module-assigned pages yet.</p>
+                            )}
+                            <div className="explore-module__actions">
+                              <button
+                                type="button"
+                                disabled={pending || archived || editorPending}
+                                onClick={() => void newModulePage(module.slug)}
+                              >
+                                New Page
+                              </button>
+                              <details className="explore-module__existing-page">
+                                <summary>Use an existing Page</summary>
+                                <WorkbookPagePicker
+                                  compact
+                                  searchLabel={`Find a Page for ${module.name}`}
+                                  pages={workbookPages}
+                                  workbooks={workbooks}
+                                  preferredPageIds={workbookLinks.map((link) => link.page_id)}
                                   disabled={pending || archived || editorPending}
-                                  onChange={async (event) => {
-                                    if (!event.target.value) return;
-                                    try {
-                                      const updated = await assignExploreModulePage(
-                                        client(),
-                                        link.id,
-                                        event.target.value,
-                                      );
-                                      setWorkbookLinks((current) =>
-                                        current.map((item) =>
-                                          item.id === updated.id ? updated : item,
-                                        ),
-                                      );
-                                    } catch {
-                                      setModuleMessage("That legacy page could not be assigned.");
-                                    }
-                                  }}
-                                >
-                                  <option value="">Choose module</option>
-                                  {exploreModules.map((item) => (
-                                    <option key={item.slug} value={item.slug}>
-                                      {item.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                            </li>
-                          ) : null;
-                        })}
-                    </ul>
-                  </details>
-                ) : null}
+                                  onSelect={(page) => void linkModulePage(module.slug, page.id)}
+                                />
+                              </details>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </>
+                )}
+                {!atlas && unassignedPages}
               </section>
               {!atlas && openExplorePage ? (
                 <WorkbookPersistenceSurface
                   context={exploreContext}
                   embeddedExplore={openExplorePage}
                   onEmbeddedPendingChange={setEditorPending}
+                  onEmbeddedPageSaved={acceptEmbeddedPage}
                   onContinueInCraft={atlas && !archived ? continuePageInCraft : undefined}
                   onReturnToActivity={atlas ? returnToActivity : undefined}
                 />
@@ -1831,11 +2005,12 @@ export function QuestJourneySurface({
                   : undefined
               }
               onEmbeddedPendingChange={setEditorPending}
+              onEmbeddedPageSaved={acceptEmbeddedPage}
             />
           ) : null}
         </section>
 
-        {!guidedPanel && inspector}
+        {!atlas && inspector}
       </div>
 
       {constraints.length ? (

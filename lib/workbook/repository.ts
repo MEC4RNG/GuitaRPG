@@ -207,10 +207,14 @@ export async function createPage(
   return result.data as WorkbookPageRow;
 }
 
-export async function duplicatePage(client: WorkbookClient, pageId: string) {
+export async function duplicatePage(
+  client: WorkbookClient,
+  pageId: string,
+  requestId: string = crypto.randomUUID(),
+) {
   const result = await client.rpc("duplicate_player_workbook_page_v1", {
     p_page_id: pageId,
-    p_request_id: crypto.randomUUID(),
+    p_request_id: requestId,
   });
   fail(result.error, "Page could not be duplicated");
   return result.data as WorkbookPageRow;

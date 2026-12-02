@@ -227,6 +227,41 @@ test("the guided reference plays the selected tab and survives a Workbook save",
     await page.setViewportSize({ width, height });
     await page.goto(questUrl);
     await expect(player).toBeInViewport({ ratio: 1 });
+    const destinations = page.getByRole("navigation", { name: "Quest destinations" });
+    await expect(destinations).toHaveCount(1);
+    const header = page.locator(".journey-header");
+    const hero = (await header.boundingBox())!;
+    const nav = (await destinations.boundingBox())!;
+    if (width <= 390) {
+      const topbar = (await page.locator(".topbar").boundingBox())!;
+      expect(hero.y - (topbar.y + topbar.height)).toBeGreaterThanOrEqual(0);
+      expect(hero.y - (topbar.y + topbar.height)).toBeLessThanOrEqual(20);
+      const title = (await header.getByRole("heading", { level: 1 }).boundingBox())!;
+      const facts = (await header.locator('dl[aria-label="Quest overview"]').boundingBox())!;
+      const practice = (await header
+        .getByRole("button", { name: "Start Practice" })
+        .boundingBox())!;
+      const destinationLinks = destinations.getByRole("link");
+      await expect(destinationLinks).toHaveText(["Path", "Saved Quests", "Workshop"]);
+      for (const link of await destinationLinks.all()) {
+        const box = (await link.boundingBox())!;
+        expect(Math.abs(box.y - nav.y)).toBeLessThan(2);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+      const stageRow = (await stages.boundingBox())!;
+      for (const stage of await stages.getByRole("button").all()) {
+        expect(Math.abs((await stage.boundingBox())!.y - stageRow.y)).toBeLessThan(3);
+      }
+      expect(title.y - hero.y).toBeLessThan(32);
+      const domain = (await header.locator(".atlas-journey-domain").boundingBox())!;
+      expect(domain.y).toBeGreaterThanOrEqual(practice.y + practice.height);
+      expect(facts.y).toBeGreaterThanOrEqual(practice.y + practice.height);
+      expect(hero.y + hero.height - (facts.y + facts.height)).toBeLessThan(32);
+      expect(nav.y).toBeGreaterThanOrEqual(stageRow.y + stageRow.height);
+    } else {
+      expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y);
+    }
     // An on-screen box can still have its play button covered by fixed navigation.
     await expect
       .poll(() =>
@@ -358,4 +393,95 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
   await expectNoHorizontalOverflow(page);
   await page.goto("/learn/paths");
   await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+});
+
+test("an Explore bookmark follows its components into Craft without replacing the composition", async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
+  await completeGuestOnboarding(page);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const op = new URL(request.url()).pathname.split("/").at(-1) ?? "";
+    if (/^create_player_workbook/.test(op)) writes.push(op);
+  });
+  await page.goto("/learn/paths");
+  await page
+    .getByRole("article", { name: "Change one note" })
+    .getByRole("button", { name: /Open Quest/ })
+    .click();
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  await stages.getByRole("button", { name: /Explore/ }).click();
+  const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  const saveName = "My guide to the third";
+  await canvas.getByRole("button", { name: "Save activity to Workbook" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Page title")).not.toHaveValue("");
+  const bookName = await dialog.getByLabel("Workbook name").inputValue();
+  expect(bookName).toContain("Change one note");
+  expect(writes).toHaveLength(0);
+  await dialog.getByLabel("Page title").fill(saveName);
+  await dialog.getByLabel("Tags").fill("listening-test, intervals");
+  await dialog.getByRole("button", { name: "Save page", exact: true }).click();
+  await dialog.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  async function openComponent(stage: "Explore" | "Craft", component: string) {
+    const rail = page.getByRole("region", { name: stage + " the Quest", exact: true });
+    await expect(rail).toBeVisible();
+    const reveal = rail.getByRole("button", { name: "Show components" });
+    if (await reveal.isVisible()) await reveal.click();
+    const toggle = rail.getByRole("button", { name: component, exact: true });
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    return rail;
+  }
+
+  await openComponent("Explore", "String Set");
+  await page.getByRole("button", { name: "Add page to String Set", exact: true }).click();
+  await expect(
+    dialog.getByRole("combobox", { name: "Workbook", exact: true }).locator("option:checked"),
+  ).toHaveText(bookName);
+  await dialog.getByRole("button", { name: "Link existing page" }).click();
+  await dialog.getByRole("button", { name: new RegExp(saveName) }).click();
+  await dialog.getByRole("button", { name: "Link page", exact: true }).click();
+  await dialog.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await stages.getByRole("button", { name: /Craft/ }).click();
+  await canvas.getByRole("button", { name: "New Composition" }).click();
+  await expect(
+    canvas
+      .getByRole("combobox", { name: "Composition destination", exact: true })
+      .locator("option:checked"),
+  ).toHaveText(bookName);
+  await canvas.getByLabel("Composition title").fill("My four bars");
+  await canvas.getByRole("button", { name: "Create composition", exact: true }).click();
+  const editor = canvas.getByLabel("Workbook page document");
+  await expect(editor).toBeVisible();
+  await editor.press("ControlOrMeta+End");
+  const savedComposition = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/rpc/save_player_workbook_page_v1") &&
+      (response.request().postData() ?? "").includes("Start with a major triad."),
+  );
+  await page.keyboard.insertText("Start with a major triad.");
+  const rail = await openComponent("Craft", "String Set");
+  await rail.getByRole("button", { name: saveName, exact: true }).click();
+  const reference = page.getByRole("region", { name: "Explore page reference" });
+  await expect(reference.getByText(saveName, { exact: true }).first()).toBeVisible();
+  await expect(editor).toContainText("Start with a major triad.");
+  await expect(reference.locator('[contenteditable="true"]')).toHaveCount(0);
+  expect((await savedComposition).ok()).toBe(true);
+  await page.reload();
+  const skill = await openComponent("Craft", "Triad Construction");
+  await skill.getByRole("button", { name: saveName, exact: true }).click();
+  await expect(reference).toBeVisible();
+  await expect(editor).toContainText("Start with a major triad.");
+
+  await page.goto("/workbooks");
+  await page.getByRole("searchbox", { name: "Search Workbooks and Pages" }).fill("listening-test");
+  await expect(
+    page.getByRole("region", { name: "Matching pages" }).getByText(saveName),
+  ).toBeVisible();
 });

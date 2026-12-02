@@ -14,9 +14,19 @@ test.beforeEach(async ({ page }) => {
 test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
   page,
 }) => {
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
+  const rail = page.getByRole("complementary", { name: "Primary navigation" });
+  const headerLinks = page.getByRole("navigation", { name: "Application navigation" });
+  if (desktop) await expect(rail).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept("Linked Workbook"));
   await page.getByRole("button", { name: "New Workbook" }).click();
   await expect(page.getByRole("heading", { name: "Linked Workbook" })).toBeVisible();
+  if (desktop) {
+    await expect(rail).toBeHidden();
+    await expect(headerLinks).toBeVisible();
+    await page.getByRole("link", { name: "Workbook Shelf", exact: true }).click();
+    await expect(rail).toBeVisible();
+  }
   page.once("dialog", (dialog) => dialog.accept("Other Workbook"));
   await page.getByRole("button", { name: "New Workbook" }).click();
   await expect(page.getByRole("heading", { name: "Other Workbook" })).toBeVisible();

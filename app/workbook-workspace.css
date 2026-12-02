@@ -685,7 +685,7 @@
 .app-shell--atlas .workbook-library--redesign .workbook-reading-heading > div {
   min-width: 0;
 }
-.app-shell--atlas .workbook-library--redesign .workbook-print-action {
+:where(.app-shell--atlas) .workbook-library--redesign .workbook-print-action {
   flex: 0 0 auto;
   min-height: 44px;
   border: 1px solid var(--wb-brass);
@@ -695,8 +695,8 @@
   color: #18272b;
   font-weight: 750;
 }
-.app-shell--atlas .workbook-library--redesign .workbook-print-action:hover,
-.app-shell--atlas .workbook-library--redesign .workbook-print-action:focus-visible {
+:where(.app-shell--atlas) .workbook-library--redesign .workbook-print-action:hover,
+:where(.app-shell--atlas) .workbook-library--redesign .workbook-print-action:focus-visible {
   background: #ead1a1;
   color: #111e23;
 }

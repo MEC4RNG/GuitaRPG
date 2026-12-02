@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_NAVIGATION_ITEMS,
+  desktopNavigationLayout,
   MOBILE_NAVIGATION_ITEMS,
   NAVIGATION_GROUPS,
   getNavigationItem,
@@ -12,6 +13,23 @@ import {
 } from "@/lib/navigation";
 
 describe("UX-002 application navigation", () => {
+  it("assigns the desktop rail to collections and header navigation to working pages", () => {
+    for (const path of ["/", "/quests", "/codex", "/learn/paths", "/skills", "/history"]) {
+      expect(desktopNavigationLayout(path)).toBe("browse");
+    }
+    for (const path of [
+      "/quest/id",
+      "/codex/skills/triad",
+      "/learn/first-notes",
+      "/workshop",
+      "/workbooks/frere-jacques/listen",
+      "/session/id",
+    ]) {
+      expect(desktopNavigationLayout(path)).toBe("focus");
+    }
+    expect(desktopNavigationLayout("/workbooks")).toBe("workbooks");
+  });
+
   it("implements the approved desktop information architecture", () => {
     expect(NAVIGATION_GROUPS.map((group) => group.label)).toEqual([
       "Play",

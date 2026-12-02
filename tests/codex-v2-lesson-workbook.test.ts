@@ -9,6 +9,7 @@ import {
 import {
   buildLessonWorkbookDocument,
   hasLessonSource,
+  readGeneratedLessonIntro,
   type CodexLessonWorkbookSource,
 } from "@/lib/workbook/lesson-template";
 
@@ -48,6 +49,7 @@ describe("on-demand Codex → Player Workbook starter documents", () => {
     for (const source of lessons) {
       const document = buildLessonWorkbookDocument(source);
       expect(parseWorkbookDocument(document)).toEqual(document);
+      expect(readGeneratedLessonIntro(document, lessons)).toBe(source);
       expect(document.blocks[0].type).toBe("heading");
       expect(document.blocks.some((block) => block.type === "ordered_list")).toBe(true);
       expect(document.blocks.some((block) => block.type === "bullet_list")).toBe(true);
@@ -82,6 +84,27 @@ describe("on-demand Codex → Player Workbook starter documents", () => {
       expect(hasLessonSource(restored, source.moduleId)).toBe(true);
       expect(JSON.stringify(restored)).toContain(source.exercises[0].title);
     }
+  });
+
+  it("leaves changed or unrelated introductions fully visible in Explore", () => {
+    const [source, other] = sources();
+    const original = buildLessonWorkbookDocument(source);
+    expect(readGeneratedLessonIntro(original, [other])).toBeNull();
+
+    for (const index of [0, 1, 2, 3]) {
+      const edited = structuredClone(original);
+      const block = edited.blocks[index];
+      if (block.type !== "heading" && block.type !== "paragraph")
+        throw new Error("Expected lesson text");
+      block.content[0].marks = ["italic"];
+      expect(readGeneratedLessonIntro(edited, [source])).toBeNull();
+      block.content = [{ text: "My own notes" }];
+      expect(readGeneratedLessonIntro(edited, [source])).toBeNull();
+    }
+
+    const moved = structuredClone(original);
+    [moved.blocks[1], moved.blocks[3]] = [moved.blocks[3], moved.blocks[1]];
+    expect(readGeneratedLessonIntro(moved, [source])).toBeNull();
   });
 
   it("creates distinct private document blocks rather than a shared mutable template", () => {

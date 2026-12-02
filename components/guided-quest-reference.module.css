@@ -182,3 +182,46 @@
 .guide p + p {
   margin-top: 0.4rem;
 }
+
+@container atlas-journey (min-width: 48rem) {
+  .headerPlayer {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.7rem, 1.4vw, 1.5rem);
+    padding: 0.5rem 0.8rem;
+    background: #122124;
+  }
+  .headerPlayer .heading {
+    font-size: 1.18rem;
+    max-width: 7ch;
+  }
+  .headerPlayer .listening {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: clamp(0.65rem, 1.25vw, 1.4rem);
+  }
+  .headerPlayer figure {
+    flex: 1 1 13rem;
+  }
+  .headerPlayer figcaption {
+    font-size: 0.95rem;
+    margin-bottom: 0.15rem;
+  }
+  .headerPlayer audio {
+    height: 2.4rem;
+  }
+  .headerPlayer .choices {
+    flex: 0 1 auto;
+    max-width: 25rem;
+  }
+  .headerPlayer .choices button {
+    padding-inline: 0.65rem;
+    font-size: 0.85rem;
+  }
+  .headerPlayer .playerActions {
+    gap: 0 0.65rem;
+    justify-content: flex-start;
+    flex: 0 1 auto;
+  }
+}

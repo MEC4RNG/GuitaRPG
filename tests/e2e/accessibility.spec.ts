@@ -451,22 +451,15 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(journeyArt).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 700 });
-  const topics = journeyHeader.locator(".journey-header__topics");
-  const lastTopic = topics.getByRole("button").last();
+  const components = page.getByRole("region", { name: "Map the Quest", exact: true });
+  await expect(journeyHeader.locator(".journey-header__topics")).toHaveCount(0);
+  await components.getByRole("button", { name: "Show components" }).click();
+  const lastTopic = components.locator('button[aria-controls^="component-"]').last();
   await lastTopic.focus();
-  await page.keyboard.press("Shift+Tab");
-  await topics.evaluate((strip) => (strip.scrollLeft = 0));
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await expect(lastTopic).toBeFocused();
-  await expect
-    .poll(() =>
-      lastTopic.evaluate((button) => {
-        const strip = button.parentElement!.getBoundingClientRect();
-        const chip = button.getBoundingClientRect();
-        return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
-      }),
-    )
-    .toBe(true);
+  await expect(lastTopic).toHaveAttribute("aria-expanded", "true");
+  await expectNoHorizontalOverflow(page);
 
   const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
   for (const name of ["Map", "Explore", "Craft"]) {
@@ -483,6 +476,28 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
+});
+
+test("browsing keeps the desktop rail and a focused lesson uses the header menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/learn/paths");
+  const side = page.getByRole("complementary", { name: "Primary navigation" });
+  await expect(side.getByRole("link", { name: "Learning Paths" })).toBeVisible();
+  await page.goto("/learn/first-notes");
+  await expect(side).toBeHidden();
+  const links = page.getByRole("navigation", { name: "Application navigation" });
+  await expect(links.getByRole("link", { name: "Learning Paths", exact: true })).toBeVisible();
+  const trigger = page.getByRole("button", { name: "Open navigation menu" });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Navigation menu" });
+  await expect(menu.getByRole("link", { name: "Workshop", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await links.getByRole("link", { name: "Learning Paths", exact: true }).click();
+  await expect(side).toBeVisible();
+  await expect(trigger).toBeHidden();
 });
 
 test("First notes lets a new guitarist hear and follow a phrase without starting a Session", async ({
