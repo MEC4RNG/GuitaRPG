@@ -390,7 +390,7 @@ export async function attachWorkbookContext(
   context: {
     pageId: string;
     questId: string;
-    stage: WorkbookContextStage;
+    stage: WorkbookContextStage | null;
     relationship: WorkbookContextRelationship;
     sessionId?: string | null;
   },

@@ -1,0 +1,184 @@
+.reference {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  min-width: 0;
+  color: var(--sa-text, #f2eee6);
+}
+
+.headerPlayer,
+.reference[data-placement="map"] {
+  scroll-margin-block-start: calc(var(--topbar-height, 4.5rem) + 1rem);
+}
+.headerPlayer {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--sa-border-control, #6d818b);
+  border-radius: var(--sa-radius, 0.75rem);
+  background: var(--sa-panel, #171e23);
+}
+.playerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.playerActions a {
+  margin-block-start: 0;
+}
+.reference[data-placement="map"] {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--sa-border-subtle, #3b4b54);
+  border-radius: var(--sa-radius, 0.75rem);
+  background: var(--sa-panel, #171e23);
+}
+
+.heading {
+  margin: 0;
+  font: 500 clamp(1.35rem, 2vw, 1.8rem)/1.2 var(--sa-font-display, Georgia, serif);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.choices button {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--sa-border-control, #6d818b);
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.choices button[aria-pressed="true"] {
+  border-color: var(--sa-brand, #d6af70);
+  background: var(--sa-brand, #d6af70);
+  color: var(--sa-canvas, #101518);
+}
+
+.listening {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.listening figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.listening figcaption {
+  margin-bottom: 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.listening audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.playingTip,
+.guide p {
+  margin: 0;
+  max-width: 65ch;
+  color: var(--sa-muted, #a8b4ba);
+  line-height: 1.5;
+}
+
+.loop {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-self: start;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.loop input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--sa-brand, #d6af70);
+}
+
+.sheet {
+  min-width: 0;
+  padding: 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--sa-paper, #f6f2e9);
+  color: var(--sa-paper-text, #1b2729);
+}
+
+.sheet figure {
+  margin: 0;
+  color: inherit;
+}
+
+.sheet figcaption {
+  margin: 0;
+  font: 600 0.95rem/1.35 var(--sa-font-ui, system-ui);
+}
+
+.sheet :global(.workbook-display-tab__scroll) {
+  margin: 0.55rem 0 0;
+}
+
+.sheet :global(.workbook-display-tab table) {
+  width: 100%;
+  color: inherit;
+  font-family: var(--sa-font-data, monospace);
+  font-size: 1rem;
+}
+
+.sheet :global(.workbook-display-tab th) {
+  width: auto;
+}
+
+.sheet th[scope="row"],
+.sheet thead th:first-child {
+  width: 3rem;
+  text-align: start;
+}
+
+.sheet thead th {
+  padding-block: 0.15rem 0.3rem;
+  color: var(--sa-paper-muted, #53615e);
+  font: 500 0.8rem/1.35 var(--sa-font-ui, system-ui);
+  text-align: center;
+}
+
+.sheet :global(.workbook-display-tab td) {
+  height: 1.4rem;
+}
+
+.sheet :global(.workbook-display-tab td span:not(:empty)) {
+  padding-inline: 0.08rem;
+  background: var(--sa-paper, #f6f2e9);
+}
+
+.guide {
+  min-width: 0;
+  border-block-start: 1px solid var(--sa-border-subtle, #3b4b54);
+}
+
+.guide summary {
+  padding-block: 0.7rem;
+  cursor: pointer;
+  color: var(--sa-discovery, #78bfb0);
+}
+
+.guide p + p {
+  margin-top: 0.4rem;
+}

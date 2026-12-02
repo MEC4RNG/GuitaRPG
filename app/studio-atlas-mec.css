@@ -76,12 +76,27 @@
     justify-content: flex-end;
     max-width: 20rem;
   }
+  .journey-shell--atlas .journey-header[data-guided-recording] {
+    grid-template-columns: minmax(0, 1.4fr) minmax(19rem, 1fr);
+  }
+  .journey-header[data-guided-recording] .journey-header__intro {
+    grid-column: 1;
+    align-self: center;
+  }
+  .journey-header[data-guided-recording] .journey-header__actions {
+    justify-self: end;
+  }
 }
 
 @container atlas-journey (max-width: 38rem) {
   .journey-shell--atlas .journey-header {
     padding: 0.8rem;
     gap: 0.65rem;
+  }
+  /* Put the instrument controls ahead of the wrapping status badges on phones. */
+  .journey-header[data-guided-recording] .journey-header__intro,
+  .journey-header[data-guided-recording] #guided-quest-player {
+    order: -1;
   }
   .journey-shell--atlas .atlas-journey-domain .atlas-domain-art {
     width: 100%;

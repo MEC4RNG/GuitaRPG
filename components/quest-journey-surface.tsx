@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import { GuidedQuestReference } from "@/components/guided-quest-reference";
+import { GuidedQuestNotes } from "@/components/guided-quest-notes";
+import guidedStyles from "./guided-quest-workspace.module.css";
 import { GuidedQuestBrief } from "@/components/guided-quest-brief";
 import { resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { questCriterionLabel } from "@/lib/ux/quest-discovery";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CodexReferenceLink, CodexReferenceList } from "@/components/quest-codex-reference";
 import { CodexV2Reference } from "@/components/codex-v2-reference";
@@ -116,6 +119,21 @@ export function QuestJourneySurface({
   const [error, setError] = useState<string | null>(null);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [toolkitTopicKey, setToolkitTopicKey] = useState<string | null>(null);
+  const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
+  const [roomForReference, setRoomForReference] = useState(false);
+  const referenceOpen = referenceChoice ?? roomForReference;
+  const observeReferenceWidth = useCallback((shell: HTMLElement | null) => {
+    if (!shell) return;
+    const observer = new ResizeObserver(([entry]) => {
+      // Match the 56rem container query that puts the reference beside the editor.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setRoomForReference(entry.contentRect.width >= 56 * rem);
+    });
+    observer.observe(shell);
+    return () => observer.disconnect();
+  }, []);
+  const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
+  const [referenceView, setReferenceView] = useState<"reference" | "notes">("reference");
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
   const [learningFocus, setLearningFocus] = useState<{
     title: string;
@@ -340,6 +358,14 @@ export function QuestJourneySurface({
     );
   const { quest, journey } = detail;
   const guided = atlas ? resolvePathQuest(quest) : null;
+  const guidedReference = guided && {
+    pathSlug: guided.path.slug,
+    version: guided.path.version,
+    stepSlug: guided.step.slug,
+    selectedRecordingId,
+    onSelectRecording: setSelectedRecordingId,
+  };
+  const guidedPanel = guided && journey.currentStage !== "MAP";
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
   const archived = journey.lifecycleStatus === "ARCHIVED";
@@ -711,9 +737,217 @@ export function QuestJourneySurface({
     }
   }
 
+  const inspector = (
+    <aside
+      id={atlas ? "atlas-quest-inspector" : undefined}
+      tabIndex={atlas ? -1 : undefined}
+      className={`panel journey-practice${guidedPanel ? ` ${guidedStyles.panel}` : ""}`}
+      hidden={Boolean(guidedPanel && !referenceOpen)}
+      aria-labelledby="journey-practice-title"
+    >
+      {guidedPanel && guided && journey.currentStage !== "MAP" ? (
+        <>
+          <h2 id="journey-practice-title">Notes and references</h2>
+          <div className={guidedStyles.switcher} role="group" aria-label="Panel contents">
+            <button
+              type="button"
+              aria-pressed={referenceView === "reference"}
+              onClick={() => setReferenceView("reference")}
+            >
+              Reference
+            </button>
+            <button
+              type="button"
+              aria-pressed={referenceView === "notes"}
+              onClick={() => setReferenceView("notes")}
+            >
+              Notes
+            </button>
+          </div>
+          {referenceOpen && referenceView === "reference" && guidedReference && (
+            <GuidedQuestReference {...guidedReference} placement="panel" />
+          )}
+          <div hidden={referenceView !== "notes"}>
+            <GuidedQuestNotes
+              key={`${journey.playerId}:${questId}`}
+              playerId={journey.playerId}
+              questId={questId}
+              stage={journey.currentStage}
+              archived={archived}
+              pages={workbookPages}
+              links={workbookLinks}
+              onSaved={(page, link) => {
+                setWorkbookPages((current) => [
+                  page,
+                  ...current.filter((item) => item.id !== page.id),
+                ]);
+                setWorkbookLinks((current) => [
+                  link,
+                  ...current.filter((item) => item.id !== link.id),
+                ]);
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="eyebrow">
+            {journey.currentStage === "CRAFT"
+              ? "QUEST TOOLKIT"
+              : journey.currentStage === "MAP"
+                ? "QUEST WORKBOOKS"
+                : "EXPLORE"}
+          </p>
+          <h2 id="journey-practice-title">
+            {journey.currentStage === "CRAFT"
+              ? "Quest ingredients"
+              : journey.currentStage === "MAP"
+                ? "Linked pages"
+                : "Practice workspaces"}
+          </h2>
+        </>
+      )}
+      {journey.currentStage === "MAP" ? (
+        <>
+          {stageLinks.length ? (
+            <ul className="journey-list">
+              {stageLinks.map((link) => {
+                const page = workbookPages.find((item) => item.id === link.page_id);
+                const owner = page ? workbooks.find((item) => item.id === page.workbook_id) : null;
+                return page ? (
+                  <li key={link.id}>
+                    <Link
+                      href={workbookContextHref(questId, "MAP", link.relationship, {
+                        pageId: page.id,
+                      })}
+                    >
+                      {owner?.title ?? "Workbook"} · {page.title}
+                    </Link>
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          ) : (
+            <p>No Map-linked pages yet.</p>
+          )}
+          <Link
+            className="action-button action-button--secondary"
+            href={workbookContextHref(questId, "MAP", "REFERENCE")}
+          >
+            Open or link a Workbook
+          </Link>
+        </>
+      ) : null}
+      {!guidedPanel && journey.currentStage === "EXPLORE" ? (
+        <p>
+          Select a module page to edit it here. Select any challenge item above to return to its Map
+          detail.
+        </p>
+      ) : null}
+      {journey.currentStage === "CRAFT" && (!guidedPanel || referenceView === "reference") ? (
+        <details className="quest-toolkit" open={!guidedPanel}>
+          <summary>Creative guidance</summary>
+          {atlas ? <p className="atlas-toolkit-objective">{quest.objective.summary}</p> : null}
+          <dl className="journey-detail-list">
+            <div>
+              <dt>Primary</dt>
+              <dd>
+                <CodexReferenceLink reference={withLearning(references.primarySkill)} />
+              </dd>
+            </div>
+            {references.secondarySkills.length ? (
+              <div>
+                <dt>Supporting</dt>
+                <dd>
+                  <CodexReferenceList references={references.secondarySkills.map(withLearning)} />
+                </dd>
+              </div>
+            ) : null}
+            {references.requiredTechniques.length ? (
+              <div>
+                <dt>Techniques</dt>
+                <dd>
+                  <CodexReferenceList
+                    references={references.requiredTechniques.map(withLearning)}
+                  />
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          {constraints.length ? (
+            <ul className="journey-list">
+              {constraints.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : null}
+          {atlas ? (
+            <p className="atlas-lesson-note">
+              Choose a creative direction that fits your objective. These are optional ideas, not
+              required milestones.
+            </p>
+          ) : null}
+          <div className="craft-prompts" aria-label="Creative prompt ideas">
+            {["Riff", "Progression", "Melody", "Groove", "Étude", "Freeform idea"].map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        </details>
+      ) : null}
+      {atlas &&
+      journey.currentStage === "CRAFT" &&
+      (!guidedPanel || referenceView === "reference") ? (
+        <details className="atlas-toolkit-reference">
+          <summary>Musical reference tools</summary>
+          <p className="atlas-lesson-note">
+            Select a Quest ingredient to view its available interactive reference.
+          </p>
+          <label>
+            Toolkit ingredient
+            <select
+              value={toolkitTopic?.key ?? ""}
+              disabled={editorPending || pending}
+              onChange={(event) => setToolkitTopicKey(event.target.value)}
+            >
+              {topics.map((topic) => (
+                <option key={topic.key} value={topic.key}>
+                  {topic.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {toolkitTopic && toolkitCodex?.blocks.length ? (
+            <Link
+              className="text-link"
+              href={codexQuestPreviewHref(questId, toolkitTopic.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open interactive reference in Codex ↗
+            </Link>
+          ) : (
+            <p>No separate interactive reference is available for this ingredient.</p>
+          )}
+        </details>
+      ) : null}
+      {journey.currentStage === "CRAFT" && (!guidedPanel || referenceView === "reference") ? (
+        <div className="quest-toolkit__practice">
+          <strong className="journey-duration">{quest.execution.estimated_minutes} minutes</strong>
+          <p>Start Practice from the shared Quest header.</p>
+        </div>
+      ) : null}
+      {atlas ? (
+        <a className="text-link atlas-inspector-return" href="#atlas-quest-canvas">
+          Return to workspace ↑
+        </a>
+      ) : null}
+    </aside>
+  );
+
   return (
     <section
       className={`generate-stack journey-shell${atlas ? " journey-shell--atlas" : ""}`}
+      ref={guidedPanel && referenceChoice === null ? observeReferenceWidth : undefined}
       aria-labelledby="quest-journey-title"
       onClickCapture={(event) => {
         if (!editorPending || !(event.target instanceof Element)) return;
@@ -776,7 +1010,12 @@ export function QuestJourneySurface({
           </Link>
         )}
       </div>
-      <header className="journey-header">
+      <header
+        className="journey-header"
+        data-guided-recording={
+          Boolean(guidedReference && journey.currentStage === "MAP") || undefined
+        }
+      >
         <dl className="journey-header__status-strip" aria-label="Quest overview">
           <div
             className="journey-header__stat journey-header__stat--status"
@@ -807,6 +1046,9 @@ export function QuestJourneySurface({
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
         </div>
+        {guidedReference && journey.currentStage === "MAP" && (
+          <GuidedQuestReference {...guidedReference} placement="header" />
+        )}
         <div
           className="journey-header__topics"
           aria-label="Quest challenge items"
@@ -930,7 +1172,12 @@ export function QuestJourneySurface({
         })}
       </nav>
 
-      {guided && journey.currentStage === "MAP" && <GuidedQuestBrief step={guided.step} />}
+      {guided && guidedReference && journey.currentStage === "MAP" && (
+        <div className={guidedStyles.mapMaterials}>
+          <GuidedQuestBrief step={guided.step} />
+          <GuidedQuestReference {...guidedReference} placement="map" />
+        </div>
+      )}
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
         <section className="panel" aria-label="Lesson from Codex">
           <p className="eyebrow">From the Codex</p>
@@ -956,12 +1203,28 @@ export function QuestJourneySurface({
           <a href="#atlas-quest-canvas" className="text-link">
             Go to current workspace
           </a>
-          <a href="#atlas-quest-inspector" className="text-link">
-            Go to Quest toolkit
-          </a>
+          {guidedPanel ? (
+            <button
+              type="button"
+              className={`action-button action-button--secondary ${guidedStyles.toggle}`}
+              aria-expanded={referenceOpen}
+              aria-controls="atlas-quest-inspector"
+              onClick={() => setReferenceChoice(!referenceOpen)}
+            >
+              {referenceOpen ? "Hide notes and references" : "Show notes and references"}
+            </button>
+          ) : (
+            <a href="#atlas-quest-inspector" className="text-link">
+              Go to Quest toolkit
+            </a>
+          )}
         </div>
       ) : null}
-      <div className="journey-layout">
+      <div
+        className={`journey-layout${guidedPanel ? ` ${guidedStyles.workspace}` : ""}`}
+        data-reference-open={guidedPanel ? referenceOpen : undefined}
+      >
+        {guidedPanel && inspector}
         <section
           id={atlas ? "atlas-quest-canvas" : undefined}
           tabIndex={atlas ? -1 : undefined}
@@ -1572,167 +1835,7 @@ export function QuestJourneySurface({
           ) : null}
         </section>
 
-        <aside
-          id={atlas ? "atlas-quest-inspector" : undefined}
-          tabIndex={atlas ? -1 : undefined}
-          className="panel journey-practice"
-          aria-labelledby="journey-practice-title"
-        >
-          <p className="eyebrow">
-            {journey.currentStage === "CRAFT"
-              ? "QUEST TOOLKIT"
-              : journey.currentStage === "MAP"
-                ? "QUEST WORKBOOKS"
-                : "EXPLORE"}
-          </p>
-          <h2 id="journey-practice-title">
-            {journey.currentStage === "CRAFT"
-              ? "Quest ingredients"
-              : journey.currentStage === "MAP"
-                ? "Linked pages"
-                : "Practice workspaces"}
-          </h2>
-          {journey.currentStage === "MAP" ? (
-            <>
-              {stageLinks.length ? (
-                <ul className="journey-list">
-                  {stageLinks.map((link) => {
-                    const page = workbookPages.find((item) => item.id === link.page_id);
-                    const owner = page
-                      ? workbooks.find((item) => item.id === page.workbook_id)
-                      : null;
-                    return page ? (
-                      <li key={link.id}>
-                        <Link
-                          href={workbookContextHref(questId, "MAP", link.relationship, {
-                            pageId: page.id,
-                          })}
-                        >
-                          {owner?.title ?? "Workbook"} · {page.title}
-                        </Link>
-                      </li>
-                    ) : null;
-                  })}
-                </ul>
-              ) : (
-                <p>No Map-linked pages yet.</p>
-              )}
-              <Link
-                className="action-button action-button--secondary"
-                href={workbookContextHref(questId, "MAP", "REFERENCE")}
-              >
-                Open or link a Workbook
-              </Link>
-            </>
-          ) : null}
-          {journey.currentStage === "EXPLORE" ? (
-            <p>
-              Select a module page to edit it here. Select any challenge item above to return to its
-              Map detail.
-            </p>
-          ) : null}
-          {journey.currentStage === "CRAFT" ? (
-            <details className="quest-toolkit" open>
-              <summary>Creative guidance</summary>
-              {atlas ? <p className="atlas-toolkit-objective">{quest.objective.summary}</p> : null}
-              <dl className="journey-detail-list">
-                <div>
-                  <dt>Primary</dt>
-                  <dd>
-                    <CodexReferenceLink reference={withLearning(references.primarySkill)} />
-                  </dd>
-                </div>
-                {references.secondarySkills.length ? (
-                  <div>
-                    <dt>Supporting</dt>
-                    <dd>
-                      <CodexReferenceList
-                        references={references.secondarySkills.map(withLearning)}
-                      />
-                    </dd>
-                  </div>
-                ) : null}
-                {references.requiredTechniques.length ? (
-                  <div>
-                    <dt>Techniques</dt>
-                    <dd>
-                      <CodexReferenceList
-                        references={references.requiredTechniques.map(withLearning)}
-                      />
-                    </dd>
-                  </div>
-                ) : null}
-              </dl>
-              {constraints.length ? (
-                <ul className="journey-list">
-                  {constraints.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              ) : null}
-              {atlas ? (
-                <p className="atlas-lesson-note">
-                  Choose a creative direction that fits your objective. These are optional ideas,
-                  not required milestones.
-                </p>
-              ) : null}
-              <div className="craft-prompts" aria-label="Creative prompt ideas">
-                {["Riff", "Progression", "Melody", "Groove", "Étude", "Freeform idea"].map(
-                  (label) => (
-                    <span key={label}>{label}</span>
-                  ),
-                )}
-              </div>
-            </details>
-          ) : null}
-          {atlas && journey.currentStage === "CRAFT" ? (
-            <details className="atlas-toolkit-reference">
-              <summary>Musical reference tools</summary>
-              <p className="atlas-lesson-note">
-                Select a Quest ingredient to view its available interactive reference.
-              </p>
-              <label>
-                Toolkit ingredient
-                <select
-                  value={toolkitTopic?.key ?? ""}
-                  disabled={editorPending || pending}
-                  onChange={(event) => setToolkitTopicKey(event.target.value)}
-                >
-                  {topics.map((topic) => (
-                    <option key={topic.key} value={topic.key}>
-                      {topic.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {toolkitTopic && toolkitCodex?.blocks.length ? (
-                <Link
-                  className="text-link"
-                  href={codexQuestPreviewHref(questId, toolkitTopic.slug)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open interactive reference in Codex ↗
-                </Link>
-              ) : (
-                <p>No separate interactive reference is available for this ingredient.</p>
-              )}
-            </details>
-          ) : null}
-          {journey.currentStage === "CRAFT" ? (
-            <div className="quest-toolkit__practice">
-              <strong className="journey-duration">
-                {quest.execution.estimated_minutes} minutes
-              </strong>
-              <p>Start Practice from the shared Quest header.</p>
-            </div>
-          ) : null}
-          {atlas ? (
-            <a className="text-link atlas-inspector-return" href="#atlas-quest-canvas">
-              Return to workspace ↑
-            </a>
-          ) : null}
-        </aside>
+        {!guidedPanel && inspector}
       </div>
 
       {constraints.length ? (

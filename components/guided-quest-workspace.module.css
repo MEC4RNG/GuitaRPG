@@ -1,0 +1,101 @@
+.mapMaterials {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.mapMaterials > * {
+  min-width: 0;
+}
+
+.toggle {
+  margin-inline-start: auto;
+}
+
+.workspace.workspace[data-reference-open] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel [hidden] {
+  display: none;
+}
+
+.switcher {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.6rem;
+}
+.switcher button {
+  flex: 1;
+  min-height: 2.75rem;
+  border-radius: 0.4rem;
+  color: var(--surface-text);
+  font: inherit;
+  cursor: pointer;
+}
+.switcher [aria-pressed="true"] {
+  color: var(--surface-accent);
+  background: var(--surface-raised);
+  font-weight: 700;
+  box-shadow: inset 0 -2px currentColor;
+}
+.panel :global(.guided-quest-notes),
+.panel form {
+  display: grid;
+  gap: 0.65rem;
+}
+.panel form > label {
+  font-weight: 650;
+}
+.panel textarea {
+  width: 100%;
+  padding: 0.6rem;
+  color: var(--surface-text);
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.4rem;
+  font: inherit;
+  resize: vertical;
+}
+.panel :global(.guided-quest-notes) ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.panel :global(.guided-quest-notes) li p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-line;
+}
+
+@container atlas-journey (min-width: 56rem) {
+  .workspace.workspace[data-reference-open="true"] {
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 32cqi, 25rem);
+  }
+  .workspace > :global(.journey-canvas) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .workspace > .panel {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .mapMaterials {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@container atlas-journey (max-width: 35rem) {
+  .toggle {
+    margin-inline-start: 0;
+  }
+}
