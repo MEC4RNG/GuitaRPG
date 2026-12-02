@@ -93,6 +93,11 @@
     padding: 0.8rem;
     gap: 0.65rem;
   }
+  /* Put the instrument controls ahead of the wrapping status badges on phones. */
+  .journey-header[data-guided-recording] .journey-header__intro,
+  .journey-header[data-guided-recording] #guided-quest-player {
+    order: -1;
+  }
   .journey-shell--atlas .atlas-journey-domain .atlas-domain-art {
     width: 100%;
     mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 15%) 46%, rgb(0 0 0 / 40%));

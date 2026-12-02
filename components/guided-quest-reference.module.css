@@ -26,6 +26,9 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
 }
+.playerActions a {
+  margin-block-start: 0;
+}
 .reference[data-placement="map"] {
   padding: clamp(1rem, 3vw, 1.6rem);
   border: 1px solid var(--sa-border-subtle, #3b4b54);

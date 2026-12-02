@@ -213,8 +213,12 @@ test("the guided reference plays the selected tab and survives a Workbook save",
   await expect(player).toBeVisible();
   const questUrl = page.url();
   const viewports = isMobile
-    ? [[390, 844]]
+    ? [
+        [320, 700],
+        [390, 844],
+      ]
     : [
+        [320, 700],
         [1024, 768],
         [1366, 768],
         [390, 844],
