@@ -38,9 +38,16 @@
   color: var(--sa-muted);
 }
 .atlas-discovery {
+  container-type: inline-size;
   display: grid;
   min-width: 0;
   gap: 0.75rem;
+}
+.atlas-discovery > h2 {
+  margin: 0;
+}
+.atlas-discovery > a {
+  justify-self: start;
 }
 .atlas-discovery-grid {
   display: grid;
@@ -48,13 +55,61 @@
   gap: 0.75rem;
 }
 .atlas-discovery-option {
-  grid-template-rows: auto auto 1fr auto;
-  align-items: start;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: var(--sa-radius);
+  background: var(--sa-panel);
 }
 .atlas-discovery-option[data-current="true"] {
   border-color: var(--sa-brand);
 }
+.atlas-discovery-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--sa-raised);
+}
+.atlas-discovery-scene picture {
+  position: absolute;
+  inset: 0;
+}
+.atlas-discovery-scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atlas-discovery-current {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.2rem;
+  background: var(--sa-canvas);
+  color: var(--sa-brand);
+  font: 600 0.75rem/1.5 var(--sa-font-data);
+}
+.atlas-discovery-copy {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  justify-items: start;
+  gap: 0.55rem;
+  padding: clamp(0.85rem, 2cqi, 1.25rem);
+}
+.atlas-discovery-copy h3 {
+  font: 500 clamp(1.2rem, 2.2cqi, 1.65rem) / 1.15 var(--sa-font-display);
+}
+.atlas-discovery-copy p {
+  color: var(--sa-muted);
+  line-height: 1.5;
+}
 .atlas-mode-label {
+  align-self: center;
   color: var(--sa-discovery);
   font-size: 0.9rem;
 }
@@ -376,9 +431,30 @@
 .atlas-library-filter-grid input::placeholder {
   color: var(--sa-muted);
 }
-@media (max-width: 64rem) {
+@container (max-width: 43rem) {
   .atlas-discovery-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .atlas-discovery-scene {
+    aspect-ratio: 3.2 / 1;
+    max-height: 9rem;
+  }
+  .atlas-discovery-scene[data-scene="ridge"] img {
+    object-position: 50% 24%;
+  }
+}
+@container (min-width: 29rem) and (max-width: 43rem) {
+  .atlas-discovery-option {
+    grid-template-columns: 35% minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .atlas-discovery-scene {
+    min-height: 8.5rem;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .atlas-discovery-scene[data-scene="ridge"] img {
+    object-position: 25% center;
   }
 }
 @media (max-width: 48rem) {

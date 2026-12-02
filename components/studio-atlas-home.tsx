@@ -537,19 +537,37 @@ export function StudioAtlasHome() {
           </section>
           <div className="sa-home-module-grid">
             <section className="sa-panel sa-boredom-buster" aria-labelledby="sa-boredom">
-              <p className="sa-eyebrow">Daily challenge</p>
-              <h2 id="sa-boredom">Boredom Buster</h2>
-              <p>
-                A focused one-Skill challenge for a change of pace. Around 10 minutes, with a new
-                daily seed at midnight UTC.
-              </p>
-              {overview.action.kind === "session" ? (
-                <p>Finish or resume your current Session first.</p>
-              ) : (
-                <Link className="sa-button sa-button--primary" href="/generate?daily=1">
-                  Explore today&apos;s challenge
-                </Link>
-              )}
+              <picture className="sa-daily-quest-art">
+                <source
+                  type="image/webp"
+                  srcSet="/images/studio-atlas/dashboard/daily-waypoint-480.webp 480w, /images/studio-atlas/dashboard/daily-waypoint-960.webp 960w"
+                  sizes="auto, (max-width: 48rem) 100vw, 42vw"
+                />
+                <Image
+                  src="/images/studio-atlas/dashboard/daily-waypoint-480.webp"
+                  width={480}
+                  height={270}
+                  alt=""
+                  loading="lazy"
+                  unoptimized
+                />
+              </picture>
+              <div className="sa-daily-quest-heading">
+                <p className="sa-eyebrow">Daily challenge</p>
+                <h2 id="sa-boredom">Boredom Buster</h2>
+              </div>
+              <div className="sa-daily-quest-details">
+                <p>
+                  Practice one Skill in about 10 minutes. The challenge refreshes at midnight UTC.
+                </p>
+                {overview.action.kind === "session" ? (
+                  <p>Finish or resume your current Session first.</p>
+                ) : (
+                  <Link className="sa-button sa-button--primary" href="/generate?daily=1">
+                    Explore today&apos;s challenge
+                  </Link>
+                )}
+              </div>
             </section>
             <section className="sa-panel" aria-labelledby="sa-codex-discovery">
               <p className="sa-eyebrow">
@@ -628,7 +646,10 @@ export function StudioAtlasHome() {
                   : "Explore the Skills library to review your recorded development."}
               </p>
               <div className="sa-actions">
-                <Link className="sa-button sa-button--secondary" href="/skills">
+                <Link className="sa-button sa-button--secondary" href="/learn/paths">
+                  Open the skill map
+                </Link>
+                <Link className="sa-button sa-button--quiet" href="/skills">
                   Explore your Skills
                 </Link>
                 <Link className="sa-button sa-button--quiet" href="/profile#profile-goals-title">

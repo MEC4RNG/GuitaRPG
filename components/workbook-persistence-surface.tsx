@@ -1,5 +1,13 @@
 "use client";
 
+import { findWorkbookSave } from "@/lib/workbook/save-page";
+import type { JourneyTopic } from "@/lib/quest/journey-topics";
+import {
+  withComponentSource,
+  componentExplorePages,
+  pageKeywords,
+  recentQuestWorkbook,
+} from "@/lib/workbook/quest-component";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +24,7 @@ import { WorkbookPageFiling } from "./workbook-page-filing";
 import { WorkbookAssociations } from "./workbook-associations";
 import { starterReaderHref, starterWorkbook } from "@/lib/workbook/frere-jacques";
 import starterStyles from "./starter-workbook.module.css";
+import explorePageStyles from "./workbook-explore-page.module.css";
 import { starterWorkbookDocument } from "@/lib/workbook/document-v1";
 import {
   buildLessonWorkbookDocument,
@@ -65,8 +74,14 @@ export function WorkbookPersistenceSurface({
   craftReadOnly = false,
   onReturnToExplore,
   embeddedExplore,
+  compactExplore = false,
+  lessonSources,
   lessonSource = null,
   onEmbeddedPendingChange,
+  onEmbeddedActivePageChange,
+  onEmbeddedPageSaved,
+  onEmbeddedPageLinked,
+  onEmbeddedPageDeleted,
   onContinueInCraft,
   onReturnToActivity,
 }: {
@@ -79,14 +94,21 @@ export function WorkbookPersistenceSurface({
   atlasCraft?: boolean;
   craftReadOnly?: boolean;
   onReturnToExplore?: () => Promise<void>;
-  embeddedExplore?: { pageId: string; moduleKey: string | null };
+  embeddedExplore?: { pageId: string; moduleKey: string | null; topic?: JourneyTopic };
+  compactExplore?: boolean;
+  lessonSources?: readonly CodexLessonWorkbookSource[];
   lessonSource?: CodexLessonWorkbookSource | null;
   onEmbeddedPendingChange?: (pending: boolean) => void;
+  onEmbeddedActivePageChange?: (id: string) => void;
+  onEmbeddedPageLinked?: (link: WorkbookContextLinkRow) => void;
+  onEmbeddedPageDeleted?: (id: string) => void;
+  onEmbeddedPageSaved?: (page: WorkbookPageRow) => void;
   onContinueInCraft?: (pageId: string) => Promise<void>;
   onReturnToActivity?: () => Promise<void>;
 }) {
   const router = useRouter();
   const clientRef = useRef<WorkbookClient | null>(null);
+  const childReceipts = useRef(new Map<string, string>());
   const getClient = useCallback(() => {
     clientRef.current ??= createBrowserSupabaseClient() as unknown as WorkbookClient;
     return clientRef.current;
@@ -97,6 +119,13 @@ export function WorkbookPersistenceSurface({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [initialPageId, setInitialPageId] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<WorkbookEditorPage | null>(null);
+  const reportExploreSelection = useCallback(
+    (page: WorkbookEditorPage) => {
+      setActivePage(page);
+      onEmbeddedActivePageChange?.(page.id);
+    },
+    [onEmbeddedActivePageChange],
+  );
   const [revisions, setRevisions] = useState<WorkbookRevisionRow[]>([]);
   const [anonymous, setAnonymous] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -127,6 +156,7 @@ export function WorkbookPersistenceSurface({
   const [creatingLesson, setCreatingLesson] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(true);
+  const [openedFromShelf, setOpenedFromShelf] = useState(false);
   const [pageNavigationOpen, setPageNavigationOpen] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
   const [displayMode, setDisplayMode] = useState(allPages);
@@ -281,22 +311,22 @@ export function WorkbookPersistenceSurface({
     : null;
   const pageHref = (pageId: string, bookId?: string) =>
     `/workbooks?view=pages&page=${pageId}${bookId ? `&from=${bookId}` : ""}`;
+  const pageMatches = (page: WorkbookPageRow) =>
+    page.title.toLocaleLowerCase().includes(query) ||
+    pageKeywords(page.document).toLocaleLowerCase().includes(query);
   const filteredWorkbooks = workbooks.filter((workbook) => {
     return (
       !query ||
       workbook.title.toLocaleLowerCase().includes(query) ||
       (workbook.description ?? "").toLocaleLowerCase().includes(query) ||
-      pages.some(
-        (page) =>
-          page.workbook_id === workbook.id && page.title.toLocaleLowerCase().includes(query),
-      )
+      pages.some((page) => page.workbook_id === workbook.id && pageMatches(page))
     );
   });
   const matchingPages = query
     ? pages
         .filter(
           (page) =>
-            page.title.toLocaleLowerCase().includes(query) &&
+            pageMatches(page) &&
             workbooks.some((workbook) => workbook.id === page.workbook_id && !workbook.archived_at),
         )
         .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
@@ -310,10 +340,14 @@ export function WorkbookPersistenceSurface({
         .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
     : [];
 
-  const upsertPage = useCallback((accepted: WorkbookPageRow) => {
-    setPages((current) => [...current.filter((page) => page.id !== accepted.id), accepted]);
-    return accepted;
-  }, []);
+  const upsertPage = useCallback(
+    (accepted: WorkbookPageRow) => {
+      setPages((current) => [...current.filter((page) => page.id !== accepted.id), accepted]);
+      onEmbeddedPageSaved?.(accepted);
+      return accepted;
+    },
+    [onEmbeddedPageSaved],
+  );
 
   const selectWorkbook = (workbookId: string, pageId: string | null = null) => {
     if (pendingEdits && (workbookId !== selectedId || pageId !== null)) {
@@ -321,6 +355,7 @@ export function WorkbookPersistenceSurface({
       return;
     }
     setMessage("");
+    setOpenedFromShelf(true);
     setSelectedId(workbookId);
     setInitialPageId(pageId);
     if (atlasCraft) setActivePage(null);
@@ -718,118 +753,162 @@ export function WorkbookPersistenceSurface({
     const exploreLinks = contextLinks.filter(
       (link) => link.stage === "EXPLORE" && link.module_key === embeddedExplore.moduleKey,
     );
-    const explorePages = exploreLinks
-      .map((link) => pages.find((page) => page.id === link.page_id))
-      .filter((page): page is WorkbookPageRow => Boolean(page));
+    const explorePages = embeddedExplore.topic
+      ? componentExplorePages(context.questId, embeddedExplore.topic, pages, exploreLinks)
+      : pages.filter((candidate) => exploreLinks.some((link) => link.page_id === candidate.id));
     const page = explorePages.find((item) => item.id === embeddedExplore.pageId);
-    const owner = page ? workbooks.find((item) => item.id === page.workbook_id) : null;
+    const owner = page
+      ? workbooks.find((item) => item.id === page.workbook_id && !item.archived_at)
+      : null;
     if (!page || !owner) return <p role="status">This Explore page is unavailable.</p>;
-    return (
-      <section className="explore-editor" aria-labelledby="explore-editor-title">
-        <header className="craft-workspace__header">
-          <div>
-            <p className="eyebrow">EXPLORE WORKBOOK</p>
-            <h2 id="explore-editor-title">
-              {owner.title} · {page.title}
-            </h2>
-          </div>
-          <div className="craft-workspace__actions">
-            {onReturnToActivity ? (
-              <button
-                type="button"
-                className="action-button action-button--secondary"
-                disabled={pendingEdits || transferring}
-                onClick={() => void onReturnToActivity()}
-              >
-                Return to activity
-              </button>
-            ) : null}
-            {onContinueInCraft ? (
-              <button
-                type="button"
-                className="action-button action-button--primary"
-                disabled={pendingEdits || transferring || !activePage}
-                onClick={async () => {
-                  if (!activePage || pendingEdits || transferring) return;
-                  setTransferring(true);
-                  try {
-                    await onContinueInCraft(activePage.id);
-                  } finally {
-                    setTransferring(false);
-                  }
-                }}
-              >
-                Continue in Craft
-              </button>
-            ) : null}
-            <Link
-              className="action-button action-button--secondary"
-              aria-disabled={pendingEdits}
-              href={
-                pendingEdits
-                  ? "#explore-editor-title"
-                  : `/workbooks?quest=${context.questId}&stage=EXPLORE&relationship=APPLIES_TO&page=${page.id}`
+
+    const questId = context.questId;
+    const moduleKey = embeddedExplore.moduleKey;
+    const ownerId = owner.player_id;
+    const scope = JSON.stringify([questId, page.id, embeddedExplore.topic?.key ?? moduleKey]);
+    async function saveChild(
+      operation: string,
+      write: (requestId: string) => Promise<WorkbookPageRow>,
+    ) {
+      const key = JSON.stringify([scope, operation]);
+      const existing = childReceipts.current.get(key);
+      const requestId = existing ?? crypto.randomUUID();
+      childReceipts.current.set(key, requestId);
+      const api = getClient();
+      const confirmed = existing ? await findWorkbookSave(api, { ownerId, requestId }) : null;
+      const created = confirmed ?? (await write(requestId));
+      const link = moduleKey
+        ? await attachExploreModulePage(api, created.id, questId, moduleKey)
+        : await attachWorkbookContext(api, {
+            pageId: created.id,
+            questId,
+            stage: "EXPLORE",
+            relationship: "APPLIES_TO",
+          });
+      setContextLinks((current) => [...current.filter((item) => item.id !== link.id), link]);
+      onEmbeddedPageLinked?.(link);
+      childReceipts.current.delete(key);
+      return upsertPage(created);
+    }
+    const cannotLeave = pendingEdits || transferring;
+    const activeId = activePage?.id ?? page.id;
+    const backToActivity = onReturnToActivity ? (
+      <button
+        type="button"
+        className={
+          compactExplore ? explorePageStyles.back : "action-button action-button--secondary"
+        }
+        disabled={cannotLeave}
+        aria-label="Return to activity"
+        title={compactExplore ? "Return to activity" : undefined}
+        onClick={() => void onReturnToActivity()}
+      >
+        {compactExplore ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+        ) : (
+          "Return to activity"
+        )}
+      </button>
+    ) : null;
+    const editorActions = (
+      <>
+        {onContinueInCraft && (
+          <button
+            type="button"
+            className={compactExplore ? undefined : "action-button action-button--primary"}
+            disabled={cannotLeave || !activePage}
+            onClick={async () => {
+              if (!activePage || cannotLeave) return;
+              setTransferring(true);
+              try {
+                await onContinueInCraft(activeId);
+              } finally {
+                setTransferring(false);
               }
-              onClick={(event) => {
-                if (pendingEdits) event.preventDefault();
-              }}
-            >
-              Open Full Editor
-            </Link>
-          </div>
-        </header>
-        <p role="status" className="workbook-library__message">
-          {message}
-        </p>
+            }}
+          >
+            Continue in Craft
+          </button>
+        )}
+        <Link
+          className={compactExplore ? undefined : "action-button action-button--secondary"}
+          aria-disabled={cannotLeave}
+          href={
+            cannotLeave
+              ? "#explore-editor-title"
+              : workbookContextHref(questId, "EXPLORE", "APPLIES_TO", { pageId: activeId })
+          }
+          onClick={(event) => {
+            if (cannotLeave) event.preventDefault();
+          }}
+        >
+          Open Full Editor
+        </Link>
+      </>
+    );
+    return (
+      <section
+        className={`explore-editor${compactExplore ? ` ${explorePageStyles.compact}` : ""}`}
+        aria-labelledby={compactExplore ? undefined : "explore-editor-title"}
+      >
+        {!compactExplore && (
+          <header className="craft-workspace__header">
+            <div>
+              <p className="eyebrow">EXPLORE WORKBOOK</p>
+              <h2 id="explore-editor-title">
+                {owner.title} · {page.title}
+              </h2>
+            </div>
+            <div className="craft-workspace__actions">
+              {backToActivity}
+              {editorActions}
+            </div>
+          </header>
+        )}
+        {(!compactExplore || message) && (
+          <p role="status" className="workbook-library__message">
+            {message}
+          </p>
+        )}
         <WorkbookEditorPrototype
           key={page.id}
           persistent
           workbookTitle={owner.title}
+          compactExplore={compactExplore}
+          lessonSources={lessonSources}
+          backToActivity={compactExplore ? backToActivity : undefined}
+          pageActions={compactExplore ? editorActions : undefined}
           initialActivePageId={page.id}
           initialPages={[page]}
-          onActivePageChange={setActivePage}
+          onActivePageChange={reportExploreSelection}
           onPendingChange={reportEmbeddedPending}
           onCreatePage={async (title, document) => {
-            const created = await createPage(getClient(), owner.id, title, document);
-            upsertPage(created);
-            const link = embeddedExplore.moduleKey
-              ? await attachExploreModulePage(
-                  getClient(),
-                  created.id,
-                  context.questId,
-                  embeddedExplore.moduleKey,
-                )
-              : await attachWorkbookContext(getClient(), {
-                  pageId: created.id,
-                  questId: context.questId,
-                  stage: "EXPLORE",
-                  relationship: "APPLIES_TO",
-                });
-            setContextLinks((current) => [...current, link]);
-            return created;
+            const scoped = embeddedExplore.topic
+              ? withComponentSource(document, context.questId, embeddedExplore.topic)
+              : document;
+            return saveChild(`new:${title}`, (requestId) =>
+              createPage(getClient(), owner.id, title, scoped, requestId),
+            );
           }}
-          onDuplicatePage={async (pageId) => {
-            const created = await duplicatePage(getClient(), pageId);
-            upsertPage(created);
-            const link = embeddedExplore.moduleKey
-              ? await attachExploreModulePage(
-                  getClient(),
-                  created.id,
-                  context.questId,
-                  embeddedExplore.moduleKey,
-                )
-              : await attachWorkbookContext(getClient(), {
-                  pageId: created.id,
-                  questId: context.questId,
-                  stage: "EXPLORE",
-                  relationship: "APPLIES_TO",
-                });
-            setContextLinks((current) => [...current, link]);
-            return created;
-          }}
+          onDuplicatePage={(pageId) =>
+            saveChild(`duplicate:${pageId}`, (requestId) =>
+              duplicatePage(getClient(), pageId, requestId),
+            )
+          }
           onDeletePage={async (pageId) => {
             await deletePage(getClient(), pageId);
             setPages((current) => current.filter((item) => item.id !== pageId));
+            onEmbeddedPageDeleted?.(pageId);
           }}
           onReorderPages={async () => undefined}
           onSavePage={async (next, requestId) => {
@@ -849,8 +928,9 @@ export function WorkbookPersistenceSurface({
   }
 
   if (embeddedCraft && context) {
+    const { questId } = context;
     const material = craftMaterial({
-      questId: context.questId,
+      questId,
       links: contextLinks,
       pages,
       workbooks,
@@ -863,6 +943,20 @@ export function WorkbookPersistenceSurface({
       selectedCraftPages.find((page) => page.id === activePage?.id) ??
       selectedCraftPages.find((page) => page.id === initialPageId) ??
       selectedCraftPages[0];
+    function startComposition() {
+      if (!atlasCraft) {
+        void createComposition();
+        return;
+      }
+      if (!compositionReceipt.current) {
+        const suggested = recentQuestWorkbook(questId, workbooks, pages, contextLinks);
+        const currentBook = workbooks.find(
+          (book) => book.id === currentCraftPage?.workbook_id && book.kind === "WORKBOOK",
+        );
+        setCraftTarget(currentBook?.id ?? suggested?.id ?? "");
+      }
+      setCraftCreating(true);
+    }
     const craftDisabled = pendingEdits || craftBusy || craftReadOnly;
     return (
       <section
@@ -890,7 +984,7 @@ export function WorkbookPersistenceSurface({
               <button
                 type="button"
                 disabled={atlasCraft ? craftDisabled : pendingEdits}
-                onClick={() => (atlasCraft ? setCraftCreating(true) : void createComposition())}
+                onClick={startComposition}
               >
                 New Composition
               </button>
@@ -1073,7 +1167,7 @@ export function WorkbookPersistenceSurface({
             <button
               type="button"
               disabled={atlasCraft ? craftDisabled : pendingEdits}
-              onClick={() => (atlasCraft ? setCraftCreating(true) : void createComposition())}
+              onClick={startComposition}
             >
               New Composition
             </button>
@@ -1180,6 +1274,18 @@ export function WorkbookPersistenceSurface({
   return (
     <section
       className="workbook-library workbook-library--redesign"
+      data-workbook-focused={
+        (!pagesIndex &&
+          Boolean(
+            context ||
+            lessonSource ||
+            standaloneTarget ||
+            focusMode ||
+            !libraryOpen ||
+            openedFromShelf,
+          )) ||
+        undefined
+      }
       aria-labelledby="workbook-library-title"
     >
       <header className="workbook-library__header">
@@ -1195,7 +1301,10 @@ export function WorkbookPersistenceSurface({
               type="button"
               aria-controls="workbook-shelf"
               aria-expanded={libraryOpen}
-              onClick={() => setLibraryOpen((value) => !value)}
+              onClick={() => {
+                if (!libraryOpen) setOpenedFromShelf(false);
+                setLibraryOpen((value) => !value);
+              }}
             >
               {libraryOpen ? "Hide library" : "Show library"}
             </button>
@@ -1224,7 +1333,13 @@ export function WorkbookPersistenceSurface({
             aria-current={!allPages ? "page" : undefined}
             aria-disabled={pendingEdits}
             onClick={(e) => {
-              if (pendingEdits) e.preventDefault();
+              if (pendingEdits) {
+                e.preventDefault();
+              } else {
+                setOpenedFromShelf(false);
+                setLibraryOpen(true);
+                setFocusMode(false);
+              }
             }}
           >
             Workbook Shelf

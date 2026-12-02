@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_NAVIGATION_ITEMS,
+  desktopNavigationLayout,
   MOBILE_NAVIGATION_ITEMS,
   NAVIGATION_GROUPS,
   getNavigationItem,
@@ -12,6 +13,23 @@ import {
 } from "@/lib/navigation";
 
 describe("UX-002 application navigation", () => {
+  it("assigns the desktop rail to collections and header navigation to working pages", () => {
+    for (const path of ["/", "/quests", "/codex", "/learn/paths", "/skills", "/history"]) {
+      expect(desktopNavigationLayout(path)).toBe("browse");
+    }
+    for (const path of [
+      "/quest/id",
+      "/codex/skills/triad",
+      "/learn/first-notes",
+      "/workshop",
+      "/workbooks/frere-jacques/listen",
+      "/session/id",
+    ]) {
+      expect(desktopNavigationLayout(path)).toBe("focus");
+    }
+    expect(desktopNavigationLayout("/workbooks")).toBe("workbooks");
+  });
+
   it("implements the approved desktop information architecture", () => {
     expect(NAVIGATION_GROUPS.map((group) => group.label)).toEqual([
       "Play",
@@ -88,7 +106,10 @@ describe("learning-first preview navigation", () => {
     const groups = studioNavigationGroups("/", true);
     expect(groups.map(({ label, items }) => [label, items.map((item) => item.label)])).toEqual([
       [null, ["Home"]],
-      ["Develop", ["Training", "Skills", "Codex", "Workshop", "Practice History"]],
+      [
+        "Develop",
+        ["Learning Paths", "Training", "Skills", "Codex", "Workshop", "Practice History"],
+      ],
       ["Play", ["Quest Library", "Quest Generator", "Character"]],
       ["Tools", ["Workbooks", "Arpeggio Builder"]],
       ["Account", ["Profile"]],
@@ -99,6 +120,7 @@ describe("learning-first preview navigation", () => {
       items.filter((item) => item.mobile).map((item) => item.shortLabel ?? item.label),
     ).toEqual(["Home", "Training", "Codex", "Quests", "Workbooks"]);
     for (const [route, label] of [
+      ["/learn/paths", "Learning Paths"],
       ["/quest/0247", "Quest Library"],
       ["/prototype/studio-atlas/home", "Home"],
       ["/prototype/codex-v2/advanced-arpeggio-builder", "Arpeggio Builder"],

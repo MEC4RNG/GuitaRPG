@@ -166,8 +166,12 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   let signups = 0;
+  const dailyArtworkRequests: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/auth/v1/signup")) signups += 1;
+    if (request.url().includes("/images/studio-atlas/dashboard/daily-waypoint-")) {
+      dailyArtworkRequests.push(request.url());
+    }
   });
   await page.goto("/prototype/studio-atlas/home");
   await expect(page.getByRole("link", { name: "Start playing" })).toBeVisible({ timeout: 15_000 });
@@ -204,6 +208,7 @@ test("F2 guest-free dashboard and compact navigation are accessible", async ({ p
   await expect(menu.getByRole("link", { name: "Workbooks" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
+  expect(dailyArtworkRequests).toEqual([]);
 });
 
 test("visitor landing loads the composition for each screen and keeps its actions reachable", async ({
@@ -252,6 +257,8 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
     "/skills",
   );
   await expect(home.getByRole("heading", { name: "Your progress" })).toHaveCount(0);
+  const daily = home.getByRole("region", { name: "Boredom Buster" });
+  await expect(daily).toHaveCount(0);
   await expectAccessible(page, "New learner Home");
   await home.getByRole("button", { name: "Show full dashboard" }).click();
   await expect(home.getByRole("heading", { name: "Your progress" })).toBeVisible({
@@ -268,8 +275,17 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
   await expect(home.getByText("0 practice XP", { exact: true })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Workbooks" })).toBeVisible();
   await expect(home.getByRole("heading", { name: "Recent Quests" })).toBeVisible();
-  await expect(home.getByRole("heading", { name: "Boredom Buster" })).toBeVisible();
-  await expect(home.getByRole("link", { name: "Explore today\'s challenge" })).toHaveAttribute(
+  const waypoint = daily.locator("img");
+  await waypoint.scrollIntoViewIfNeeded();
+  await expect(waypoint).toHaveAttribute("alt", "");
+  await expect
+    .poll(() =>
+      waypoint.evaluate((image: HTMLImageElement) =>
+        image.complete && image.naturalWidth > 0 ? new URL(image.currentSrc).pathname : null,
+      ),
+    )
+    .toMatch(/^\/images\/studio-atlas\/dashboard\/daily-waypoint-(480|960)\.webp$/);
+  await expect(daily.getByRole("link", { name: "Explore today's challenge" })).toHaveAttribute(
     "href",
     "/generate?daily=1",
   );
@@ -290,6 +306,7 @@ test("F2 dashboard uses real guest data and prioritizes an open Session", async 
     { timeout: 20_000 },
   );
   await expect(home.getByRole("link", { name: "Quick Quest", exact: true })).toHaveCount(0);
+  await expect(daily.getByText(/current Session/i)).toBeVisible();
   await expect(home.getByRole("link", { name: "Explore today\'s challenge" })).toHaveCount(0);
   await expect(home.locator(".sa-home-quest-card").first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -306,6 +323,9 @@ test("F2-R1 daily challenge uses explicit generation and preserves an existing d
   await completeGuestOnboarding(page);
   await page.goto("/generate?daily=1");
   await expect(page.getByRole("heading", { name: "Boredom Buster" })).toBeVisible();
+  const dailyChoice = page.locator('.atlas-discovery-option[data-current="true"]');
+  await expect(dailyChoice.getByRole("heading", { name: "Daily challenge" })).toBeVisible();
+  await expect(dailyChoice.locator("img")).toHaveAttribute("src", /discovery\/canyon-480\.webp$/);
   await expect(page.locator("#generated-quest-title")).toHaveCount(0);
   await page.getByRole("button", { name: "Generate Quest" }).click();
   const title = page.locator("#generated-quest-title");
@@ -328,6 +348,25 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await page.goto("/generate");
   const discovery = page.locator(".atlas-discovery");
   await expect(discovery.getByRole("heading", { name: "Quick Quest", exact: true })).toBeVisible();
+  for (const [title, scene] of [
+    ["Quick Quest", "ridge"],
+    ["Recommended Training", "archive"],
+    ["Boredom Buster", "canyon"],
+  ]) {
+    const art = discovery
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
+      .locator("img");
+    await art.scrollIntoViewIfNeeded();
+    await expect(art).toHaveAttribute("alt", "");
+    await expect
+      .poll(() =>
+        art.evaluate((image: HTMLImageElement) =>
+          image.complete && image.naturalWidth ? new URL(image.currentSrc).pathname : "",
+        ),
+      )
+      .toMatch(new RegExp(`/discovery/${scene}-(480|960)\\.webp$`));
+  }
   await expect(discovery.getByRole("link", { name: "Explore Training" })).toHaveAttribute(
     "href",
     "/training",
@@ -412,22 +451,15 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(journeyArt).toBeVisible();
 
   await page.setViewportSize({ width: 320, height: 700 });
-  const topics = journeyHeader.locator(".journey-header__topics");
-  const lastTopic = topics.getByRole("button").last();
+  const components = page.getByRole("region", { name: "Map the Quest", exact: true });
+  await expect(journeyHeader.locator(".journey-header__topics")).toHaveCount(0);
+  await components.getByRole("button", { name: "Show components" }).click();
+  const lastTopic = components.locator('button[aria-controls^="component-"]').last();
   await lastTopic.focus();
-  await page.keyboard.press("Shift+Tab");
-  await topics.evaluate((strip) => (strip.scrollLeft = 0));
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await expect(lastTopic).toBeFocused();
-  await expect
-    .poll(() =>
-      lastTopic.evaluate((button) => {
-        const strip = button.parentElement!.getBoundingClientRect();
-        const chip = button.getBoundingClientRect();
-        return chip.left >= strip.left - 1 && chip.right <= strip.right + 1;
-      }),
-    )
-    .toBe(true);
+  await expect(lastTopic).toHaveAttribute("aria-expanded", "true");
+  await expectNoHorizontalOverflow(page);
 
   const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
   for (const name of ["Map", "Explore", "Craft"]) {
@@ -444,6 +476,28 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await expect(
     page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
+});
+
+test("browsing keeps the desktop rail and a focused lesson uses the header menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/learn/paths");
+  const side = page.getByRole("complementary", { name: "Primary navigation" });
+  await expect(side.getByRole("link", { name: "Learning Paths" })).toBeVisible();
+  await page.goto("/learn/first-notes");
+  await expect(side).toBeHidden();
+  const links = page.getByRole("navigation", { name: "Application navigation" });
+  await expect(links.getByRole("link", { name: "Learning Paths", exact: true })).toBeVisible();
+  const trigger = page.getByRole("button", { name: "Open navigation menu" });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Navigation menu" });
+  await expect(menu.getByRole("link", { name: "Workshop", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await links.getByRole("link", { name: "Learning Paths", exact: true }).click();
+  await expect(side).toBeVisible();
+  await expect(trigger).toBeHidden();
 });
 
 test("First notes lets a new guitarist hear and follow a phrase without starting a Session", async ({
@@ -471,4 +525,38 @@ test("First notes lets a new guitarist hear and follow a phrase without starting
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "One-string melody");
   expect(writes).toEqual([]);
+});
+
+test("Learning Paths preserves a visitor's chosen Skill through onboarding and Quest resume", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/learn/paths");
+  await expect(page.getByRole("heading", { name: "Triad Navigator" })).toBeVisible();
+  const index = page.getByRole("navigation", { name: "Skills on this path" });
+  await index.getByRole("link", { name: "Quest 2, Find C three ways" }).click();
+  const step = page.getByRole("article", { name: "Find C three ways" });
+  const setup = step.getByRole("link", { name: "Set up a Player to play Find C three ways" });
+  await expect(setup).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Visitor learning map");
+  await setup.click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/onboarding" &&
+      url.searchParams.get("next") === "/learn/paths#find-three-inversions",
+  );
+  await completeGuestOnboarding(page);
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/paths#find-three-inversions$/);
+  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await step.getByRole("button", { name: "Open Quest: Find C three ways" }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { name: "With your guitar" })).toBeVisible();
+  const saved = page.url();
+  await page.goto("/learn/paths");
+  await expect(step.getByText("In progress")).toBeVisible();
+  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await step.getByRole("button", { name: "Resume Quest: Find C three ways" }).click();
+  await expect(page).toHaveURL(saved);
 });

@@ -1,0 +1,40 @@
+.compact:global(.explore-editor) {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.compact .back {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+}
+
+.back svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.compact .back:hover:not(:disabled),
+.compact .back:focus-visible {
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.compact .back:disabled {
+  opacity: 0.5;
+}
+
+@media (pointer: coarse) {
+  .compact .back {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

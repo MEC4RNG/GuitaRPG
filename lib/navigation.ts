@@ -5,6 +5,7 @@ export type NavigationItem = {
   href: string;
   icon:
     | "home"
+    | "paths"
     | "generate"
     | "quests"
     | "training"
@@ -78,6 +79,7 @@ export function studioNavigationGroups(
     {
       label: "Develop",
       items: [
+        { label: "Learning Paths", href: "/learn/paths", icon: "paths", surface: "lab" },
         { label: "Training", href: "/training", icon: "training", surface: "hud", mobile: true },
         { label: "Skills", href: "/skills", icon: "skills", surface: "lab" },
         { label: "Codex", href: "/codex", icon: "codex", surface: "codex", mobile: true },
@@ -120,6 +122,22 @@ const ARPEGGIO_BUILDER: NavigationItem = {
   icon: "arpeggio",
   surface: "codex",
 };
+
+// Collections leave room for the site rail. Detail and practice routes use the header.
+const browseRoutes = new Set([
+  "/",
+  "/prototype/studio-atlas/home",
+  "/quests",
+  "/learn/paths",
+  "/skills",
+  "/codex",
+  "/history",
+]);
+
+export function desktopNavigationLayout(pathname: string) {
+  if (pathname === "/workbooks") return "workbooks";
+  return browseRoutes.has(pathname) ? "browse" : "focus";
+}
 
 export function isRouteActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";

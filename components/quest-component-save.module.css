@@ -1,0 +1,73 @@
+.trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  color: var(--surface-accent);
+  background: var(--surface-panel);
+  font:
+    600 1.25rem/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(29rem, calc(100vw - 2rem));
+  max-height: min(85dvh, 46rem);
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.8rem;
+  color: var(--surface-text);
+  background: var(--surface-panel);
+  text-align: start;
+}
+.dialog::backdrop {
+  background: rgb(5 12 15 / 78%);
+}
+.dialog h2 {
+  margin: 0 0 1rem;
+}
+.dialog form,
+.dialog fieldset,
+.dialog label {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.dialog fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dialog input,
+.dialog select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem;
+  color: var(--surface-text);
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.35rem;
+}
+.dialog .modes,
+.dialog .actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.modes button {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--surface-border);
+}
+.modes [aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--surface-accent);
+}
