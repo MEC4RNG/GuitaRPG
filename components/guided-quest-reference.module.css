@@ -8,7 +8,7 @@
 
 .headerPlayer,
 .reference[data-placement="map"] {
-  scroll-margin-block-start: calc(var(--topbar-height) + 1rem);
+  scroll-margin-block-start: calc(var(--topbar-height, 4.5rem) + 1rem);
 }
 .headerPlayer {
   min-width: 0;

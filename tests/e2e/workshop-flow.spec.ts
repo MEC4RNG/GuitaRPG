@@ -256,7 +256,16 @@ test("the guided reference plays the selected tab and survives a Workbook save",
   await expect(player).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
   await recording.getByRole("link", { name: "View guitar tab" }).click();
   await expect(page).toHaveURL(/#guided-quest-tab$/);
+  await expect(music.getByRole("heading", { name: "Guitar tab" })).toBeInViewport({ ratio: 1 });
   await expect(music.getByRole("table").first()).toBeInViewport();
+  await expect
+    .poll(() =>
+      music.evaluate((region) => {
+        const topbar = document.querySelector(".topbar")!.getBoundingClientRect();
+        return region.getBoundingClientRect().top >= topbar.bottom;
+      }),
+    )
+    .toBe(true);
   const melody = music.getByRole("rowheader", { name: "String 1, E4" }).locator("..");
   await expect(melody.getByRole("cell")).toHaveText(["0", "2", "4", "0"]);
   await recording.getByRole("button", { name: "Quest example" }).click();
@@ -337,11 +346,12 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
   await panel.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(panel.getByRole("link", { name: note })).toBeVisible();
   await page.reload();
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await panel.getByRole("button", { name: "Notes", exact: true }).click();
   await expect(panel.getByRole("link", { name: note })).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 });
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
   await panel.getByRole("button", { name: "Reference", exact: true }).click();
   await panel.getByRole("button", { name: /Frère Jacques/ }).click();
   await expect(panel.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
