@@ -1153,6 +1153,69 @@ export function QuestJourneySurface({
     </aside>
   );
 
+  function questDestinations(compact: boolean) {
+    return (
+      <nav
+        className={compact ? "journey-links--compact" : "sa-actions journey-links--full"}
+        aria-label="Quest destinations"
+      >
+        {guided && (
+          <Link
+            className="text-link"
+            href={`/learn/paths#${guided.step.slug}`}
+            aria-label={compact ? `Back to the ${guided.path.title} learning path` : undefined}
+          >
+            {compact ? "Path" : `Back to ${guided.path.title}`}
+          </Link>
+        )}
+        <Link className="text-link journey-back" href="/quests">
+          {compact ? "Saved Quests" : "← Saved Quests"}
+        </Link>
+        {atlas && (
+          <Link
+            className="text-link"
+            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
+            aria-label={fromWorkshop ? "Open standalone Workshop" : "Open Quest in Workshop"}
+          >
+            {compact
+              ? "Workshop"
+              : fromWorkshop
+                ? "Open standalone Workshop"
+                : "Open Quest in Workshop"}
+          </Link>
+        )}
+      </nav>
+    );
+  }
+
+  const questOverview = (
+    <dl className="journey-header__status-strip" aria-label="Quest overview">
+      <div
+        className="journey-header__stat journey-header__stat--status"
+        data-lifecycle={journey.lifecycleStatus}
+      >
+        <dt>Status</dt>
+        <dd>{journeyStatusLabel[journey.lifecycleStatus]}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--stage">
+        <dt>Working stage</dt>
+        <dd>{journeyStageContent[journey.currentStage].label}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--demand">
+        <dt>Demand</dt>
+        <dd>Level {quest.difficulty_profile.declared_overall_demand}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--skill">
+        <dt>Primary Skill</dt>
+        <dd>{quest.execution.primary_skill.name}</dd>
+      </div>
+      <div className="journey-header__stat journey-header__stat--duration">
+        <dt>Suggested Session</dt>
+        <dd>{quest.execution.estimated_minutes} min</dd>
+      </div>
+    </dl>
+  );
+
   return (
     <section
       className={`generate-stack journey-shell${atlas ? " journey-shell--atlas" : ""}`}
@@ -1201,59 +1264,18 @@ export function QuestJourneySurface({
             learningSlot,
           )
         : null}
-      <div className="sa-actions">
-        {guided && (
-          <Link className="text-link" href={`/learn/paths#${guided.step.slug}`}>
-            Back to {guided.path.title}
-          </Link>
-        )}
-        <Link className="text-link journey-back" href="/quests">
-          ← Saved Quests
-        </Link>
-        {atlas && (
-          <Link
-            className="text-link"
-            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
-          >
-            {fromWorkshop ? "Open standalone Workshop" : "Open Quest in Workshop"}
-          </Link>
-        )}
-      </div>
+      {questDestinations(false)}
       <header
         className="journey-header"
         data-guided-recording={
           Boolean(guidedReference && journey.currentStage === "MAP") || undefined
         }
       >
-        <dl className="journey-header__status-strip" aria-label="Quest overview">
-          <div
-            className="journey-header__stat journey-header__stat--status"
-            data-lifecycle={journey.lifecycleStatus}
-          >
-            <dt>Status</dt>
-            <dd>{journeyStatusLabel[journey.lifecycleStatus]}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--stage">
-            <dt>Working stage</dt>
-            <dd>{journeyStageContent[journey.currentStage].label}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--demand">
-            <dt>Demand</dt>
-            <dd>Level {quest.difficulty_profile.declared_overall_demand}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--skill">
-            <dt>Primary Skill</dt>
-            <dd>{quest.execution.primary_skill.name}</dd>
-          </div>
-          <div className="journey-header__stat journey-header__stat--duration">
-            <dt>Suggested Session</dt>
-            <dd>{quest.execution.estimated_minutes} min</dd>
-          </div>
-        </dl>
+        {!atlas && questOverview}
         <div className="journey-header__intro">
-          {atlas ? <AtlasQuestIdentity quest={quest} journeyHeader /> : null}
           <h1 id="quest-journey-title">{quest.identity.title}</h1>
           <p>{quest.objective.summary}</p>
+          {atlas && <AtlasQuestIdentity quest={quest} journeyHeader />}
         </div>
         {guidedReference && journey.currentStage === "MAP" && (
           <GuidedQuestReference {...guidedReference} placement="header" />
@@ -1315,6 +1337,7 @@ export function QuestJourneySurface({
           )}
           {!atlas && <small>This Quest can span multiple practice Sessions.</small>}
         </div>
+        {atlas && questOverview}
       </header>
       {error ? (
         <p className="session-notice" role="alert">
@@ -1363,6 +1386,7 @@ export function QuestJourneySurface({
           );
         })}
       </nav>
+      {atlas && questDestinations(true)}
 
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
         <section className="panel" aria-label="Lesson from Codex">
@@ -1389,8 +1413,9 @@ export function QuestJourneySurface({
           className={`atlas-workspace-jumps ${guidedStyles.shortcuts}`}
           aria-label="Quest workspace shortcuts"
         >
-          <a href="#atlas-quest-canvas" className="text-link">
-            Go to current workspace
+          <a href="#atlas-quest-canvas" className="text-link" aria-label="Go to current workspace">
+            <span className={guidedStyles.fullJumpLabel}>Go to current workspace</span>
+            <span className={guidedStyles.shortJumpLabel}>Workspace</span>
           </a>
           <button
             type="button"

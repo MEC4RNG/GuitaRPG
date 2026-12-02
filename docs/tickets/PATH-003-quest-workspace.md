@@ -2,6 +2,8 @@
 
 The desktop Journey uses the header menu to give the Quest its own three columns. Browsing surfaces, including Home, the Quest Library and the Workbook shelf, retain the left site navigation. On Map, Explore and Craft the left column follows the stage and groups the Quest components. The center holds the selected activity or composition. The right column holds reference material and notes.
 
+On phones the title and objective lead the first card under the site header. The musical domain and Quest overview sit at the bottom of that card. Map, Explore and Craft share one row, with a compact row beneath for the path, saved Quests and Workshop destinations when available.
+
 ## Workbook behavior
 
 Opening a Quest or expanding a component is a reading action. The first explicit page save can create a Workbook named for the Quest and use its first page for the selected activity. Players can choose an existing Workbook, change the suggested name, or add search tags. Later saves suggest an active Workbook already used in that Quest. The component’s add control also accepts an existing page or the current pages of an existing Workbook. The dialog shows which pages will be linked. Adding the same Workbook again lets the Player bring in pages added later.

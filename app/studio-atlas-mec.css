@@ -113,6 +113,9 @@
 .journey-shell--atlas > .sa-actions .text-link {
   margin: 0;
 }
+.journey-links--compact {
+  display: none;
+}
 .journey-shell--atlas .journey-header {
   gap: 0.65rem 1.25rem;
   padding: clamp(0.8rem, 1.5vw, 1.25rem);
@@ -140,6 +143,9 @@
     grid-area: intro;
     gap: 0.2rem;
   }
+  .journey-shell--atlas .atlas-journey-domain {
+    order: -1;
+  }
   .journey-shell--atlas .journey-header__intro p {
     max-width: 70ch;
     line-height: 1.4;
@@ -164,19 +170,54 @@
     grid-template-areas: "intro status actions" "player player player";
   }
 }
-@container atlas-journey (max-width: 48rem) {
+@container atlas-journey (width < 48rem) {
+  .journey-shell--atlas > .journey-links--full {
+    display: none;
+  }
+  .journey-links--compact {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-block: -0.4rem;
+  }
+  .journey-links--compact .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0;
+    color: var(--surface-accent);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
   .journey-shell--atlas .journey-header {
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: 0.5rem;
   }
-  .journey-shell--atlas .journey-header__intro,
-  .journey-shell--atlas #guided-quest-player {
-    order: -1;
+  .journey-shell--atlas .journey-header__intro {
+    display: contents;
+  }
+  .journey-shell--atlas .journey-header__intro > h1,
+  .journey-shell--atlas .journey-header__intro > p {
+    margin: 0;
+  }
+  .journey-shell--atlas .atlas-journey-domain {
+    order: 1;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid color-mix(in srgb, var(--surface-border) 60%, transparent);
+  }
+  .journey-shell--atlas .journey-header__status-strip {
+    order: 2;
   }
   .journey-shell--atlas .atlas-journey-domain .atlas-domain-art {
     width: 100%;
     mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 15%) 46%, rgb(0 0 0 / 40%));
+  }
+}
+@media (width < 48rem) {
+  .app-shell--atlas .app-content:has(.journey-shell--atlas) {
+    padding-block-start: 0.75rem;
   }
 }
 @media (min-width: 64rem) {

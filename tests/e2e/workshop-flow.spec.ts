@@ -227,6 +227,41 @@ test("the guided reference plays the selected tab and survives a Workbook save",
     await page.setViewportSize({ width, height });
     await page.goto(questUrl);
     await expect(player).toBeInViewport({ ratio: 1 });
+    const destinations = page.getByRole("navigation", { name: "Quest destinations" });
+    await expect(destinations).toHaveCount(1);
+    const header = page.locator(".journey-header");
+    const hero = (await header.boundingBox())!;
+    const nav = (await destinations.boundingBox())!;
+    if (width <= 390) {
+      const topbar = (await page.locator(".topbar").boundingBox())!;
+      expect(hero.y - (topbar.y + topbar.height)).toBeGreaterThanOrEqual(0);
+      expect(hero.y - (topbar.y + topbar.height)).toBeLessThanOrEqual(20);
+      const title = (await header.getByRole("heading", { level: 1 }).boundingBox())!;
+      const facts = (await header.locator('dl[aria-label="Quest overview"]').boundingBox())!;
+      const practice = (await header
+        .getByRole("button", { name: "Start Practice" })
+        .boundingBox())!;
+      const destinationLinks = destinations.getByRole("link");
+      await expect(destinationLinks).toHaveText(["Path", "Saved Quests", "Workshop"]);
+      for (const link of await destinationLinks.all()) {
+        const box = (await link.boundingBox())!;
+        expect(Math.abs(box.y - nav.y)).toBeLessThan(2);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+      const stageRow = (await stages.boundingBox())!;
+      for (const stage of await stages.getByRole("button").all()) {
+        expect(Math.abs((await stage.boundingBox())!.y - stageRow.y)).toBeLessThan(3);
+      }
+      expect(title.y - hero.y).toBeLessThan(32);
+      const domain = (await header.locator(".atlas-journey-domain").boundingBox())!;
+      expect(domain.y).toBeGreaterThanOrEqual(practice.y + practice.height);
+      expect(facts.y).toBeGreaterThanOrEqual(practice.y + practice.height);
+      expect(hero.y + hero.height - (facts.y + facts.height)).toBeLessThan(32);
+      expect(nav.y).toBeGreaterThanOrEqual(stageRow.y + stageRow.height);
+    } else {
+      expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y);
+    }
     // An on-screen box can still have its play button covered by fixed navigation.
     await expect
       .poll(() =>
