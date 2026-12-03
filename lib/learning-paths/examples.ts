@@ -2,7 +2,7 @@ import { tuningSnapshot, type TabNote, type WorkbookBlockV1 } from "@/lib/workbo
 import { frereJacquesOpeningTab } from "@/lib/workbook/frere-jacques";
 import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
 
-import { guidedRecordingByStep } from "./recordings";
+import { firstNotesRecordingByPart, guidedRecordingByStep } from "./recordings";
 
 export type GuidedQuestExample = {
   title: string;
@@ -45,13 +45,28 @@ function example(
   columns: TabNote[][],
   positionsPerLine: 4 | 8,
 ): GuidedQuestExample {
-  const recording = guidedRecordingByStep[step];
+  return tabExample(
+    guidedRecordingByStep[step],
+    playingTip,
+    columns,
+    positionsPerLine,
+    `${step}-tab`,
+  );
+}
+
+function tabExample(
+  recording: GuidedQuestExample["recording"],
+  playingTip: string,
+  columns: TabNote[][],
+  positionsPerLine: 4 | 8,
+  tabId: string,
+): GuidedQuestExample {
   return {
     title: recording.title,
     playingTip,
     recording,
     tab: {
-      id: `${step}-tab`,
+      id: tabId,
       type: "guitar_tab",
       version: 1,
       tuning: tuningSnapshot("standard"),
@@ -121,13 +136,56 @@ const examplesByStep: Record<string, GuidedQuestExample[]> = {
   ],
 };
 
+function firstNotesExample(
+  part: keyof typeof firstNotesRecordingByPart,
+  frets: number[],
+  playingTip: string,
+): GuidedQuestExample {
+  const recording = firstNotesRecordingByPart[part];
+  const columns = frets.map((fret): TabNote[] => [
+    fret === 0 ? { string_number: 1, state: "OPEN" } : { string_number: 1, state: "FRETTED", fret },
+  ]);
+  return tabExample(recording, playingTip, columns, 4, `${recording.id}-tab`);
+}
+
+const frettedNotes = firstNotesExample(
+  "fret",
+  [0, 2, 0, 2],
+  "Read along on the top line. Alternate the open high E and fret 2.",
+);
+
+const examplesByPath: Record<string, Record<number, Record<string, GuidedQuestExample[]>>> = {
+  "triad-navigator": { 1: examplesByStep },
+  "first-notes": {
+    1: {
+      "your-first-clean-notes": [
+        firstNotesExample("open", [0, 0], "Pluck the thinnest string twice and let it ring."),
+        frettedNotes,
+        {
+          ...starterMelody,
+          playingTip:
+            "The third note is fret 4. Pause after listening and try that note by itself.",
+        },
+      ],
+      "find-a-steady-pulse": [frettedNotes],
+      "play-frere-jacques": [starterMelody],
+      "make-the-phrase-your-own": [
+        {
+          ...starterMelody,
+          playingTip:
+            "Play the original first. On the next pass, leave the first three notes in place and end on fret 2 or fret 4.",
+        },
+      ],
+    },
+  },
+};
+
 export function getGuidedQuestExamples(
   pathSlug: string,
   version: number,
   stepSlug: string,
 ): GuidedQuestExample[] {
-  if (pathSlug !== "triad-navigator" || version !== 1 || !Object.hasOwn(examplesByStep, stepSlug)) {
-    return [];
-  }
-  return examplesByStep[stepSlug]!;
+  if (!Object.hasOwn(examplesByPath, pathSlug)) return [];
+  const steps = examplesByPath[pathSlug]?.[version];
+  return steps && Object.hasOwn(steps, stepSlug) ? steps[stepSlug]! : [];
 }

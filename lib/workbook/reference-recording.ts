@@ -1,4 +1,4 @@
-import { guidedRecordings } from "@/lib/learning-paths/recordings";
+import { firstNotesRecordingByPart, guidedRecordings } from "@/lib/learning-paths/recordings";
 import type { WorkbookBlockV1 } from "./document-v1";
 
 export const firstMelodyRecording = {
@@ -8,7 +8,11 @@ export const firstMelodyRecording = {
   label: "Frère Jacques reference, played twice",
 };
 
-const recordings = [firstMelodyRecording, ...guidedRecordings];
+const recordings = [
+  firstMelodyRecording,
+  ...guidedRecordings,
+  ...Object.values(firstNotesRecordingByPart),
+];
 
 export function referenceRecordingBlock(
   recording: typeof firstMelodyRecording,

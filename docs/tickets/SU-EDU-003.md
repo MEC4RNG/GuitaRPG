@@ -30,6 +30,23 @@ Guide a new or returning guitarist from clean individual notes through a steady 
 
 Each step declares one canonical Primary Skill and uses existing musical concepts and constraints. Map explains the goal and offers playable references, Explore provides focused practice, and Craft applies the skill. The saved Quest carries explicit musical criteria, supports self-assessment and tells the Player what to try next. Chord instruction is unnecessary for these activities.
 
+## Authored content
+
+| Stable step slug | Primary Skill | Practice and reference |
+| --- | --- | --- |
+| `your-first-clean-notes` | `finger_placement` | Open, second-fret and fourth-fret high E, with the original open-string, fretted-note and melody clips. |
+| `find-a-steady-pulse` | `subdivision_control` | Alternate open and fret 2 across two counts of four, using the original fretted-note clip. |
+| `play-frere-jacques` | `scalar_sequence_execution` | Play the existing high-E `0–2–4–0` opening twice, using the starter Workbook tab and recording. |
+| `make-the-phrase-your-own` | `note_location` | Keep `0–2–4` and the pulse, then choose fret 2 or 4 for the last beat. The original phrase is the listening reference. |
+
+The versioned path is `first-notes` v1. Concepts are `melody`, `quarter_note_subdivision`, and `eighth_note_subdivision`. Constraints use `string_set` for high E, `fret_range` for frets 0–4 (0–2 for the pulse step), and `variation_count` for the final step. Tempo is self-paced. The First Notes lessons, Frère Jacques starter Workbook and Workshop remain linked from the path.
+
+### Persistence and evidence
+
+The path uses the existing Player Quest uniqueness, Journey, Session and Result repositories. An earlier clear stays visible after later sessions. The shared completion contract requires 60 active seconds and both authored musical observations for a clear. Migration `20261203000000_su_edu_003_first_notes_evidence.sql` qualifies First Notes v1 Skill evidence using actual criterion observations. A timed attempt with both observations unknown records exposure. Its Skill proficiency and confidence receive no evidence from that attempt. The formulas, XP eligibility, and historical progression records follow their existing contracts.
+
+`buildLearningPathTrainingContext` exposes path and step identities, Player progress, canonical Skill IDs, recording IDs, existing goals and readiness, and authored reinforcement. The path links directly to adaptive Training.
+
 ## Contracts and acceptance
 
 - Preserve [the Quest lifecycle and workspace](../architecture/QST-005-mec-quest-lifecycle-workspace-contract.md), [Player-owned Workbook architecture](../architecture/JRN-000-player-owned-journal-workbook-architecture.md), and the established guided path rules. [PATH-001](PATH-001-guided-skills-map.md) · [PATH-002](PATH-002-guided-quest-references.md) · [PATH-003](PATH-003-quest-workspace.md)

@@ -41,6 +41,7 @@ export function AppShell({
       pathname === "/prototype/studio-atlas/home" ||
       firstNotes ||
       pathname === "/learn/paths" ||
+      pathname.startsWith("/learn/paths/") ||
       pathname === "/workshop" ||
       pathname.startsWith("/quest/") ||
       workbookRoute);

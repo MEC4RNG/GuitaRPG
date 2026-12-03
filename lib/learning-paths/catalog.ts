@@ -2,7 +2,10 @@ import { buildResolvedQuest } from "@/lib/quest/generator/generate";
 import { QUEST_GENERATOR_VERSION, type ConstraintRequest } from "@/lib/quest/generator/types";
 import type { Criterion, Quest, QuestType } from "@/lib/quest/runtime";
 
+import { FIRST_NOTES } from "./first-notes";
 import { learningPathQuestSlug } from "./identity";
+
+export { FIRST_NOTES } from "./first-notes";
 
 type PathCriterion = Criterion & { label: string };
 
@@ -21,6 +24,12 @@ export type LearningPathStep = {
   concepts: string[];
   constraints: ConstraintRequest[];
   criteria: PathCriterion[];
+  guide?: {
+    activities: { map: string; explore: string; craft: string };
+    reinforcement: { id: string; instruction: string };
+    next: { kind: "STEP"; stepSlug: string } | { kind: "TRAINING" };
+    lessonPart: "open" | "fret" | "melody";
+  };
 };
 
 export type LearningPath = {
@@ -213,8 +222,12 @@ export const TRIAD_NAVIGATOR: LearningPath = {
   ],
 };
 
-export function getLearningPath(slug: string) {
-  return slug === TRIAD_NAVIGATOR.slug ? TRIAD_NAVIGATOR : undefined;
+export const LEARNING_PATHS = [TRIAD_NAVIGATOR, FIRST_NOTES] as const;
+
+export function getLearningPath(slug: string, version?: number) {
+  return LEARNING_PATHS.find(
+    (path) => path.slug === slug && (version === undefined || path.version === version),
+  );
 }
 
 function templateId(path: LearningPath, step: LearningPathStep) {
@@ -272,11 +285,12 @@ export function resolvePathQuest(
   if (
     quest.identity.origin !== QUEST_GENERATOR_VERSION ||
     quest.purpose.generation_mode !== "CUSTOM" ||
-    typeof metadata.learning_path_slug !== "string"
+    typeof metadata.learning_path_slug !== "string" ||
+    typeof metadata.learning_path_version !== "number"
   )
     return null;
-  const path = getLearningPath(metadata.learning_path_slug);
-  if (!path || metadata.learning_path_version !== path.version) return null;
+  const path = getLearningPath(metadata.learning_path_slug, metadata.learning_path_version);
+  if (!path) return null;
   const step = path.steps.find((item) => item.slug === metadata.learning_path_step_slug);
   if (
     !step ||

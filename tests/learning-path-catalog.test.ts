@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { TRIAD_NAVIGATOR, buildPathQuest, resolvePathQuest } from "@/lib/learning-paths/catalog";
+import {
+  FIRST_NOTES,
+  LEARNING_PATHS,
+  TRIAD_NAVIGATOR,
+  buildPathQuest,
+  getLearningPath,
+  resolvePathQuest,
+} from "@/lib/learning-paths/catalog";
 import { learningPathQuestSlug } from "@/lib/learning-paths/identity";
 import { generateQuickQuest, generateTrainingQuest } from "@/lib/quest/generator";
+import { activeEntity } from "@/lib/quest/generator/catalog";
 import { parseQuest, toQuestPersistenceInput } from "@/lib/quest/runtime";
 import { evaluateAbsoluteQuestDemand } from "@/lib/difficulty/dif-v1";
 
@@ -91,5 +99,56 @@ describe("Triad Navigator authored Quest snapshots", () => {
         metadata: { ...quest.metadata, template_id: "theory_builder_v1" },
       }),
     ).toBeNull();
+  });
+});
+
+describe("First Notes authored Quest snapshots", () => {
+  it("publishes versioned step identities and reinforcement beside Triad Navigator", () => {
+    expect(LEARNING_PATHS).toEqual([TRIAD_NAVIGATOR, FIRST_NOTES]);
+    expect(getLearningPath("triad-navigator", 1)).toBe(TRIAD_NAVIGATOR);
+    expect(getLearningPath("first-notes", 1)).toBe(FIRST_NOTES);
+    expect(getLearningPath("first-notes", 2)).toBeUndefined();
+    expect(
+      FIRST_NOTES.steps.map((step) => learningPathQuestSlug("first-notes", step.slug, 1)),
+    ).toEqual([
+      "path_first_notes_v1_step_your_first_clean_notes",
+      "path_first_notes_v1_step_find_a_steady_pulse",
+      "path_first_notes_v1_step_play_frere_jacques",
+      "path_first_notes_v1_step_make_the_phrase_your_own",
+    ]);
+    expect(new Set(FIRST_NOTES.steps.map((step) => step.guide?.reinforcement.id)).size).toBe(4);
+    expect(FIRST_NOTES.steps.map((step) => step.guide?.next)).toEqual([
+      { kind: "STEP", stepSlug: "find-a-steady-pulse" },
+      { kind: "STEP", stepSlug: "play-frere-jacques" },
+      { kind: "STEP", stepSlug: "make-the-phrase-your-own" },
+      { kind: "TRAINING" },
+    ]);
+  });
+
+  it.each(FIRST_NOTES.steps)("resolves the $slug taxonomy and SELF assessment", (step) => {
+    expect(activeEntity(step.primarySkill, "SKILL")?.slug).toBe(step.primarySkill);
+    for (const concept of step.concepts) expect(activeEntity(concept, "CONCEPT")).toBeDefined();
+    for (const { slug } of step.constraints) expect(activeEntity(slug, "CONSTRAINT")).toBeDefined();
+
+    const quest = buildPathQuest(FIRST_NOTES, step, id);
+    const persisted = JSON.parse(JSON.stringify(toQuestPersistenceInput(quest)));
+    const restored = parseQuest(persisted.resolved_snapshot);
+    expect(resolvePathQuest(restored)).toEqual({ path: FIRST_NOTES, step });
+    expect(restored.execution.secondary_skills).toEqual([]);
+    expect(restored.execution.primary_skill).toMatchObject({ slug: step.primarySkill });
+    expect(restored.verification_profile).toMatchObject({
+      allowed_modes: ["SELF", "SESSION"],
+      recommended_mode: "SELF",
+    });
+    expect(restored.completion_contract).toMatchObject({
+      minimum_attempt_seconds: 60,
+      clear_rule: "ALL_OBJECTIVE_CRITERIA",
+      mastery_claimed: false,
+    });
+    expect(restored.objective.criteria).toHaveLength(2);
+    for (const criterion of restored.objective.criteria) {
+      expect(criterion).toMatchObject({ operator: "EQ", unit: "boolean", value: true });
+      expect(criterion.metric).not.toMatch(/seconds|duration|elapsed/);
+    }
   });
 });

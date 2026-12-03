@@ -1,3 +1,4 @@
+import { learningPathHref } from "@/lib/learning-paths/href";
 import { readLearningFocus } from "@/lib/onboarding/learning-preferences";
 import type { ProfileSnapshot } from "@/lib/profile/repository";
 import type { HomeOverview } from "./home-overview";
@@ -6,10 +7,10 @@ type PlayerHome = Extract<HomeOverview, { kind: "player" }>;
 type Direction = { title: string; detail: string; label: string; href: string };
 
 const firstNote: Direction = {
-  title: "Make your first sound",
-  detail: "Pick up your guitar and try one string. You can hear the example before you play.",
-  label: "Play your first note",
-  href: "/learn/first-notes",
+  title: "Play your first notes",
+  detail: "Start with one string. Play clean notes, find a steady pulse, and try a short melody.",
+  label: "Open the First Notes path",
+  href: learningPathHref("first-notes"),
 };
 
 const firstMelody: Direction = {
@@ -17,7 +18,7 @@ const firstMelody: Direction = {
   detail:
     "Play the opening of Frère Jacques with three notes. Listen first, then follow the fret numbers at your own pace.",
   label: "Play a short melody",
-  href: "/learn/first-notes?part=melody",
+  href: learningPathHref("first-notes", "play-frere-jacques"),
 };
 
 export function learningDirection(
@@ -34,6 +35,13 @@ export function learningDirection(
         href: "/generate",
       };
     case "songs":
+      if (beginner)
+        return {
+          ...firstNote,
+          title: "Work toward your first tune",
+          detail:
+            "Start with clean notes and work up to the opening of Frère Jacques on one string.",
+        };
       if (profile.experienceBackground !== "EXPERIENCED") return firstMelody;
       return {
         title: "Arrange a melody you know",
@@ -60,7 +68,7 @@ export function learningDirection(
     case "writing":
       if (beginner)
         return {
-          ...firstMelody,
+          ...firstNote,
           title: "Make a tune your own",
           detail:
             "Learn a four-note phrase, then change its ending. You can write your version in a Workbook.",

@@ -1,12 +1,12 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRIAD_NAVIGATOR } from "@/lib/learning-paths/catalog";
+import { FIRST_NOTES, TRIAD_NAVIGATOR } from "@/lib/learning-paths/catalog";
 import { getGuidedQuestExamples } from "@/lib/learning-paths/examples";
 import { guidedRecordings } from "@/lib/learning-paths/recordings";
 import { parseWorkbookDocument } from "@/lib/workbook/document-v1";
-import { starterWorkbook } from "@/lib/workbook/frere-jacques";
-import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
+import { frereJacquesOpeningTab, starterWorkbook } from "@/lib/workbook/frere-jacques";
+import { firstMelodyRecording, readReferenceRecording } from "@/lib/workbook/reference-recording";
 
 const { slug, version, steps } = TRIAD_NAVIGATOR;
 
@@ -95,5 +95,51 @@ describe("authored Triad Navigator examples", () => {
     expect(getGuidedQuestExamples(slug, version + 1, steps[0]!.slug)).toEqual([]);
     expect(getGuidedQuestExamples(slug, version, "toString")).toEqual([]);
     expect(new Set(guidedRecordings.map((recording) => recording.id)).size).toBe(6);
+  });
+});
+
+describe("authored First Notes examples", () => {
+  const references = {
+    "first-notes-open-string": [0, 0],
+    "first-notes-second-fret": [0, 2, 0, 2],
+    "frere-jacques-opening": [0, 2, 4, 0],
+  };
+
+  it.each(FIRST_NOTES.steps)("reuses playable audio and matching high E tab for $slug", (step) => {
+    const examples = getGuidedQuestExamples(FIRST_NOTES.slug, FIRST_NOTES.version, step.slug);
+    expect(examples.length).toBeGreaterThan(0);
+    for (const { recording, tab } of examples) {
+      expect(statSync(join("public", recording.src)).size).toBeGreaterThan(1000);
+      expect(
+        readReferenceRecording({
+          type: "reference_recording",
+          version: 1,
+          recording: recording.id,
+        }),
+      ).toBe(recording);
+      expect(
+        parseWorkbookDocument({
+          type: "GUITARPG_WORKBOOK_DOCUMENT_V1",
+          schema_version: 1,
+          blocks: [tab],
+        }).blocks[0],
+      ).toEqual(tab);
+      expect(tab.tuning).toEqual(frereJacquesOpeningTab().tuning);
+      expect(
+        tab.events.every(({ notes }) => notes.length === 1 && notes[0]?.string_number === 1),
+      ).toBe(true);
+      expect(tab.events.map(({ notes }) => notes[0]?.fret ?? 0)).toEqual(
+        references[recording.id as keyof typeof references],
+      );
+    }
+  });
+
+  it("keeps the original Workbook interpretation for the melody and rejects unknown versions", () => {
+    expect(getGuidedQuestExamples("first-notes", 1, "play-frere-jacques")[0]?.tab).toEqual(
+      frereJacquesOpeningTab(),
+    );
+    expect(getGuidedQuestExamples("first-notes", 2, "play-frere-jacques")).toEqual([]);
+    expect(getGuidedQuestExamples("first-notes", 1, "toString")).toEqual([]);
+    expect(getGuidedQuestExamples("toString", 1, "play-frere-jacques")).toEqual([]);
   });
 });

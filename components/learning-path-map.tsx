@@ -2,26 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { TRIAD_NAVIGATOR, type LearningPathStep } from "@/lib/learning-paths/catalog";
-import { openLearningPathStep, readLearningPathProgress } from "@/lib/learning-paths/repository";
+import {
+  FIRST_NOTES,
+  LEARNING_PATHS,
+  type LearningPath,
+  type LearningPathStep,
+} from "@/lib/learning-paths/catalog";
+import { learningPathHref } from "@/lib/learning-paths/href";
+import { summarizeLearningPathProgress } from "@/lib/learning-paths/progress";
+import {
+  openLearningPathStep,
+  readLearningPathProgress,
+  type LearningPathProgress,
+} from "@/lib/learning-paths/repository";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { usePlayerProgression, type PlayerProgressionState } from "./use-player-progression";
 
-const path = TRIAD_NAVIGATOR;
 type PathSkills = Record<string, { name: string; href: string }>;
-
-async function readMap(client: ReturnType<typeof createBrowserSupabaseClient>, playerId: string) {
-  return { playerId, steps: await readLearningPathProgress(client, playerId, path) };
-}
+type PathMapProgress = { playerId: string; steps: LearningPathProgress };
 
 function MapSteps({
+  path,
   state,
   skills,
   nextStep,
 }: {
-  state: PlayerProgressionState<Awaited<ReturnType<typeof readMap>>>;
+  path: LearningPath;
+  state: PlayerProgressionState<PathMapProgress>;
   skills: PathSkills;
   nextStep?: string;
 }) {
@@ -68,7 +77,7 @@ function MapSteps({
         let action = "Open Quest";
         if (progress?.cleared) action = "Revisit Quest";
         else if (progress) action = "Resume Quest";
-        const returnPath = `/learn/paths#${step.slug}`;
+        const returnPath = learningPathHref(path.slug, step.slug);
         return (
           <li
             key={step.slug}
@@ -98,6 +107,17 @@ function MapSteps({
               <h3 id={`${step.slug}-title`}>{step.title}</h3>
               <p>{step.goal}</p>
               <p className="learning-path-connection">{step.connection}</p>
+              {step.guide ? (
+                <details className="learning-path-criteria">
+                  <summary>What counts as a clear</summary>
+                  <p>Practice for at least one active minute and meet the musical criteria.</p>
+                  <ul>
+                    {step.criteria.map((criterion) => (
+                      <li key={criterion.metric}>{criterion.label}</li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
               <div className="learning-path-action">
                 {state.kind === "player" ? (
                   <button
@@ -114,9 +134,13 @@ function MapSteps({
                   <Link
                     className="sa-button sa-button--secondary"
                     href={`/onboarding?next=${encodeURIComponent(returnPath)}`}
-                    aria-label={`Set up a Player to play ${step.title}`}
+                    aria-label={
+                      step.guide
+                        ? `Set up a Player: ${step.title}`
+                        : `Set up a Player to play ${step.title}`
+                    }
                   >
-                    Set up a Player to play
+                    {step.guide ? "Set up a Player" : "Set up a Player to play"}
                   </Link>
                 ) : null}
                 {failedSlug === step.slug ? (
@@ -131,20 +155,41 @@ function MapSteps({
   );
 }
 
-export function LearningPathMap({ skills }: { skills: PathSkills }) {
+export function LearningPathMap({ path, skills }: { path: LearningPath; skills: PathSkills }) {
+  const readMap = useCallback(
+    async (client: ReturnType<typeof createBrowserSupabaseClient>, playerId: string) => ({
+      playerId,
+      steps: await readLearningPathProgress(client, playerId, path),
+    }),
+    [path],
+  );
   const { state, retry } = usePlayerProgression(readMap);
   const progress = state.kind === "player" ? state.value.steps : undefined;
-  const cleared = progress
-    ? path.steps.filter((step) => progress[step.slug]?.cleared).length
-    : undefined;
-  const nextStep = progress
-    ? (path.steps.find((step) => progress[step.slug] && !progress[step.slug].cleared) ??
-      path.steps.find((step) => !progress[step.slug]?.cleared))
-    : undefined;
-  const suggestedStep = nextStep ?? path.steps[0];
+  const summary = progress && summarizeLearningPathProgress(path, progress);
+  const cleared = summary?.completedStepSlugs.length;
+  const firstNotes = path.slug === FIRST_NOTES.slug;
+  const startedStep =
+    path.slug === "triad-navigator" && progress
+      ? path.steps.find((step) => progress[step.slug] && !progress[step.slug].cleared)
+      : undefined;
+  const nextStep = startedStep ?? path.steps.find((step) => step.slug === summary?.currentStepSlug);
+  const suggestedStep =
+    firstNotes && summary?.currentStepSlug === null ? undefined : (nextStep ?? path.steps[0]);
   return (
     <div className="studio-atlas learning-path-map">
-      <header className="learning-path-hero">
+      <nav className="learning-path-picker" aria-label="Choose a Learning Path">
+        {LEARNING_PATHS.map((item) => (
+          <Link
+            key={item.slug}
+            aria-current={item.slug === path.slug ? "page" : undefined}
+            href={learningPathHref(item.slug)}
+          >
+            <strong>{item.title}</strong>
+            <span>{item.steps.length} guided Quests</span>
+          </Link>
+        ))}
+      </nav>
+      <header className="learning-path-hero" data-path={path.slug}>
         <p className="sa-eyebrow">Learning Paths · Skill map</p>
         <h1>{path.title}</h1>
         <p>{path.description}</p>
@@ -157,14 +202,20 @@ export function LearningPathMap({ skills }: { skills: PathSkills }) {
               Try these {path.steps.length} Quests in order or start with any Skill. A cleared
               Result marks that stop complete.
             </p>
-            <a className="learning-path-jump" href={`#${suggestedStep.slug}`}>
-              {progress?.[suggestedStep.slug]?.cleared
-                ? "Revisit"
-                : progress?.[suggestedStep.slug]
-                  ? "Continue with"
-                  : "Try"}{" "}
-              “{suggestedStep.title}”
-            </a>
+            {suggestedStep ? (
+              <a className="learning-path-jump" href={`#${suggestedStep.slug}`}>
+                {progress?.[suggestedStep.slug]?.cleared
+                  ? "Revisit"
+                  : progress?.[suggestedStep.slug]
+                    ? "Continue with"
+                    : "Try"}{" "}
+                “{suggestedStep.title}”
+              </a>
+            ) : (
+              <Link className="learning-path-jump" href="/training">
+                Continue in Training
+              </Link>
+            )}
           </div>
           {cleared !== undefined ? (
             <div className="learning-path-progress" role="status">
@@ -180,6 +231,14 @@ export function LearningPathMap({ skills }: { skills: PathSkills }) {
           <p className="learning-path-notice" role="status">
             Loading your path progress…
           </p>
+        ) : null}
+        {state.kind === "visitor" || state.kind === "setup" ? (
+          <Link
+            className="learning-path-jump"
+            href={`/profile?account=signin&next=${encodeURIComponent(learningPathHref(path.slug))}`}
+          >
+            Sign in to an existing Player
+          </Link>
         ) : null}
         {state.kind === "error" ? (
           <div className="learning-path-notice" role="alert">
@@ -216,6 +275,7 @@ export function LearningPathMap({ skills }: { skills: PathSkills }) {
             </ul>
           </nav>
           <MapSteps
+            path={path}
             key={state.kind === "player" ? state.value.playerId : state.kind}
             state={state}
             skills={skills}
@@ -225,19 +285,21 @@ export function LearningPathMap({ skills }: { skills: PathSkills }) {
       </section>
       <aside className="learning-path-elsewhere" aria-label="Other ways to practice">
         <div>
-          <h2>First notes</h2>
+          <h2>First Notes references</h2>
           <p>
-            New to the guitar? Play Frère Jacques on one string and follow the tune into its
-            Workbook.
+            Hear Frère Jacques on one string, then try a different ending in Workshop or in the
+            starter Workbook.
           </p>
           <Link href="/learn/first-notes">Try the first lesson</Link>
           <Link href="/workbooks/frere-jacques/listen">Open the starter Workbook</Link>
+          <Link href="/workshop">Open Workshop</Link>
         </div>
         <div>
           <h2>Explore freely</h2>
-          <p>Generate a stand-alone Quest or check your recorded Skill proficiency.</p>
-          <Link href="/generate">Open Quest Generator</Link>
+          <p>Use Training to find practice guided by your goals and recorded Skill evidence.</p>
+          <Link href="/training">Open Training</Link>
           <Link href="/skills">View your Skills</Link>
+          <Link href="/generate">Open Quest Generator</Link>
         </div>
       </aside>
     </div>

@@ -485,3 +485,71 @@ test("an Explore bookmark follows its components into Craft without replacing th
     page.getByRole("region", { name: "Matching pages" }).getByText(saveName),
   ).toBeVisible();
 });
+
+test("First Notes is discoverable, responsive and lets a guest resume an out-of-order Quest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/learn/paths");
+  const picker = page.getByRole("navigation", { name: "Choose a Learning Path" });
+  await expect(picker.getByRole("link", { name: /Triad Navigator/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await picker.getByRole("link", { name: /First Notes/ }).click();
+  await expect(page).toHaveURL(/\/learn\/paths\/first-notes$/);
+  await expect(page.getByRole("heading", { name: "First Notes / Frère Jacques" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Primary navigation" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Training" })).toHaveAttribute(
+    "href",
+    "/training",
+  );
+  await expect(page.getByRole("link", { name: "Sign in to an existing Player" })).toHaveAttribute(
+    "href",
+    "/profile?account=signin&next=%2Flearn%2Fpaths%2Ffirst-notes",
+  );
+  await expectNoHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "First Notes Learning Path");
+  const melody = page.getByRole("article", { name: "Play Frère Jacques" });
+  await melody.getByRole("link", { name: "Set up a Player: Play Frère Jacques" }).click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/onboarding" &&
+      url.searchParams.get("next") === "/learn/paths/first-notes#play-frere-jacques",
+  );
+  await completeGuestOnboarding(page);
+  await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/paths\/first-notes#play-frere-jacques$/);
+  await expect(page.getByText("0 of 4 Quests cleared")).toBeVisible();
+  await melody.getByRole("button", { name: "Open Quest: Play Frère Jacques" }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
+  const journey = page.url();
+  await expect(page.getByRole("heading", { name: "What you’re learning" })).toBeVisible();
+  const recording = page.getByRole("region", { name: "Quest recording" }).locator("audio");
+  await expect(recording).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
+  await recording.evaluate(async (player: HTMLAudioElement) => {
+    player.muted = true;
+    await player.play();
+  });
+  await expect
+    .poll(() => recording.evaluate((player: HTMLAudioElement) => player.currentTime))
+    .toBeGreaterThan(0);
+  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  await stages.getByRole("button", { name: /Explore/ }).click();
+  await expect(page.getByRole("heading", { name: "Try it on your guitar" })).toBeVisible();
+  await stages.getByRole("button", { name: /Craft/ }).click();
+  await expect(page.getByRole("heading", { name: "Make it your own" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page
+    .getByRole("navigation", { name: "Quest destinations" })
+    .getByRole("link", { name: /back to the First Notes/i })
+    .click();
+  await expect(page).toHaveURL(/\/learn\/paths\/first-notes#play-frere-jacques$/);
+  await expect(melody.getByText("In progress")).toBeVisible();
+  await melody.getByRole("button", { name: "Resume Quest: Play Frère Jacques" }).click();
+  await expect(page).toHaveURL(journey);
+});

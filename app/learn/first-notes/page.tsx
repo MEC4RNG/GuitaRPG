@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { learningPathHref } from "@/lib/learning-paths/href";
 import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
 import "./first-notes.css";
 
@@ -138,6 +139,9 @@ export default async function FirstNotes({
             </Link>
           </>
         )}
+        <Link href={learningPathHref("first-notes")} className="sa-button sa-button--quiet">
+          Open the First Notes path
+        </Link>
       </div>
     </article>
   );

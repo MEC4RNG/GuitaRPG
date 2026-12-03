@@ -166,6 +166,12 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
 
   const originalGuest = await currentPlayer(page);
   expect(originalGuest.anonymous).toBe(true);
+  await page.goto("/learn/paths/first-notes");
+  const firstNotesStep = page.getByRole("article", { name: "Your First Clean Notes" });
+  await firstNotesStep.getByRole("button", { name: "Open Quest: Your First Clean Notes" }).click();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
+  const guestQuest = page.url();
+  await page.goto("/profile");
   await page.getByLabel("Email for recovery").fill(email);
   await page.getByRole("button", { name: "Protect your progress" }).click();
   await expect(
@@ -212,6 +218,11 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
   await page.goto(await waitForEmailLink(request, email, "magiclink"));
   await expect(page).toHaveURL(/\/$/);
   expect(await currentPlayer(page)).toEqual({ id: originalGuest.id, anonymous: false });
+  await page.goto("/learn/paths/first-notes");
+  await firstNotesStep
+    .getByRole("button", { name: "Resume Quest: Your First Clean Notes" })
+    .click();
+  await expect(page).toHaveURL(guestQuest);
   await page.goto("/profile");
   await expect(
     page.getByRole("heading", { name: "Protected / recoverable account" }),

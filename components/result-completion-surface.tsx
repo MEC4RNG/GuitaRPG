@@ -9,6 +9,7 @@ import {
   type SelfCriterionInput,
 } from "@/lib/evidence/repository";
 import { resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { learningPathHref } from "@/lib/learning-paths/href";
 import { parseQuest, type Quest } from "@/lib/quest/runtime";
 import type { CriterionState, ReflectionValue } from "@/lib/evidence/runtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -215,6 +216,7 @@ export function ResultCompletionSurface({
     );
   const quest = snapshot.quest;
   const guided = quest ? resolvePathQuest(quest) : null;
+  const next = snapshot.result?.outcome === "CLEARED" ? guided?.step.guide?.next : undefined;
   const minimum = quest?.completion_contract.minimum_attempt_seconds;
   const belowMinimum = typeof minimum === "number" && snapshot.activeSeconds < minimum;
   const criterionLabel = (metric: string) =>
@@ -243,9 +245,23 @@ export function ResultCompletionSurface({
               ? "You cleared this step. Your skill map records it once, even when you play it again."
               : "This attempt is saved. You can practice this step again from its Quest."}
           </p>
-          <Link className="text-link" href={`/learn/paths#${guided.step.slug}`}>
+          <Link className="text-link" href={learningPathHref(guided.path.slug, guided.step.slug)}>
             Return to {guided.path.title}
           </Link>
+          {next?.kind === "STEP" && (
+            <p>
+              <Link className="text-link" href={learningPathHref(guided.path.slug, next.stepSlug)}>
+                Next guided Quest
+              </Link>
+            </p>
+          )}
+          {next?.kind === "TRAINING" && (
+            <p>
+              <Link className="text-link" href="/training">
+                Continue in Training
+              </Link>
+            </p>
+          )}
         </div>
       )}
       {error ? (

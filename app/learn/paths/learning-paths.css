@@ -3,7 +3,32 @@
   gap: clamp(1.25rem, 3vw, 2.5rem);
   overflow-wrap: anywhere;
 }
+.learning-path-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.5rem;
+}
+.learning-path-picker a {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-block-size: var(--sa-touch);
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--sa-border-control);
+  border-radius: var(--sa-radius);
+  color: var(--sa-text);
+  background: var(--sa-panel);
+}
+.learning-path-picker a[aria-current="page"] {
+  border-color: var(--sa-brand);
+  box-shadow: inset 0 -2px var(--sa-brand);
+}
+.learning-path-picker a span {
+  font-size: 0.875rem;
+  color: var(--sa-muted);
+}
 .learning-path-hero {
+  --learning-path-art: url("/images/studio-atlas/codex/triad-construction-1280.webp");
   display: grid;
   align-content: end;
   justify-items: start;
@@ -12,9 +37,12 @@
   padding: clamp(1.15rem, 3vw, 2.4rem);
   background:
     linear-gradient(95deg, #10191c 8%, rgb(16 25 28 / 91%) 44%, rgb(16 25 28 / 12%)),
-    url("/images/studio-atlas/codex/triad-construction-1280.webp") center 46% / cover no-repeat;
+    var(--learning-path-art) center 46% / cover no-repeat;
   border: 1px solid var(--sa-border-subtle);
   border-radius: var(--sa-radius);
+}
+.learning-path-hero[data-path="first-notes"] {
+  --learning-path-art: url("/images/studio-atlas/domains/fretboard.webp");
 }
 .learning-path-hero h1 {
   max-width: 16ch;
@@ -197,6 +225,17 @@
 .learning-path-stop .learning-path-connection {
   max-width: 72ch;
 }
+.learning-path-criteria summary {
+  min-height: var(--sa-touch);
+  align-content: center;
+  color: var(--sa-discovery);
+  cursor: pointer;
+}
+.learning-path-criteria ul {
+  list-style: disc;
+  margin-block: 0.35rem 0.7rem;
+  padding-inline-start: 1.25rem;
+}
 .learning-path-skill,
 .learning-path-status {
   font-size: 0.875rem;
@@ -248,9 +287,13 @@
     padding: 0.8rem;
   }
   .learning-path-hero {
+    --learning-path-art: url("/images/studio-atlas/codex/triad-construction-640.webp");
     background-image:
       linear-gradient(0deg, #10191c 0%, rgb(16 25 28 / 94%) 39%, rgb(16 25 28 / 57%)),
-      url("/images/studio-atlas/codex/triad-construction-640.webp");
+      var(--learning-path-art);
+  }
+  .learning-path-hero[data-path="first-notes"] {
+    --learning-path-art: url("/images/studio-atlas/domains/fretboard-640.webp");
   }
   .learning-path-stop {
     --marker-size: 1.6rem;

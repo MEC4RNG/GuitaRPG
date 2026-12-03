@@ -9,8 +9,10 @@ import { WorkbookDisplay } from "./workbook-display";
 import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
 import guidedStyles from "./guided-quest-workspace.module.css";
+import { GuidedQuestActivity } from "@/components/guided-quest-activity";
 import { GuidedQuestBrief } from "@/components/guided-quest-brief";
 import { resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { learningPathHref } from "@/lib/learning-paths/href";
 import { questCriterionLabel } from "@/lib/ux/quest-discovery";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
@@ -1162,7 +1164,7 @@ export function QuestJourneySurface({
         {guided && (
           <Link
             className="text-link"
-            href={`/learn/paths#${guided.step.slug}`}
+            href={learningPathHref(guided.path.slug, guided.step.slug)}
             aria-label={compact ? `Back to the ${guided.path.title} learning path` : undefined}
           >
             {compact ? "Path" : `Back to ${guided.path.title}`}
@@ -1518,6 +1520,13 @@ export function QuestJourneySurface({
           className="panel journey-canvas"
           aria-label="Quest workspace"
         >
+          {guided?.step.guide && !(journey.currentStage === "EXPLORE" && openExplorePage) && (
+            <GuidedQuestActivity
+              path={guided.path}
+              step={guided.step}
+              stage={journey.currentStage}
+            />
+          )}
           {journey.currentStage === "MAP" ? (
             selectedTopic ? (
               <section className="map-topic" aria-labelledby="map-topic-title">

@@ -113,14 +113,17 @@ describe("learning Home starting points", () => {
   });
 
   it("uses the player's own experience and explicit focus", () => {
-    expect(learningDirection(profile("NEW_TO_GUITAR", null)).href).toBe("/learn/first-notes");
+    expect(learningDirection(profile("NEW_TO_GUITAR", null)).href).toBe("/learn/paths/first-notes");
     expect(learningDirection(profile("SOME_EXPERIENCE", null)).href).toBe("/skills");
     expect(learningDirection(profile("EXPERIENCED", null)).href).toBe("/training");
     expect(learningDirection(profile("UNSPECIFIED", null)).href).toBe(
       "/profile#profile-learning-title",
     );
-    expect(learningDirection(profile("NEW_TO_GUITAR", "songs", "blues")).href).toContain(
-      "part=melody",
+    expect(learningDirection(profile("NEW_TO_GUITAR", "songs", "blues")).href).toBe(
+      "/learn/paths/first-notes",
+    );
+    expect(learningDirection(profile("SOME_EXPERIENCE", "songs")).href).toBe(
+      "/learn/paths/first-notes#play-frere-jacques",
     );
     expect(learningDirection(profile("EXPERIENCED", "songs")).href).toBe(
       "/codex/skills/triad_construction",

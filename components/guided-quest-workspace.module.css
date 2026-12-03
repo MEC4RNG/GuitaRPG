@@ -2,6 +2,26 @@
   margin-inline-start: auto;
 }
 
+.guidedActivity {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.65rem;
+  color: var(--surface-text);
+  background: var(--surface-panel);
+  overflow-wrap: anywhere;
+}
+
+.guidedActivity h2 {
+  font: 500 1.3rem/1.2 var(--sa-font-display, Georgia, serif);
+}
+
+.guidedActivity > a {
+  justify-self: start;
+}
+
 .workspace.workspace[data-reference-open] {
   grid-template-columns: minmax(0, 1fr);
 }

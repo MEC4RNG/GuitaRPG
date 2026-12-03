@@ -21,3 +21,19 @@ export const guidedRecordingByStep = {
 };
 
 export const guidedRecordings = Object.values(guidedRecordingByStep);
+
+// These examples reuse the First Notes lesson audio and remain addressable from saved Workbooks.
+export const firstNotesRecordingByPart = {
+  open: {
+    id: "first-notes-open-string",
+    title: "Two open-string plucks",
+    label: "Listen to two open high E notes",
+    src: "/audio/first-notes/open.mp3",
+  },
+  fret: {
+    id: "first-notes-second-fret",
+    title: "Open string and second fret",
+    label: "Listen to the open string and second fret in turn",
+    src: "/audio/first-notes/fret.mp3",
+  },
+};

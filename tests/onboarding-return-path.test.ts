@@ -7,6 +7,11 @@ describe("onboarding return path", () => {
     expect(safeOnboardingReturnPath("/generate")).toBe("/generate");
   });
 
+  it("keeps the selected First Notes Quest on the return path", () => {
+    const selected = "/learn/paths/first-notes#play-frere-jacques";
+    expect(safeOnboardingReturnPath(selected)).toBe(selected);
+  });
+
   it.each([undefined, null, "", "https://evil.example", "//evil.example"])(
     "defaults unsafe or missing value %s",
     (value) => {
