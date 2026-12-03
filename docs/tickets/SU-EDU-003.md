@@ -1,6 +1,7 @@
 # SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path
 
-**Status:** IN PROGRESS
+**Status:** AWAITING USER INTERACTIVE REVIEW
+
 
 **Authorization:** The owner accepted SU-EDU-001, authorized SU-EDU-003 and approved the private beta authority reconciliation on 2026-12-03.
 
@@ -56,3 +57,27 @@ The path uses the existing Player Quest uniqueness, Journey, Session and Result 
 - Verify formatting, lint, TypeScript, units, production build, applicable database and integration checks, and desktop and mobile browser behavior. Cover guest and recoverable Players, audio, saved Quests, active time, non-clear and clear Results, Skill evidence, duplicate submission protection, resume and revisit, and regressions in the Workbook, Training and Triad Navigator.
 
 The implementation receipt must list branch and commit references, the musical content and acceptance evidence, exact test results and open limitations. The review gate requires owner acceptance. Added spending is zero. Production database changes, deployment, merge, remote push and destructive operations are outside this milestone authorization.
+
+## Local review receipt
+
+The authority reconciliation is `d3296f1`. The implementation is `f45fede2e9bca6bed238e9f30ca5dd879257bc94`. Tests used Node.js 22.23.2, the pinned dependencies, and a separate local Supabase project on ports 55320–55327. Browser checks used the loopback production build on port 3250 with the private beta features enabled.
+
+| Command or case | Observed result |
+| --- | --- |
+| `npm ci --legacy-peer-deps --no-audit --no-fund` | 458 locked packages installed. |
+| `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test` | Passed. Vitest ran 802 passing tests in 123 files. The one opt-in live test ran separately. Lint reported the existing `rootPitchClass` unused-variable warning. |
+| `npm run check` | Passed through the production build on retry after Next.js displayed the pinned-version advisory. |
+| `supabase migration up --local --workdir <isolated-project>` and `supabase test db --workdir <isolated-project>` | Applied the new migration locally and passed 747 pgTAP assertions in 21 files. |
+| `vitest run tests/learning-path-local-integration.test.ts` with local API, public key and Mailpit variables | Passed in 62 seconds. Verified separate Players, both paths, all four outcomes, unknown observations, Skill evidence, duplicate Result and XP protection, retained clears, and the recovered Player's original Quest. |
+| `node tests/auth/recoverable-identity.local.mjs` | Passed the existing same-UUID recovery and durable-state checks with local Auth and mail. |
+| `playwright test tests/e2e/workshop-flow.spec.ts tests/e2e/recoverable-identity.spec.ts --grep 'First Notes is discoverable\|guest warning, same-Player protection' --project=chromium --project=mobile-chromium --project=mobile-webkit --workers=1 --reporter=line` | 5 passed on the final build. Covers the path, audio playback, guest route return, Map/Explore/Craft, same-Quest resume, and account recovery. |
+| `playwright test tests/e2e/workshop-flow.spec.ts --grep 'the Workshop gives\|a visitor can read\|a musical experiment\|the guided reference plays\|a guided Quest clear persists' --project=chromium --project=mobile-chromium --project=mobile-webkit --workers=3 --reporter=line` | 15 passed, including the starter Workbook and Workshop, persistent references, and three real timed Triad Navigator clears and revisits. |
+| `playwright test tests/e2e/phase5-launch-package.spec.ts tests/e2e/workbook-persistence.spec.ts --grep 'fresh Player Profile\|creates, autosaves\|preserves chord fingering' --project=chromium --project=mobile-chromium --project=mobile-webkit --workers=2 --reporter=line` | 8 passed, covering adaptive Training and durable Workbook editing. |
+| `npm run test:responsive -- --reporter=line` | 12 passed at small-phone, tablet and mobile WebKit sizes. First Notes screenshots were also reviewed at 1440×900 and 390×844. |
+| `npm run test:browser-compat -- --reporter=line` | WebKit passed its public case and used the existing private case skip. The installed Firefox initially failed to launch. Both Firefox cases passed after reinstalling the pinned build and repeating `playwright test tests/e2e/browser-compatibility.spec.ts --project=firefox --workers=1 --reporter=line`. |
+| `npm run test:accessibility -- --reporter=line` | 12 passed. The authenticated `/generate` action-button contrast failure reproduced on the untouched tester commit and the final implementation using `playwright test tests/e2e/accessibility.spec.ts --grep 'authenticated practice surfaces' --project=chromium --workers=1 --reporter=line`. First Notes passed its own automated accessibility and overflow checks. |
+| `npm run security:scan`, `npm run security:scan-browser`, `npm run security:audit` | Passed. The production npm audit has zero high or critical findings and one moderate Next.js dependency entry. |
+
+The three committed First Notes MP3s were decoded in Chromium. Their note orders are E4/E4, E4/F♯4/E4/F♯4 and E4/F♯4/G♯4/E4 played twice. The authored tablature matches those recordings and keeps the opening on high E.
+
+Owner review is the next gate. The `/generate` contrast finding and pinned Next.js advisory are baseline release considerations. The release and database checks in this receipt are local to the milestone, with zero added spend.

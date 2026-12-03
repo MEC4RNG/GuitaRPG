@@ -27,7 +27,7 @@
   "active_ticket": {
     "id": "SU-EDU-003",
     "title": "First Notes / Frère Jacques Guided Learning Path",
-    "status": "IN_PROGRESS"
+    "status": "AWAITING_USER_INTERACTIVE_REVIEW"
   },
   "next_ticket": {
     "id": "SU-TRN-001",
@@ -68,5 +68,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_EDU_003_IN_PROGRESS"
+  "execution_status": "AWAITING_USER_INTERACTIVE_REVIEW"
 }

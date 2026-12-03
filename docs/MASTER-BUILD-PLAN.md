@@ -158,7 +158,8 @@ If implementation reveals that a contract is wrong or incomplete:
 **Phase 5 gate:** `P5-GATE-001 — Phase 5 Learning & Practice Tooling Gate` — COMPLETE / PASS
 **Last terminal ticket:** `JRN-003 — Editable Guitar Tablature & Chord Diagrams` — COMPLETE / USER ACCEPTED
 
-**Active implementation ticket:** `SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path` — IN PROGRESS
+**Active implementation ticket:** `SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path` — AWAITING USER INTERACTIVE REVIEW
+
 
 **Protected closeout:** `JRN-004 — MEC Workbook Integration` — AWAITING USER INTERACTIVE REVIEW (draft PR #13)
 
