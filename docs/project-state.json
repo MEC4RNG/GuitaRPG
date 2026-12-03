@@ -8,6 +8,12 @@
     "status": "IN_PROGRESS"
   },
   "production_development_branch": "v1-production",
+  "private_beta": {
+    "tester_branch": "mus-003-save-codex-interactives",
+    "verified_baseline_commit": "7500b45ff8ef2868750f1583148127ce73dd0c23",
+    "implementation_branch": "codex/su-edu-003-first-notes",
+    "authorization_date": "2026-12-03"
+  },
   "legacy_branch": {
     "name": "main",
     "preserve": true,
@@ -19,15 +25,28 @@
     "status": "COMPLETE"
   },
   "active_ticket": {
-    "id": "JRN-004",
-    "title": "MEC Workbook Integration",
-    "status": "AWAITING_USER_INTERACTIVE_REVIEW"
+    "id": "SU-EDU-003",
+    "title": "First Notes / Frère Jacques Guided Learning Path",
+    "status": "IN_PROGRESS"
   },
   "next_ticket": {
-    "id": "JRN-005",
-    "title": "Codex Personal Content Integration",
+    "id": "SU-TRN-001",
+    "title": "Practice Routines Workspace",
     "authorized_to_start": false,
-    "condition": "JRN-004 user acceptance, required CI, protected merge, and separate explicit JRN-005 authorization required"
+    "condition": "SU-EDU-003 owner acceptance and separate explicit SU-TRN-001 authorization required"
+  },
+  "protected_closeout": {
+    "id": "JRN-004",
+    "title": "MEC Workbook Integration",
+    "status": "AWAITING_USER_INTERACTIVE_REVIEW",
+    "pull_request": 13,
+    "target_branch": "v1-production",
+    "next_ticket": {
+      "id": "JRN-005",
+      "title": "Codex Personal Content Integration",
+      "authorized_to_start": false,
+      "condition": "JRN-004 user acceptance, required CI, protected merge, and separate explicit JRN-005 authorization required"
+    }
   },
   "phase_gate": {
     "id": "P5-GATE-001",
@@ -41,6 +60,7 @@
   },
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
+    "docs/tickets/SU-EDU-003.md",
     "docs/architecture/QST-001-canonical-quest-contract.md",
     "docs/architecture/QST-005-mec-quest-lifecycle-workspace-contract.md",
     "docs/architecture/JRN-000-player-owned-journal-workbook-architecture.md",
@@ -48,5 +68,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "AWAITING_USER_INTERACTIVE_REVIEW"
+  "execution_status": "SU_EDU_003_IN_PROGRESS"
 }

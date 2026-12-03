@@ -99,6 +99,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
           "JRN-002",
           "JRN-003",
           "JRN-004",
+          "SU-EDU-003",
         ].includes(state.active_ticket.id),
     ).toBe(true);
     expect(read("docs/tickets/P5-GATE-001.md")).toContain("**Status:** COMPLETE / PASS");
@@ -233,6 +234,38 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
         );
         expect(read("docs/tickets/JRN-004.md")).toMatch(
           /\*\*Status:\*\* (?:IN PROGRESS|AWAITING USER INTERACTIVE REVIEW)/,
+        );
+        return;
+      }
+      if (state.active_ticket.id === "SU-EDU-003") {
+        expect(state.phase).toEqual({ id: 6, name: "Hardening & Launch", status: "IN_PROGRESS" });
+        expect(["IN_PROGRESS", "AWAITING_USER_INTERACTIVE_REVIEW"]).toContain(
+          state.active_ticket.status,
+        );
+        expect(state).toMatchObject({
+          private_beta: {
+            tester_branch: "mus-003-save-codex-interactives",
+            verified_baseline_commit: "7500b45ff8ef2868750f1583148127ce73dd0c23",
+            implementation_branch: "codex/su-edu-003-first-notes",
+          },
+          next_ticket: { id: "SU-TRN-001", authorized_to_start: false },
+          protected_closeout: {
+            id: "JRN-004",
+            status: "AWAITING_USER_INTERACTIVE_REVIEW",
+            pull_request: 13,
+            target_branch: "v1-production",
+            next_ticket: { id: "JRN-005", authorized_to_start: false },
+          },
+        });
+        const inProgress = state.active_ticket.status === "IN_PROGRESS";
+        expect(state.execution_status).toBe(
+          inProgress ? "SU_EDU_003_IN_PROGRESS" : "AWAITING_USER_INTERACTIVE_REVIEW",
+        );
+        expect(read("docs/tickets/SU-EDU-003.md")).toContain(
+          inProgress ? "**Status:** IN PROGRESS" : "**Status:** AWAITING USER INTERACTIVE REVIEW",
+        );
+        expect(read("docs/tickets/JRN-004.md")).toContain(
+          "**Status:** AWAITING USER INTERACTIVE REVIEW",
         );
         return;
       }
