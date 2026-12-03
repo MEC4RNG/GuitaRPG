@@ -20,20 +20,18 @@
     "production_cutover_authorized": false
   },
   "last_terminal_ticket": {
-    "id": "JRN-003",
-    "title": "Editable Guitar Tablature & Chord Diagrams",
-    "status": "COMPLETE"
-  },
-  "active_ticket": {
     "id": "SU-EDU-003",
     "title": "First Notes / Frère Jacques Guided Learning Path",
-    "status": "AWAITING_USER_INTERACTIVE_REVIEW"
+    "status": "COMPLETE",
+    "accepted_date": "2026-12-03",
+    "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
+  "active_ticket": null,
   "next_ticket": {
     "id": "SU-TRN-001",
     "title": "Practice Routines Workspace",
-    "authorized_to_start": false,
-    "condition": "SU-EDU-003 owner acceptance and separate explicit SU-TRN-001 authorization required"
+    "authorized_to_start": true,
+    "authorization_date": "2026-12-03"
   },
   "protected_closeout": {
     "id": "JRN-004",
@@ -68,5 +66,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "AWAITING_USER_INTERACTIVE_REVIEW"
+  "execution_status": "SU_TRN_001_AUTHORIZED"
 }

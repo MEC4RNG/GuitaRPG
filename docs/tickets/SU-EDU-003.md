@@ -1,7 +1,6 @@
 # SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path
 
-**Status:** AWAITING USER INTERACTIVE REVIEW
-
+**Status:** COMPLETE / OWNER ACCEPTED (private beta)
 
 **Authorization:** The owner accepted SU-EDU-001, authorized SU-EDU-003 and approved the private beta authority reconciliation on 2026-12-03.
 
@@ -9,14 +8,14 @@
 
 **Base:** `mus-003-save-codex-interactives` at `7500b45ff8ef2868750f1583148127ce73dd0c23`
 
-**Review gate:** Local implementation and validation, followed by owner review. A push, merge, deployment or the start of SU-TRN-001 requires separate authorization.
+**Review gate:** The owner accepted the locally validated build on 2026-12-03. A push, merge or deployment requires separate authorization.
 
 ## Baseline reconciliation
 
 - The remote tester branch was identical to the pinned commit at reconciliation. PR #86 delivered the Quest and Workbook workspace, PR #87 patched the development dependency audit finding, and PR #88 fixed the tablet Workbook editor overflow. All three merged into the tester branch. [Verified tester branch](https://github.com/MEC4RNG/GuitaRPG/compare/7500b45ff8ef2868750f1583148127ce73dd0c23...mus-003-save-codex-interactives) · [PR #86](https://github.com/MEC4RNG/GuitaRPG/pull/86) · [PR #87](https://github.com/MEC4RNG/GuitaRPG/pull/87) · [PR #88](https://github.com/MEC4RNG/GuitaRPG/pull/88)
 - Six historical release workflows completed successfully on the pinned commit. [Production scaffold CI](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173459) · [Database contract tests](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173447) · [Release security audit](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173402) · [Recoverable identity integration](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173347) · [Player data control integration](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173393) · [UX release hardening](https://github.com/MEC4RNG/GuitaRPG/actions/runs/46964173609)
 - JRN-004's draft PR #13 targets `v1-production` and remains open. Its head `e9b462e02a72d62c9fe0fe85ffdc0f5c2b576a55` is an ancestor of the verified beta through later integration. The private beta release and protected closeout have separate acceptance requirements. JRN-004 retains its original interactive review disposition and JRN-005 requires separate authorization after that closeout. [JRN-004 PR](https://github.com/MEC4RNG/GuitaRPG/pull/13) · [Tester ancestry](https://github.com/MEC4RNG/GuitaRPG/compare/e9b462e02a72d62c9fe0fe85ffdc0f5c2b576a55...7500b45ff8ef2868750f1583148127ce73dd0c23)
-- The owner approved the verified tester branch as the basis for SU-EDU-003. The Master Build Plan and machine-readable state identify SU-EDU-003 as the sole active implementation milestone and retain the separate JRN-004 gate. [Master Build Plan](../MASTER-BUILD-PLAN.md#private-beta-implementation-for-su-edu-003) · [Project state](../project-state.json)
+- The owner approved the verified tester branch as the basis for SU-EDU-003 and retained the separate JRN-004 gate. [Master Build Plan](../MASTER-BUILD-PLAN.md#private-beta-implementation-for-su-edu-003) · [Project state](../project-state.json)
 
 ## Objective
 
@@ -80,4 +79,8 @@ The authority reconciliation is `d3296f1`. The implementation is `f45fede2e9bca6
 
 The three committed First Notes MP3s were decoded in Chromium. Their note orders are E4/E4, E4/F♯4/E4/F♯4 and E4/F♯4/G♯4/E4 played twice. The authored tablature matches those recordings and keeps the opening on high E.
 
-Owner review is the next gate. The `/generate` contrast finding and pinned Next.js advisory are baseline release considerations. The release and database checks in this receipt are local to the milestone, with zero added spend.
+The `/generate` contrast finding and pinned Next.js advisory are baseline release considerations. The release and database checks in this receipt are local to the milestone, with zero added spend.
+
+## Owner acceptance
+
+On 2026-12-03, the owner confirmed that they reviewed and approve SU-EDU-003 after the local First Notes build at `86023e9d11a72033d4fbb638dd3984b3c9d913a9` was made available for review. This closes the local private beta milestone. The same message explicitly authorized SU-TRN-001 to build the Practice Routines workspace and integrate it with First Notes.

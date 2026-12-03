@@ -156,10 +156,7 @@ If implementation reveals that a contract is wrong or incomplete:
 **Phase 3 gate:** `P3-GATE-001 — Phase 3 Progression Gate` — COMPLETE / PASS
 **Phase 4 gate:** `P4-GATE-001 — Phase 4 Adaptive GuitaRPG Gate` — COMPLETE / PASS
 **Phase 5 gate:** `P5-GATE-001 — Phase 5 Learning & Practice Tooling Gate` — COMPLETE / PASS
-**Last terminal ticket:** `JRN-003 — Editable Guitar Tablature & Chord Diagrams` — COMPLETE / USER ACCEPTED
-
-**Active implementation ticket:** `SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path` — AWAITING USER INTERACTIVE REVIEW
-
+**Last terminal ticket:** `SU-EDU-003 — First Notes / Frère Jacques Guided Learning Path` — COMPLETE / OWNER ACCEPTED (private beta)
 
 **Protected closeout:** `JRN-004 — MEC Workbook Integration` — AWAITING USER INTERACTIVE REVIEW (draft PR #13)
 
@@ -169,7 +166,7 @@ If implementation reveals that a contract is wrong or incomplete:
 **Vercel public Supabase environment variables:** configured and redeployed  
 **Remote migrations:** synchronized through SEC-001 `20260929130000`; applied and verified
 
-**Next private beta ticket:** `SU-TRN-001 — Practice Routines Workspace` — NOT AUTHORIZED
+**Next private beta ticket:** `SU-TRN-001 — Practice Routines Workspace` — OWNER AUTHORIZED
 
 **Next protected-lane ticket:** `JRN-005 — Codex Personal Content Integration` — NOT AUTHORIZED
 **Paused ticket:** `OPS-001 — Production Environment, Recovery & Observability` — IN PROGRESS / PAUSED FOR PRE-LAUNCH MEC PRODUCT COMPLETION
@@ -223,6 +220,8 @@ Rules:
 On 2026-12-03, the owner designated `mus-003-save-codex-interactives` as the development baseline for SU-EDU-003 after the Phase A authority review. Implement from its verified commit `7500b45ff8ef2868750f1583148127ce73dd0c23` on the isolated `codex/su-edu-003-first-notes` branch and stop at the owner review gate. The ticket records the verified release receipts. [SU-EDU-003 baseline reconciliation](tickets/SU-EDU-003.md#baseline-reconciliation)
 
 The private beta includes the JRN-004 branch in its ancestry. The protected closeout of JRN-004 remains a separate review on draft PR #13 and requires desktop and mobile acceptance, final-head validation and the protected merge. Production development and the public cutover continue under their existing gates. The owner's authorization covers local implementation and validation for SU-EDU-003 with zero added spend. A push, merge or deployment requires separate authorization.
+
+On 2026-12-03, the owner reviewed and accepted the local First Notes build at `86023e9d11a72033d4fbb638dd3984b3c9d913a9` and explicitly authorized SU-TRN-001 to build the Practice Routines workspace and integrate it with First Notes. The acceptance closes the local private beta milestone. [SU-EDU-003 owner acceptance](tickets/SU-EDU-003.md#owner-acceptance)
 
 ### Working-tree safety
 
@@ -447,8 +446,8 @@ These tickets and all completed Phases 0–5 remain complete. New MEC surfaces r
 - `JRN-003` — Editable Guitar Tablature & Chord Diagrams — COMPLETE / USER ACCEPTED
 - `JRN-004` — MEC Workbook Integration — AWAITING USER INTERACTIVE REVIEW; draft PR #13 remains open/unmerged
 - `JRN-005` — Codex Personal Content Integration — proposed / unauthorized
-- `SU-EDU-003` — First Notes / Frère Jacques Guided Learning Path — authorized private beta implementation under §6
-- `SU-TRN-001` — Practice Routines Workspace — proposed / unauthorized
+- `SU-EDU-003` — First Notes / Frère Jacques Guided Learning Path — COMPLETE / OWNER ACCEPTED for private beta
+- `SU-TRN-001` — Practice Routines Workspace — OWNER AUTHORIZED for local private beta implementation
 - `FRET-001` — Quest-Aware Fretboard Workspace — proposed / unauthorized
 - `QST-009` — Progressive Build Quest Composer — proposed / unauthorized
 - `TRN-005` — Training-to-Journey Integration — proposed / unauthorized

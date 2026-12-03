@@ -82,6 +82,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
       "JRN-002",
       "JRN-003",
       "JRN-000",
+      "SU-EDU-003",
     ]).toContain(state.last_terminal_ticket.id);
     expect(state.last_terminal_ticket.status).toBe("COMPLETE");
     expect(
@@ -325,6 +326,20 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
         expect(state.next_ticket).toMatchObject({ id: "JRN-004", authorized_to_start: false });
         expect(state.execution_status).toBe("AWAITING_EXPLICIT_JRN_004_AUTHORIZATION");
         expect(read("docs/tickets/JRN-003.md")).toContain("**COMPLETE — USER ACCEPTED**");
+      } else if (state.last_terminal_ticket.id === "SU-EDU-003") {
+        expect(state.last_terminal_ticket).toMatchObject({
+          status: "COMPLETE",
+          accepted_date: "2026-12-03",
+          accepted_commit: "86023e9d11a72033d4fbb638dd3984b3c9d913a9",
+        });
+        expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
+        expect(state.execution_status).toBe("SU_TRN_001_AUTHORIZED");
+        expect(read("docs/tickets/SU-EDU-003.md")).toContain(
+          "**Status:** COMPLETE / OWNER ACCEPTED",
+        );
+        expect(read("docs/tickets/JRN-004.md")).toContain(
+          "**Status:** AWAITING USER INTERACTIVE REVIEW",
+        );
       } else if (state.last_terminal_ticket.id === "JRN-000") {
         expect(state.next_ticket).toMatchObject({ id: "JRN-001", authorized_to_start: false });
         expect(state.execution_status).toBe("AWAITING_EXPLICIT_JRN_001_AUTHORIZATION");
