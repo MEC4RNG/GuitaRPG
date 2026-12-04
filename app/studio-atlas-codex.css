@@ -594,7 +594,7 @@
 .cv2-library--atlas .cv2-module summary:focus-visible {
   background: rgba(218, 183, 122, 0.19);
 }
-.cv2-library--atlas .cv2-module-application {
+.cv2-library--atlas .cv2-module summary .cv2-module-application {
   color: #b9dbd3;
 }
 .cv2-library--atlas .cv2-exercise {

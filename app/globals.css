@@ -4561,6 +4561,10 @@ a {
 /* Keep mobile lesson and exploration disclosures readable at narrow widths.
    The application is secondary metadata, not a competing title column. */
 @media (max-width: 47.99rem) {
+  /* Keep native select text within the control when WebKit paints a long selection. */
+  .cv2-application-filter select {
+    contain: paint;
+  }
   .cv2-module {
     padding: 0.5rem;
   }

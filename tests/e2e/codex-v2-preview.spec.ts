@@ -1372,7 +1372,7 @@ test("F4B filters by musical domain and opens the dictionary from a Skill", asyn
   await expect(domain).toHaveValue("Fretboard");
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Clear Skill filters" }).click();
-  await expect(cards).toHaveCount(9);
+  await expect(cards).toHaveCount(13);
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "F4B musical library");
@@ -1610,7 +1610,7 @@ test("DESIGN-003 Codex atlas styling keeps skill browsing and mobile lessons usa
   await page.goto("/prototype/codex-v2");
   const library = page.locator(".cv2-library--atlas");
   const cards = library.locator(".cv2-card");
-  await expect(cards).toHaveCount(9);
+  await expect(cards).toHaveCount(13);
   await expect(cards.first().getByRole("button", { name: "Explore this Skill" })).toBeVisible();
   await expect(cards.first()).toHaveCSS("border-left-width", "4px");
   await page.getByRole("button", { name: "Explore this Skill" }).first().click();
@@ -1629,7 +1629,7 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
 }) => {
   await page.goto("/prototype/codex-v2");
   const cards = page.locator(".cv2-card");
-  await expect(cards).toHaveCount(9);
+  await expect(cards).toHaveCount(13);
   const skillNames = [
     "Scale-Degree Recognition",
     "Triad Construction",
@@ -1685,8 +1685,8 @@ test("SU-CODEX-INT-001 stacks lesson and exploration labels on narrow screens", 
     await page.goto("/prototype/codex-v2?skill=basic_chord_fretting");
     for (const section of ["Lessons", "How to Explore"]) {
       await page.getByRole("button", { name: section, exact: true }).click();
-      const module = page.locator(".cv2-module").first();
-      const summary = module.locator("summary");
+      const lesson = page.locator(".cv2-module").first();
+      const summary = lesson.locator("summary");
       const title = summary.locator(".cv2-module-summary-main > strong");
       const application = summary.locator(".cv2-module-application");
       await expect(title).toContainText("Build an E minor shape");
@@ -1705,9 +1705,10 @@ test("SU-CODEX-INT-001 stacks lesson and exploration labels on narrow screens", 
       );
       await expectNoHorizontalOverflow(page);
       await summary.click();
-      await expect(module).toHaveAttribute("open");
+      await expect(lesson).toHaveAttribute("open");
+      await expectAccessible(page, `Expanded ${section} disclosure at ${width}px`);
       await summary.press("Enter");
-      await expect(module).not.toHaveAttribute("open");
+      await expect(lesson).not.toHaveAttribute("open");
     }
   }
 });

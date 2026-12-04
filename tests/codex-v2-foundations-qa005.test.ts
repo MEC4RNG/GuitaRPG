@@ -26,10 +26,10 @@ describe("SU-CODEX-INT-001 foundational draft expansion", () => {
         true,
       );
       expect(entry.relationships.every((edge) => edge.review_status === "PROPOSED")).toBe(true);
-      for (const module of entry.modules) {
-        expect(module.exercises).toHaveLength(1);
-        expect(module.exercises[0].id).toBe(module.id + ".ex");
-        expect(module.exercises[0].records_progress).toBe(false);
+      for (const lesson of entry.modules) {
+        expect(lesson.exercises).toHaveLength(1);
+        expect(lesson.exercises[0].id).toBe(lesson.id + ".ex");
+        expect(lesson.exercises[0].records_progress).toBe(false);
       }
     }
     const combined = readCodexV2DraftPreview();

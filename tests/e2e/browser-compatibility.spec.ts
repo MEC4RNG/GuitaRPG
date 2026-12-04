@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { expectNoHorizontalOverflow } from "./helpers/accessibility";
 import { completeGuestOnboarding, generateAndStartPractice } from "./helpers/player-flow";
 
 test("critical public navigation works across engines", async ({ page }) => {
@@ -20,6 +21,19 @@ test("critical public navigation works across engines", async ({ page }) => {
   );
   await page.goto("/codex/concepts/dorian");
   await expect(page.getByText("CONCEPT", { exact: true })).toBeVisible();
+});
+
+test("a long Codex application selection fits a 320px viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/prototype/codex-v2?skill=open_chord_fluency");
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  const application = page.getByRole("combobox", { name: "Musical application" });
+  await application.selectOption({ label: "Controlled chord changes and rhythm" });
+  await expect(application).toHaveValue("chord_transitions");
+  await expect(page.locator(".cv2-module summary")).toContainText("One-minute clean changes");
+  await expectNoHorizontalOverflow(page);
+  await application.selectOption("all");
+  await expect(application).toHaveValue("all");
 });
 
 test("private Player and quest entry work in the supported compatibility runner", async ({
