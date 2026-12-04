@@ -16,10 +16,10 @@ describe("CODEX-V2-A-R8 Scale Mapping and Chord Inversion Navigation", () => {
     expect(CODEX_ENTRIES).toHaveLength(197);
     expect(PUBLISHED_CODEX_V2_ENTRIES).toHaveLength(0);
     expect(PUBLISHED_CODEX_V2_TERMS).toHaveLength(0);
-    expect(draft.entries).toHaveLength(9);
-    expect(draft.entries.flatMap((entry) => entry.modules)).toHaveLength(114);
-    expect(draft.entries.flatMap((entry) => entry.applications)).toHaveLength(38);
-    expect(draft.entries.flatMap((entry) => entry.relationships)).toHaveLength(48);
+    expect(draft.entries).toHaveLength(13);
+    expect(draft.entries.flatMap((entry) => entry.modules)).toHaveLength(126);
+    expect(draft.entries.flatMap((entry) => entry.applications)).toHaveLength(42);
+    expect(draft.entries.flatMap((entry) => entry.relationships)).toHaveLength(64);
     expect(draft.terms).toHaveLength(178);
     expect(expansion.terms).toHaveLength(0);
   });
@@ -83,8 +83,8 @@ describe("CODEX-V2-A-R8 Scale Mapping and Chord Inversion Navigation", () => {
     const all = draft.entries.flatMap((entry) => entry.modules);
     const moduleIds = all.map((lesson) => lesson.id);
     const exerciseIds = all.flatMap((lesson) => lesson.exercises.map((exercise) => exercise.id));
-    expect(new Set(moduleIds).size).toBe(114);
-    expect(new Set(exerciseIds).size).toBe(114);
+    expect(new Set(moduleIds).size).toBe(126);
+    expect(new Set(exerciseIds).size).toBe(126);
     expect(
       all.every((lesson) => lesson.exercises.every((exercise) => !exercise.records_progress)),
     ).toBe(true);

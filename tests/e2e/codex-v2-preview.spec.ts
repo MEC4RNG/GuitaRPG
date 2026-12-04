@@ -6,7 +6,7 @@ import { generateQuickQuest } from "../../lib/quest/generator";
 test("CODEX-V2-A isolated preview keeps navigation and dictionary in place", async ({ page }) => {
   await page.goto("/prototype/codex-v2");
   await expect(page.getByRole("heading", { name: "Explore the musical library." })).toBeVisible();
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
   await expect(page.getByText("Design review only")).toBeVisible();
 
   await page.getByRole("button", { name: "Explore this Skill" }).first().click();
