@@ -168,7 +168,9 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
   expect(originalGuest.anonymous).toBe(true);
   await page.goto("/learn/paths/first-notes");
   const firstNotesStep = page.getByRole("article", { name: "Your First Clean Notes" });
-  await firstNotesStep.getByRole("button", { name: "Open Quest: Your First Clean Notes" }).click();
+  await firstNotesStep
+    .getByRole("link", { name: "Open Objective: Your First Clean Notes" })
+    .click();
   await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
   const guestQuest = page.url();
   await page.goto("/profile");
@@ -220,7 +222,7 @@ test("guest warning, same-Player protection, sign-out, and passwordless recovery
   expect(await currentPlayer(page)).toEqual({ id: originalGuest.id, anonymous: false });
   await page.goto("/learn/paths/first-notes");
   await firstNotesStep
-    .getByRole("button", { name: "Resume Quest: Your First Clean Notes" })
+    .getByRole("link", { name: "Resume Objective: Your First Clean Notes" })
     .click();
   await expect(page).toHaveURL(guestQuest);
   await page.goto("/profile");

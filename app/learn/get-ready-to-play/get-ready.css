@@ -1,0 +1,146 @@
+.get-ready .first-notes-hero .sa-button {
+  justify-self: start;
+}
+
+.get-ready-body {
+  display: grid;
+  grid-template-columns: minmax(11rem, 0.65fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(1rem, 2vw, 1.6rem);
+}
+
+.get-ready-index {
+  position: sticky;
+  top: 1rem;
+  border: 1px solid var(--sa-border-subtle);
+  border-radius: var(--sa-radius);
+  background: var(--sa-panel);
+  padding: 0.6rem 0.9rem;
+}
+
+.get-ready-index ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.get-ready-index a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--sa-touch);
+  color: var(--sa-text);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.get-ready-index li + li {
+  border-top: 1px solid var(--sa-border-subtle);
+}
+
+.get-ready-lessons {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.get-ready-topic {
+  min-width: 0;
+  scroll-margin-block-start: 1rem;
+}
+
+.get-ready-topic:target {
+  border-color: var(--sa-brand);
+}
+
+.get-ready-topic > ol {
+  margin: 0;
+  padding-inline-start: 1.45rem;
+  list-style: decimal;
+}
+
+.get-ready-topic > ol li + li {
+  margin-block-start: 0.45rem;
+}
+
+.get-ready-topic .text-link {
+  justify-self: start;
+}
+
+.get-ready-terms {
+  display: grid;
+  margin: 0;
+  gap: 0.65rem;
+}
+
+.get-ready-terms dt {
+  font-weight: 650;
+}
+
+.get-ready-terms dd {
+  margin-inline-start: 0;
+  color: var(--sa-muted);
+}
+
+.get-ready-tuning {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.get-ready-tuning li {
+  display: grid;
+  justify-items: center;
+  border: 1px solid var(--sa-border-control);
+  border-radius: var(--sa-radius);
+  padding: 0.55rem 0.25rem;
+}
+
+.get-ready-tuning strong {
+  color: var(--sa-brand);
+  font-family: var(--sa-font-data);
+}
+
+.get-ready-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.65rem;
+}
+
+.get-ready-tab .workbook-display-tab {
+  min-width: 0;
+  margin: 0;
+}
+
+.get-ready-tab .workbook-display-tab th[scope="col"]:not(:first-child) {
+  width: auto;
+  text-align: center;
+}
+
+.get-ready-tab .workbook-display-tab td span:not(:empty) {
+  color: var(--sa-brand);
+  background: var(--sa-panel);
+}
+
+.get-ready-tab audio {
+  width: 100%;
+  max-width: 21rem;
+}
+
+@media (max-width: 56rem) {
+  .get-ready-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .get-ready-index {
+    position: static;
+  }
+
+  .get-ready-topic {
+    scroll-margin-block-start: 5.5rem;
+  }
+}

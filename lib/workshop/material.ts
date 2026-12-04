@@ -1,4 +1,5 @@
 import type { CodexEntry } from "@/lib/codex/catalog-v1";
+import type { QuestCodexReference } from "@/lib/quest/codex-references";
 import {
   createId,
   emptyTabBlock,
@@ -25,6 +26,7 @@ export type WorkshopMaterial = {
   sourceHref: string;
   instructions: string[];
   experiments: Experiment[];
+  codexReference?: QuestCodexReference;
   lesson?: CodexLessonWorkbookSource;
 };
 
@@ -65,6 +67,13 @@ export function codexMaterial(
     description: lesson?.explanation ?? entry.definition,
     sourceLabel: entry.name,
     sourceHref: entry.href,
+    codexReference: {
+      kind: entry.kind,
+      slug: entry.slug,
+      name: entry.name,
+      role: "workshop_reference",
+      href: entry.href,
+    },
     lesson,
     instructions: lesson?.outcomes ?? [entry.definition],
     experiments: lesson?.exercises.length

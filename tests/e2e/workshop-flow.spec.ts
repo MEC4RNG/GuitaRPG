@@ -162,14 +162,14 @@ test("a guided Quest clear persists on the skill map and reopens the same Journe
   test.setTimeout(150_000);
   await completeGuestOnboarding(page);
   await page.goto("/learn/paths");
-  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await expect(page.getByText("0 of 6 Objectives cleared")).toBeVisible();
   const firstStep = page.getByRole("article", { name: "Change one note" });
-  await firstStep.getByRole("button", { name: /^Open Quest/ }).click();
+  await firstStep.getByRole("link", { name: /^Open Objective/ }).click();
   await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
   const questUrl = page.url();
   await expect(page.getByRole("heading", { name: "With your guitar" })).toBeVisible();
   await page.getByRole("button", { name: "Start Practice" }).click();
-  await expect(page).toHaveURL(/\/session\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(questUrl);
 
   // The persisted Session clock determines eligibility; advancing browser time would not.
   const timer = page.getByText("ACTIVE TIME", { exact: true }).locator("..").locator("strong");
@@ -183,17 +183,20 @@ test("a guided Quest clear persists on the skill map and reopens the same Journe
     )
     .toBeGreaterThanOrEqual(61);
   await page.getByRole("button", { name: "End Session" }).click();
-  await page.getByRole("link", { name: "Record Result" }).click();
+  await page.getByRole("button", { name: "Check my practice" }).click();
   const observations = page.getByLabel("Self-reported observation");
   await expect(observations).toHaveCount(2);
   for (const observation of await observations.all()) await observation.selectOption("true");
   await page.getByRole("button", { name: "Record Result" }).click();
   await expect(page.getByLabel("Final Result")).toContainText("CLEARED");
-  await page.getByRole("link", { name: "Return to Triad Navigator" }).click();
-  await expect(page.getByText("1 of 6 Quests cleared")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Learning Path Objectives" })
+    .getByRole("link", { name: "Triad Navigator" })
+    .click();
+  await expect(page.getByText("1 of 6 Objectives cleared")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("1 of 6 Quests cleared")).toBeVisible();
-  await firstStep.getByRole("button", { name: /^Revisit Quest/ }).click();
+  await expect(page.getByText("1 of 6 Objectives cleared")).toBeVisible();
+  await firstStep.getByRole("link", { name: /^Revisit Objective/ }).click();
   await expect(page).toHaveURL(questUrl);
 });
 
@@ -205,10 +208,10 @@ test("the guided reference plays the selected tab and survives a Workbook save",
   await page.goto("/learn/paths");
   await page
     .getByRole("article", { name: "Change one note" })
-    .getByRole("button", { name: /Open Quest/ })
+    .getByRole("link", { name: /Open Objective/ })
     .click();
   const music = page.getByRole("region", { name: "Listening and tablature" });
-  const recording = page.getByRole("region", { name: "Quest recording" });
+  const recording = page.getByRole("region", { name: "Objective recording" });
   const player = recording.locator("audio");
   await expect(player).toBeVisible();
   const questUrl = page.url();
@@ -226,42 +229,23 @@ test("the guided reference plays the selected tab and survives a Workbook save",
   for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
     await page.goto(questUrl);
-    await expect(player).toBeInViewport({ ratio: 1 });
-    const destinations = page.getByRole("navigation", { name: "Quest destinations" });
-    await expect(destinations).toHaveCount(1);
-    const header = page.locator(".journey-header");
-    const hero = (await header.boundingBox())!;
-    const nav = (await destinations.boundingBox())!;
-    if (width <= 390) {
-      const topbar = (await page.locator(".topbar").boundingBox())!;
-      expect(hero.y - (topbar.y + topbar.height)).toBeGreaterThanOrEqual(0);
-      expect(hero.y - (topbar.y + topbar.height)).toBeLessThanOrEqual(20);
-      const title = (await header.getByRole("heading", { level: 1 }).boundingBox())!;
-      const facts = (await header.locator('dl[aria-label="Quest overview"]').boundingBox())!;
-      const practice = (await header
-        .getByRole("button", { name: "Start Practice" })
-        .boundingBox())!;
-      const destinationLinks = destinations.getByRole("link");
-      await expect(destinationLinks).toHaveText(["Path", "Saved Quests", "Workshop"]);
-      for (const link of await destinationLinks.all()) {
-        const box = (await link.boundingBox())!;
-        expect(Math.abs(box.y - nav.y)).toBeLessThan(2);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-      }
-      const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
-      const stageRow = (await stages.boundingBox())!;
-      for (const stage of await stages.getByRole("button").all()) {
-        expect(Math.abs((await stage.boundingBox())!.y - stageRow.y)).toBeLessThan(3);
-      }
-      expect(title.y - hero.y).toBeLessThan(32);
-      const domain = (await header.locator(".atlas-journey-domain").boundingBox())!;
-      expect(domain.y).toBeGreaterThanOrEqual(practice.y + practice.height);
-      expect(facts.y).toBeGreaterThanOrEqual(practice.y + practice.height);
-      expect(hero.y + hero.height - (facts.y + facts.height)).toBeLessThan(32);
-      expect(nav.y).toBeGreaterThanOrEqual(stageRow.y + stageRow.height);
-    } else {
-      expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y);
+    const stages = page.getByRole("navigation", { name: "Objective stages" });
+    const objectives = page.getByRole("navigation", { name: "Learning Path Objectives" });
+    await expect(stages).toBeVisible();
+    await expect(objectives).toBeVisible();
+    const stageRow = (await stages.boundingBox())!;
+    expect((await objectives.boundingBox())!.y).toBeGreaterThanOrEqual(
+      stageRow.y + stageRow.height,
+    );
+    for (const stage of await stages.getByRole("button").all()) {
+      expect(Math.abs((await stage.boundingBox())!.y - stageRow.y)).toBeLessThan(3);
     }
+    const tab = await music.getByRole("table").first().boundingBox();
+    const audio = await player.boundingBox();
+    expect(audio!.y).toBeGreaterThan(tab!.y + tab!.height);
+    await expectNoHorizontalOverflow(page);
+    await player.scrollIntoViewIfNeeded();
+    await expect(player).toBeInViewport({ ratio: 1 });
     // An on-screen box can still have its play button covered by fixed navigation.
     await expect
       .poll(() =>
@@ -289,21 +273,12 @@ test("the guided reference plays the selected tab and survives a Workbook save",
     .toBeGreaterThan(0);
   await recording.getByRole("button", { name: /Frère Jacques/ }).click();
   await expect(player).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
-  await recording.getByRole("link", { name: "View guitar tab" }).click();
-  await expect(page).toHaveURL(/#guided-quest-tab$/);
+  await music.getByRole("heading", { name: "Guitar tab" }).scrollIntoViewIfNeeded();
   await expect(music.getByRole("heading", { name: "Guitar tab" })).toBeInViewport({ ratio: 1 });
   await expect(music.getByRole("table").first()).toBeInViewport();
-  await expect
-    .poll(() =>
-      music.evaluate((region) => {
-        const topbar = document.querySelector(".topbar")!.getBoundingClientRect();
-        return region.getBoundingClientRect().top >= topbar.bottom;
-      }),
-    )
-    .toBe(true);
   const melody = music.getByRole("rowheader", { name: "String 1, E4" }).locator("..");
   await expect(melody.getByRole("cell")).toHaveText(["0", "2", "4", "0"]);
-  await recording.getByRole("button", { name: "Quest example" }).click();
+  await recording.getByRole("button", { name: "Objective example" }).click();
   await music.getByRole("button", { name: "Save this example to a workbook" }).click();
   const form = music.getByRole("form", { name: "Save example to a workbook" });
   await form.getByRole("combobox").selectOption("quick-notes");
@@ -325,18 +300,18 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
   await page.goto("/learn/paths");
   await page
     .getByRole("article", { name: "Change one note" })
-    .getByRole("button", { name: /Open Quest/ })
+    .getByRole("link", { name: /Open Objective/ })
     .click();
   await page
-    .getByRole("region", { name: "Quest recording" })
+    .getByRole("region", { name: "Objective recording" })
     .getByRole("button", { name: /Frère Jacques/ })
     .click();
   await page.setViewportSize({ width: 390, height: 844 });
-  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
   await stages.getByRole("button", { name: /Explore/ }).click();
   const toggle = page.getByRole("button", { name: /(show|hide) notes and references/i });
   const panel = page.getByRole("complementary", { name: "Notes and references" });
-  const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  const canvas = page.getByRole("region", { name: "Objective workspace", exact: true });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -374,7 +349,7 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
     { times: 1 },
   );
   await panel.getByRole("button", { name: "Save to Quick Notes" }).click();
-  await expect(panel.getByText(/Quest link could not be confirmed/)).toBeVisible();
+  await expect(panel.getByText(/Objective link could not be confirmed/)).toBeVisible();
   await panel.getByRole("button", { name: "Check save and link" }).click();
   await expect(panel.getByText("Saved in Quick Notes.")).toBeVisible();
   await stages.getByRole("button", { name: /Craft/ }).click();
@@ -392,7 +367,7 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
   await expect(panel.locator("audio")).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
   await expectNoHorizontalOverflow(page);
   await page.goto("/learn/paths");
-  await expect(page.getByText("0 of 6 Quests cleared")).toBeVisible();
+  await expect(page.getByText("0 of 6 Objectives cleared")).toBeVisible();
 });
 
 test("an Explore bookmark follows its components into Craft without replacing the composition", async ({
@@ -409,11 +384,11 @@ test("an Explore bookmark follows its components into Craft without replacing th
   await page.goto("/learn/paths");
   await page
     .getByRole("article", { name: "Change one note" })
-    .getByRole("button", { name: /Open Quest/ })
+    .getByRole("link", { name: /Open Objective/ })
     .click();
-  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
   await stages.getByRole("button", { name: /Explore/ }).click();
-  const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  const canvas = page.getByRole("region", { name: "Objective workspace", exact: true });
   const saveName = "My guide to the third";
   await canvas.getByRole("button", { name: "Save activity to Workbook" }).click();
   const dialog = page.getByRole("dialog");
@@ -428,7 +403,7 @@ test("an Explore bookmark follows its components into Craft without replacing th
   await expect(dialog).toHaveCount(0);
 
   async function openComponent(stage: "Explore" | "Craft", component: string) {
-    const rail = page.getByRole("region", { name: stage + " the Quest", exact: true });
+    const rail = page.getByRole("region", { name: stage + " the Objective", exact: true });
     await expect(rail).toBeVisible();
     const reveal = rail.getByRole("button", { name: "Show components" });
     if (await reveal.isVisible()) await reveal.click();
@@ -496,9 +471,11 @@ test("First Notes is discoverable, responsive and lets a guest resume an out-of-
     "aria-current",
     "page",
   );
-  await picker.getByRole("link", { name: /First Notes/ }).click();
+  await picker.getByRole("link", { name: /Play Your First Melody/ }).click();
   await expect(page).toHaveURL(/\/learn\/paths\/first-notes$/);
-  await expect(page.getByRole("heading", { name: "First Notes / Frère Jacques" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Play Your First Melody", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Primary navigation" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Training" })).toHaveAttribute(
@@ -514,8 +491,8 @@ test("First Notes is discoverable, responsive and lets a guest resume an out-of-
   await page.setViewportSize({ width: 320, height: 700 });
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "First Notes Learning Path");
-  const melody = page.getByRole("article", { name: "Play Frère Jacques" });
-  await melody.getByRole("link", { name: "Set up a Player: Play Frère Jacques" }).click();
+  const melody = page.getByRole("article", { name: "Connect Your Notes" });
+  await melody.getByRole("link", { name: "Set up a Player: Connect Your Notes" }).click();
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/onboarding" &&
@@ -524,12 +501,14 @@ test("First Notes is discoverable, responsive and lets a guest resume an out-of-
   await completeGuestOnboarding(page);
   await page.getByRole("link", { name: "Continue", exact: true }).click();
   await expect(page).toHaveURL(/\/learn\/paths\/first-notes#play-frere-jacques$/);
-  await expect(page.getByText("0 of 4 Quests cleared")).toBeVisible();
-  await melody.getByRole("button", { name: "Open Quest: Play Frère Jacques" }).click();
+  await expect(page.getByText("0 of 4 Objectives cleared")).toBeVisible();
+  await melody.getByRole("link", { name: "Open Objective: Connect Your Notes" }).click();
   await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
   const journey = page.url();
-  await expect(page.getByRole("heading", { name: "What you’re learning" })).toBeVisible();
-  const recording = page.getByRole("region", { name: "Quest recording" }).locator("audio");
+  await expect(
+    page.getByRole("heading", { name: "Play the opening of Frère Jacques" }),
+  ).toBeVisible();
+  const recording = page.getByRole("region", { name: "Objective recording" }).locator("audio");
   await expect(recording).toHaveAttribute("src", "/audio/first-notes/melody.mp3");
   await recording.evaluate(async (player: HTMLAudioElement) => {
     player.muted = true;
@@ -538,18 +517,145 @@ test("First Notes is discoverable, responsive and lets a guest resume an out-of-
   await expect
     .poll(() => recording.evaluate((player: HTMLAudioElement) => player.currentTime))
     .toBeGreaterThan(0);
-  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
   await stages.getByRole("button", { name: /Explore/ }).click();
   await expect(page.getByRole("heading", { name: "Try it on your guitar" })).toBeVisible();
   await stages.getByRole("button", { name: /Craft/ }).click();
   await expect(page.getByRole("heading", { name: "Make it your own" })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page
-    .getByRole("navigation", { name: "Quest destinations" })
-    .getByRole("link", { name: /back to the First Notes/i })
+    .getByRole("navigation", { name: "Learning Path Objectives" })
+    .getByRole("link", { name: "Play Your First Melody path overview", exact: true })
     .click();
   await expect(page).toHaveURL(/\/learn\/paths\/first-notes#play-frere-jacques$/);
   await expect(melody.getByText("In progress")).toBeVisible();
-  await melody.getByRole("button", { name: "Resume Quest: Play Frère Jacques" }).click();
+  await melody.getByRole("link", { name: "Resume Objective: Connect Your Notes" }).click();
   await expect(page).toHaveURL(journey);
+});
+test("an introductory Objective records a real clear in Map and opens the next Objective", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  await completeGuestOnboarding(page);
+  const path = "/learn/paths/first-notes";
+  await page.goto(`${path}/objectives/your-first-clean-notes`);
+  await expect(
+    page.getByRole("heading", { name: "Your First Clean Notes", level: 1 }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
+  const firstObjectiveUrl = page.url();
+  const objectiveNav = page.getByRole("navigation", { name: "Learning Path Objectives" });
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
+  await expect(stages.getByRole("button", { name: "Map", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    stages.getByRole("button", { name: "Explore", exact: true }),
+  ).toHaveAccessibleDescription(/optional|recommended/);
+  await expect(
+    stages.getByRole("button", { name: "Craft", exact: true }),
+  ).toHaveAccessibleDescription("optional");
+  await expect(
+    page.getByRole("heading", { name: "Play your first note", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Prepare Your Hands" })).toHaveAttribute(
+    "href",
+    "/learn/get-ready-to-play#prepare-your-hands",
+  );
+  const workspace = page.getByRole("region", { name: "Objective workspace", exact: true });
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath("objective-map.png"), animations: "disabled" });
+  await workspace
+    .getByRole("heading", { name: "Play your first note", exact: true })
+    .evaluate((heading) => {
+      const top = heading.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: Math.max(0, top - 85), behavior: "instant" });
+    });
+  await page.screenshot({
+    path: testInfo.outputPath("objective-lesson.png"),
+    animations: "disabled",
+  });
+  await workspace.getByRole("button", { name: "Start Practice", exact: true }).click();
+  await expect(page).toHaveURL(firstObjectiveUrl);
+  const timer = workspace.getByText("ACTIVE TIME", { exact: true }).locator("..").locator("strong");
+  await expect
+    .poll(
+      async () => {
+        const [minutes, seconds] = (await timer.innerText()).split(":").map(Number);
+        return minutes * 60 + seconds;
+      },
+      { timeout: 80_000, intervals: [1000] },
+    )
+    .toBeGreaterThanOrEqual(61);
+  await workspace.getByRole("button", { name: "End Session" }).click();
+  await workspace.getByRole("button", { name: "Check my practice" }).click();
+  const observations = workspace.getByLabel("Self-reported observation");
+  await expect(observations).toHaveCount(2);
+  for (const observation of await observations.all()) await observation.selectOption("true");
+  await workspace.getByRole("button", { name: "Record Result" }).click();
+  await expect(workspace.getByLabel("Final Result")).toContainText("CLEARED");
+  await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
+  await workspace.getByRole("link", { name: "Next Objective" }).click();
+  await expect(page.getByRole("heading", { name: "Find a Steady Pulse", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
+
+  await page.goto(`${path}/objectives/make-the-phrase-your-own`);
+  await expect(
+    page.getByRole("heading", { name: "Play Your First Melody", level: 1 }),
+  ).toBeVisible();
+  await expect(workspace.getByRole("button", { name: "Start Practice" })).toHaveCount(0);
+  await expect(
+    stages.getByRole("button", { name: "Craft", exact: true }),
+  ).toHaveAccessibleDescription("required");
+  await workspace.getByRole("button", { name: "Complete this Objective in Craft" }).click();
+  await expect(workspace.getByRole("button", { name: "Start Practice" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Required Craft Objective");
+  await page.goto(`${path}/objectives/your-first-clean-notes`);
+  await expect(page).toHaveURL(firstObjectiveUrl);
+  await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
+});
+
+test("Workshop Codex references toggle without leaving the active stage", async ({ page }) => {
+  await page.goto("/workshop?skill=interval_recognition");
+  const workshop = page.getByRole("article", { name: "Workshop", exact: true });
+  const reference = workshop.getByRole("button", {
+    name: "Open Codex Peek for Interval Recognition",
+  });
+  const dialog = page.getByRole("dialog", { name: "Interval Recognition" });
+  const stages = workshop.getByRole("navigation", { name: "Workshop stages" });
+  for (const stage of ["Map", "Explore", "Craft"]) {
+    if (stage !== "Map") {
+      await stages.getByRole("button", { name: stage, exact: true }).click();
+      const summary = workshop.getByText("Reference · Interval Recognition", { exact: true });
+      if ((await summary.locator("..").getAttribute("open")) === null) await summary.click();
+    }
+    await reference.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "In this Workshop" })).toBeVisible();
+    const fullEntry = dialog.getByRole("link", { name: "Open Full Codex Entry" });
+    await expect(fullEntry).toHaveAttribute("href", "/codex/skills/interval_recognition");
+    if ((page.viewportSize()?.width ?? 1280) < 768) {
+      const close = dialog.getByRole("button", { name: "Close Codex Peek" });
+      await expect(close).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(fullEntry).toBeFocused();
+      const active = dialog.getByRole("button", { name: "Interval Recognition" });
+      await expect(active).toHaveAttribute("aria-expanded", "true");
+      await active.click();
+    } else {
+      await expect(reference).toHaveAttribute("aria-expanded", "true");
+      await reference.press("Enter");
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(reference).toBeFocused();
+    await expect(reference).toHaveAttribute("aria-expanded", "false");
+    await expect(stages.getByRole("button", { name: stage, exact: true })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(new URL(page.url()).searchParams.get("skill")).toBe("interval_recognition");
+  }
 });

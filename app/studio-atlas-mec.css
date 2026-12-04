@@ -127,6 +127,12 @@
   padding: 0;
   border: 0;
 }
+.journey-shell--atlas .atlas-stage-control .atlas-stage-caption [data-objective-requirement] {
+  display: block;
+  margin-inline-start: 0.35rem;
+  color: inherit;
+  text-transform: capitalize;
+}
 @container atlas-journey (min-width: 48rem) {
   .journey-shell--atlas .journey-header {
     display: grid;
@@ -136,8 +142,9 @@
       "intro actions" auto / minmax(0, 1.15fr) minmax(14rem, 1fr);
     align-items: center;
   }
-  .journey-shell--atlas .journey-header[data-guided-recording] {
-    grid-template-areas: "intro status" "intro actions" "player player";
+  .journey-shell--atlas[data-learning-objective]
+    .journey-header:not(:has(.journey-header__actions)) {
+    grid-template: "intro status" auto / minmax(0, 1.15fr) minmax(14rem, 1fr);
   }
   .journey-shell--atlas .journey-header__intro {
     grid-area: intro;
@@ -158,16 +165,10 @@
     grid-area: actions;
     justify-content: flex-end;
   }
-  .journey-shell--atlas #guided-quest-player {
-    grid-area: player;
-  }
 }
 @container atlas-journey (min-width: 70rem) {
   .journey-shell--atlas .journey-header {
     grid-template: "intro status actions" auto / minmax(20rem, 1.35fr) minmax(16rem, 1fr) auto;
-  }
-  .journey-shell--atlas .journey-header[data-guided-recording] {
-    grid-template-areas: "intro status actions" "player player player";
   }
 }
 @container atlas-journey (width < 48rem) {
@@ -206,6 +207,12 @@
     order: 1;
     padding-block-start: 0.5rem;
     border-block-start: 1px solid color-mix(in srgb, var(--surface-border) 60%, transparent);
+  }
+  .journey-shell--atlas[data-learning-objective] .atlas-journey-domain {
+    display: none;
+  }
+  .journey-shell--atlas[data-learning-objective] .atlas-stage-caption {
+    flex-wrap: wrap;
   }
   .journey-shell--atlas .journey-header__status-strip {
     order: 2;

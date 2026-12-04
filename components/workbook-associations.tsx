@@ -11,6 +11,8 @@ import {
   type WorkbookRow,
 } from "@/lib/workbook/repository";
 
+type ActivityContext = NonNullable<Awaited<ReturnType<typeof readOwnedQuestWorkbookContext>>>;
+
 export function WorkbookAssociations({
   pageId,
   getClient,
@@ -31,7 +33,7 @@ export function WorkbookAssociations({
   const [snapshot, setSnapshot] = useState<{
     key: string;
     links: WorkbookContextLinkRow[];
-    titles: Record<string, string>;
+    activities: Record<string, ActivityContext | null>;
     error: boolean;
   } | null>(null);
   const key = `${pageId}:${refreshKey}`;
@@ -40,29 +42,32 @@ export function WorkbookAssociations({
     void (async () => {
       try {
         const links = await readPageWorkbookLinks(getClient(), pageId);
-        if (active) setSnapshot({ key, links, titles: {}, error: false });
+        if (active) setSnapshot({ key, links, activities: {}, error: false });
         const ids = [...new Set(links.map((link) => link.quest_id))];
         // Bound concurrent lookups; every association remains in the list.
         for (let start = 0; start < ids.length; start += 8) {
-          const titles = await Promise.all(
+          const activities = await Promise.all(
             ids.slice(start, start + 8).map(async (id) => {
               try {
                 const quest = await readOwnedQuestWorkbookContext(getClient(), id);
-                return [id, quest?.title ?? "Quest Journey"] as const;
+                return [id, quest] as const;
               } catch {
-                return [id, "Quest Journey"] as const;
+                return [id, null] as const;
               }
             }),
           );
           if (!active) return;
           setSnapshot((current) =>
             current?.key === key
-              ? { ...current, titles: { ...current.titles, ...Object.fromEntries(titles) } }
+              ? {
+                  ...current,
+                  activities: { ...current.activities, ...Object.fromEntries(activities) },
+                }
               : current,
           );
         }
       } catch {
-        if (active) setSnapshot({ key, links: [], titles: {}, error: true });
+        if (active) setSnapshot({ key, links: [], activities: {}, error: true });
       }
     })();
     return () => {
@@ -72,13 +77,19 @@ export function WorkbookAssociations({
   const current = snapshot?.key === key ? snapshot : null;
   const links = current?.links ?? [];
   const questIds = [...new Set(links.map((link) => link.quest_id))];
+  const activityContexts = Object.values(current?.activities ?? {});
+  const questCount = activityContexts.filter((activity) => activity?.kind === "Quest").length;
+  const objectiveCount = activityContexts.filter(
+    (activity) => activity?.kind === "Objective",
+  ).length;
   const skills = [...new Set(links.flatMap((link) => (link.module_key ? [link.module_key] : [])))];
   return (
     <details className="workbook-associations">
       <summary>
         Used in · {linkedBooks.length + 1} {linkedBooks.length ? "Workbooks" : "Workbook"}
-        {current && !current.error
-          ? ` · ${questIds.length} ${questIds.length === 1 ? "Quest" : "Quests"}`
+        {questCount ? ` · ${questCount} ${questCount === 1 ? "Quest" : "Quests"}` : ""}
+        {objectiveCount
+          ? ` · ${objectiveCount} ${objectiveCount === 1 ? "Objective" : "Objectives"}`
           : ""}
       </summary>
       <div className="workbook-associations__groups">
@@ -131,27 +142,33 @@ export function WorkbookAssociations({
           </ul>
         </div>
         {!current ? (
-          <p>Loading Quest connections…</p>
+          <p>Loading activity connections…</p>
         ) : current.error ? (
-          <p>Quest connections could not be loaded.</p>
+          <p>Activity connections could not be loaded.</p>
         ) : !links.length ? (
-          <p>No linked Quests.</p>
+          <p>No linked activities.</p>
         ) : (
           <>
             <div>
-              <h3>Quests</h3>
+              <h3>Objectives and Quests</h3>
               <ul>
                 {questIds.map((id) => (
                   <li key={id}>
-                    <Link href={`/quest/${id}`} target="_blank" rel="noopener noreferrer">
-                      {current.titles[id] ?? "Quest Journey"} ↗
+                    <Link
+                      href={current.activities[id]?.href ?? `/quest/${id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {current.activities[id]?.title ?? "Linked activity"} ↗
                     </Link>
                     <small>
                       {[
                         ...new Set(
                           links
                             .filter((link) => link.quest_id === id)
-                            .map((link) => link.stage ?? "Quest"),
+                            .map(
+                              (link) => link.stage ?? current.activities[id]?.kind ?? "Activity",
+                            ),
                         ),
                       ].join(" · ")}
                     </small>
@@ -161,7 +178,7 @@ export function WorkbookAssociations({
             </div>
             {skills.length ? (
               <div>
-                <h3>Quest Skills</h3>
+                <h3>Linked Skills</h3>
                 <ul>
                   {skills.map((slug) => {
                     const entry = CODEX_ENTRIES.find(

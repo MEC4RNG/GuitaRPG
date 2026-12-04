@@ -142,7 +142,7 @@ test("new anonymous Player completes the production core loop", async ({ page, i
   await page.getByRole("link", { name: "Record Result" }).click();
   await expect(page).toHaveURL(`/session/${sessionId}/complete`);
   await expect(page.getByRole("heading", { name: questTitle })).toBeVisible();
-  await expect(page.getByText(/recorded active seconds/)).toBeVisible();
+  await expect(page.getByText(/\d+ seconds of active practice/)).toBeVisible();
   await expect(page.getByLabel("Final Result")).toHaveCount(0);
   await page.getByLabel("Challenge fit").selectOption("GOOD_CHALLENGE");
   await page.getByLabel("Notes").fill("REL-002 browser integration");

@@ -9,12 +9,12 @@ test("new and duplicate pages from a component editor remain its Craft reference
   await page.goto("/learn/paths");
   await page
     .getByRole("article", { name: "Change one note" })
-    .getByRole("button", { name: /Open Quest/ })
+    .getByRole("link", { name: /Open Objective/ })
     .click();
-  const stages = page.getByRole("navigation", { name: "Quest Journey stages" });
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
   await stages.getByRole("button", { name: /Explore/ }).click();
   async function selectStringSet(stage: "Explore" | "Craft") {
-    const rail = page.getByRole("region", { name: stage + " the Quest" });
+    const rail = page.getByRole("region", { name: stage + " the Objective" });
     await expect(rail).toBeVisible();
     const show = rail.getByRole("button", { name: "Show components" });
     if (await show.isVisible()) await show.click();
@@ -80,7 +80,7 @@ test("new and duplicate pages from a component editor remain its Craft reference
         .getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
   }
-  await expect(page.getByRole("heading", { name: "No Quest composition yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No Objective composition yet" })).toBeVisible();
 });
 
 test("the open triad lesson puts its editable page and tools at the top of Explore", async ({
@@ -92,13 +92,13 @@ test("the open triad lesson puts its editable page and tools at the top of Explo
   await page.goto("/learn/paths");
   await page
     .getByRole("article", { name: "Change one note" })
-    .getByRole("button", { name: /Open Quest/ })
+    .getByRole("link", { name: /Open Objective/ })
     .click();
   await page
-    .getByRole("navigation", { name: "Quest Journey stages" })
+    .getByRole("navigation", { name: "Objective stages" })
     .getByRole("button", { name: /Explore/ })
     .click();
-  const rail = page.getByRole("region", { name: "Explore the Quest" });
+  const rail = page.getByRole("region", { name: "Explore the Objective" });
   await expect(rail).toBeVisible();
   const show = rail.getByRole("button", { name: "Show components" });
   if (await show.isVisible()) await show.click();
@@ -107,7 +107,7 @@ test("the open triad lesson puts its editable page and tools at the top of Explo
   const activity = page.locator(".atlas-lesson");
   await expect(activity.getByRole("heading", { name: title, exact: true })).toBeVisible();
   await activity.getByRole("button", { name: "Save lesson to Workbook" }).click();
-  const canvas = page.getByRole("region", { name: "Quest workspace", exact: true });
+  const canvas = page.getByRole("region", { name: "Objective workspace", exact: true });
   const editor = canvas.locator(".explore-editor");
   const paperTitle = editor.getByLabel("Page title");
   const body = editor.getByRole("textbox", { name: "Workbook page document" });

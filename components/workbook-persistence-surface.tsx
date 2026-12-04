@@ -152,7 +152,10 @@ export function WorkbookPersistenceSurface({
     page?: WorkbookPageRow;
   } | null>(null);
   const [contextLinks, setContextLinks] = useState<WorkbookContextLinkRow[]>([]);
-  const [questContextTitle, setQuestContextTitle] = useState<string | null>(null);
+  const [activityContext, setActivityContext] =
+    useState<Awaited<ReturnType<typeof readOwnedQuestWorkbookContext>>>(null);
+  const questContextTitle = activityContext?.title;
+  const activityName = activityContext?.kind ?? "Quest";
   const [creatingLesson, setCreatingLesson] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(true);
@@ -202,7 +205,7 @@ export function WorkbookPersistenceSurface({
       setPages(snapshot.pages);
       setPageLinks(snapshot.pageLinks ?? []);
       setContextLinks(links);
-      setQuestContextTitle(questContext?.title ?? null);
+      setActivityContext(questContext);
       if (standaloneTarget?.kind === "workbook") {
         const requested = snapshot.workbooks.find(
           (book) => book.id === standaloneTarget.id && !book.archived_at,
@@ -212,7 +215,9 @@ export function WorkbookPersistenceSurface({
         return;
       }
       if (context && !questContext)
-        setMessage("This Quest context is unavailable. Your standalone Workbooks are unchanged.");
+        setMessage(
+          "This activity context is unavailable. Your standalone Workbooks are unchanged.",
+        );
       const eligibleCraftPages = embeddedCraft
         ? links
             .filter((link) => link.stage === "CRAFT")
@@ -386,7 +391,7 @@ export function WorkbookPersistenceSurface({
       : null;
 
   const attachContextPage = async (pageId: string) => {
-    if (!context || !questContextTitle) throw new Error("Quest context is unavailable.");
+    if (!context || !questContextTitle) throw new Error("Activity context is unavailable.");
     if (lessonModuleKey) {
       return attachExploreModulePage(getClient(), pageId, context.questId, lessonModuleKey);
     }
@@ -454,11 +459,11 @@ export function WorkbookPersistenceSurface({
           setMessage(
             lessonModuleKey
               ? `Lesson page created and linked to this Explore ingredient.${titleWarning}`
-              : `Lesson page created and linked to this Quest.${titleWarning}`,
+              : `Lesson page created and linked to this ${activityName}.${titleWarning}`,
           );
         } catch {
           setMessage(
-            `Lesson page created but not linked to this Quest. Attach it later.${titleWarning}`,
+            `Lesson page created but not linked to this ${activityName}. Attach it later.${titleWarning}`,
           );
         }
       } else {
@@ -550,7 +555,11 @@ export function WorkbookPersistenceSurface({
         ...current.filter((item) => item.id !== accepted.id),
         accepted,
       ]);
-      setMessage("Page linked to this Quest Journey.");
+      setMessage(
+        activityName === "Objective"
+          ? "Page linked to this Objective."
+          : "Page linked to this Quest Journey.",
+      );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Page could not be linked.");
     }
@@ -629,7 +638,7 @@ export function WorkbookPersistenceSurface({
           relationship: "CREATED_DURING",
         });
         setContextLinks((current) => [...current.filter((item) => item.id !== link.id), link]);
-        setMessage("Composition created and linked to this Quest.");
+        setMessage(`Composition created and linked to this ${activityName}.`);
       } catch (error) {
         setMessage(
           `${error instanceof Error ? error.message : "The composition could not be linked."} The page is safe in your Workbook and can be linked later.`,
@@ -728,7 +737,7 @@ export function WorkbookPersistenceSurface({
       setCraftCreating(false);
       setCraftRetry(false);
       compositionReceipt.current = null;
-      setMessage("Composition created and linked to this Quest.");
+      setMessage(`Composition created and linked to this ${activityName}.`);
     } catch {
       setMessage(
         "Your composition may already be saved. Retry with the same destination to finish linking it.",
@@ -1020,7 +1029,7 @@ export function WorkbookPersistenceSurface({
         </p>
         {atlasCraft && craftReadOnly ? (
           <p className="atlas-lesson-note">
-            This Quest is archived. Restore it before creating or editing linked material.
+            This {activityName} is archived. Restore it before creating or editing linked material.
           </p>
         ) : null}
         {atlasCraft && craftCreating ? (
@@ -1119,7 +1128,7 @@ export function WorkbookPersistenceSurface({
             <p>
               {material.find((item) => item.page.id === currentCraftPage.id)?.explore
                 ? "Linked to Explore and Craft · same saved page"
-                : "Linked to this Quest’s Craft stage"}
+                : `Linked to this ${activityName}’s Craft stage`}
             </p>
             <div className="workbook-mode-switch" role="group" aria-label="Craft mode">
               <button
@@ -1162,7 +1171,7 @@ export function WorkbookPersistenceSurface({
         ) : null}
         {!craftPages.length ? (
           <div className="craft-workspace__empty">
-            <h3>No Quest composition yet</h3>
+            <h3>No {activityName} composition yet</h3>
             <p>Create one explicitly when you are ready. Nothing has been created automatically.</p>
             <button
               type="button"
@@ -1406,11 +1415,11 @@ export function WorkbookPersistenceSurface({
         <section className="workbook-context" aria-labelledby="workbook-context-title">
           <div>
             <span className="eyebrow">WORKBOOK CONTEXT · {context.stage}</span>
-            <h2 id="workbook-context-title">{questContextTitle ?? "Unavailable Quest"}</h2>
+            <h2 id="workbook-context-title">{questContextTitle ?? "Unavailable activity"}</h2>
             <p>
               {lessonModuleKey
-                ? "Creating a lesson page here links it to this Quest's matching Explore ingredient. To link an existing page, open it and choose Link current page."
-                : "Choose any existing page, Quick Note, or new Workbook. Linking adds context only; it does not change the Quest, Session, Result, or progression."}
+                ? `Creating a lesson page here links it to this ${activityName}’s matching Explore ingredient. To link an existing page, open it and choose Link current page.`
+                : `Choose any existing page, Quick Note, or new Workbook. Linking adds context without changing the ${activityName}, Session, Result, or progression.`}
             </p>
           </div>
           <div className="workbook-context__actions">
@@ -1432,7 +1441,7 @@ export function WorkbookPersistenceSurface({
               </button>
             )}
             <button type="button" disabled={pendingEdits} onClick={returnToJourney}>
-              Return to Journey
+              {activityName === "Objective" ? "Return to Objective" : "Return to Journey"}
             </button>
           </div>
         </section>

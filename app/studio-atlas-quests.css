@@ -193,6 +193,10 @@
   border-color: var(--sa-brand);
   color: var(--sa-canvas);
 }
+.atlas-quest-discovery .page-header > .action-button {
+  /* Apply both text and background colors together when Generate becomes enabled. */
+  transition-property: transform, border-color;
+}
 .atlas-quest-discovery .action-button:not(:disabled):hover,
 .atlas-quest-library .action-button:not(:disabled):hover {
   border-color: var(--sa-brand);

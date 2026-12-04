@@ -1,7 +1,12 @@
 import Link from "next/link";
 
 import type { LearningPath, LearningPathStep } from "@/lib/learning-paths/catalog";
-import { learningPathHref } from "@/lib/learning-paths/href";
+import { firstNotesLessons } from "@/lib/learning-paths/first-notes-lessons";
+import {
+  firstMelodyReadyTopic,
+  getReadyTopicHref,
+  getReadyTopics,
+} from "@/lib/learning-paths/get-ready";
 import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import styles from "./guided-quest-workspace.module.css";
 
@@ -24,37 +29,21 @@ export function GuidedQuestActivity({
   if (!guide) return null;
 
   const { key, heading } = labels[stage];
-  const lessonHref =
-    guide.lessonPart === "open"
-      ? "/learn/first-notes"
-      : `/learn/first-notes?part=${guide.lessonPart}`;
-  const next = guide.next;
-  const suggestedStep =
-    next.kind === "STEP" ? path.steps.find((step) => step.slug === next.stepSlug) : null;
+  const lesson =
+    stage === "MAP" && path.slug === "first-notes"
+      ? firstNotesLessons.find((part) => part.slug === guide.lessonPart)
+      : undefined;
+  const readiness = lesson ? firstMelodyReadyTopic(step.slug) : undefined;
 
   return (
     <section className={styles.guidedActivity} aria-labelledby="guided-stage-activity">
-      <h2 id="guided-stage-activity">{heading}</h2>
+      <h2 id="guided-stage-activity">{lesson?.title ?? heading}</h2>
+      {lesson && <p>{lesson.intro}</p>}
       <p>{guide.activities[key]}</p>
-      {stage === "MAP" && (
-        <>
-          <Link className="text-link" href={lessonHref}>
-            Open the First Notes lesson
-          </Link>
-          {suggestedStep ? (
-            <p>
-              After a clear, try{" "}
-              <Link className="text-link" href={learningPathHref(path.slug, suggestedStep.slug)}>
-                {suggestedStep.title}
-              </Link>
-              .
-            </p>
-          ) : next.kind === "TRAINING" ? (
-            <Link className="text-link" href="/training">
-              Continue in Training after a clear
-            </Link>
-          ) : null}
-        </>
+      {readiness && (
+        <Link className="text-link" href={getReadyTopicHref(readiness)}>
+          {getReadyTopics[readiness]}
+        </Link>
       )}
       {stage === "EXPLORE" && (
         <p>

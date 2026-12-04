@@ -80,7 +80,7 @@ describe("UX-006 Quest Journey presentation", () => {
   it("uses slim in-card Quest overview instead of metadata cards", () => {
     const styles = readFileSync(join(root, "app/globals.css"), "utf8");
     expect(surface).toContain('className="journey-header__status-strip"');
-    expect(surface).toContain('aria-label="Quest overview"');
+    expect(surface).toContain('aria-label={guided ? "Objective overview" : "Quest overview"}');
     expect(surface).toContain('className="journey-header__intro"');
     expect(surface).not.toContain('className="journey-header__meta"');
     expect(styles).toContain(".journey-header__status-strip {");

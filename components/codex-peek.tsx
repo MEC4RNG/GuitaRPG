@@ -16,13 +16,30 @@ import { codexQuestRelevance, findCodexPeekEntry } from "@/lib/codex/peek-v1";
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
 
 type PeekContextValue = {
-  openPeek: (reference: QuestCodexReference, trigger: HTMLElement) => void;
+  togglePeek: (reference: QuestCodexReference, trigger: HTMLButtonElement) => void;
+  registerTrigger: (trigger: HTMLButtonElement, reference: QuestCodexReference) => () => void;
+  isActiveReference: (reference: QuestCodexReference) => boolean;
   activeReference: QuestCodexReference | null;
   learningSlot: HTMLDivElement | null;
   completePeek: (expected: QuestCodexReference) => void;
 };
 
 const PeekContext = createContext<PeekContextValue | null>(null);
+
+export const codexPeekPanelId = "codex-peek-panel";
+
+function referenceKey(reference: QuestCodexReference) {
+  return JSON.stringify([
+    reference.kind,
+    reference.slug,
+    reference.role,
+    reference.parameter,
+    reference.learningQuestId,
+    reference.fullHref,
+  ]);
+}
+
+type PeekTrigger = { reference: QuestCodexReference; trigger: HTMLButtonElement };
 
 const kindLabel: Record<CodexKind, string> = {
   SKILL: "Skill",
@@ -35,19 +52,44 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   const [reference, setReference] = useState<QuestCodexReference | null>(null);
   const [mobile, setMobile] = useState(false);
   const [learningSlot, setLearningSlot] = useState<HTMLDivElement | null>(null);
+  const [mobileReferences, setMobileReferences] = useState<PeekTrigger[]>([]);
   const activeReferenceRef = useRef<QuestCodexReference | null>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const triggers = useRef(new Map<HTMLButtonElement, QuestCodexReference>());
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocus = useRef<(() => void) | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const open = reference !== null;
+  const activeReferenceKey = reference ? referenceKey(reference) : null;
+
+  const registerTrigger = useCallback((trigger: HTMLButtonElement, item: QuestCodexReference) => {
+    triggers.current.set(trigger, item);
+    return () => {
+      triggers.current.delete(trigger);
+    };
+  }, []);
 
   const close = useCallback(() => {
-    activeReferenceRef.current = null;
-    setReference(null);
-    const trigger = triggerRef.current;
-    requestAnimationFrame(() => {
-      if (trigger?.isConnected) trigger.focus();
+    const previous = activeReferenceRef.current;
+    const origin = triggerRef.current;
+    restoreFocus.current = () => {
+      let trigger = origin;
+      if ((!trigger?.isConnected || !trigger.getClientRects().length) && previous) {
+        const key = referenceKey(previous);
+        trigger =
+          [...triggers.current].find(
+            ([button, item]) =>
+              button.isConnected && button.getClientRects().length && referenceKey(item) === key,
+          )?.[0] ?? null;
+      }
+      if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus();
       else document.getElementById("main-content")?.focus();
-    });
+    };
+    activeReferenceRef.current = null;
+    triggerRef.current = null;
+    setReference(null);
+    setMobileReferences([]);
   }, []);
 
   useEffect(() => {
@@ -61,7 +103,11 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!reference) return;
     closeRef.current?.focus();
-    if (!mobile) return;
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [mobile, reference]);
+
+  useEffect(() => {
+    if (!open || !mobile) return;
     const background = document.querySelector<HTMLElement>(".app-shell__frame");
     background?.setAttribute("inert", "");
     const previousOverflow = document.body.style.overflow;
@@ -70,31 +116,60 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
       background?.removeAttribute("inert");
       document.body.style.overflow = previousOverflow;
     };
-  }, [mobile, reference]);
+  }, [mobile, open]);
 
-  function openPeek(next: QuestCodexReference, trigger: HTMLElement) {
+  useEffect(() => {
+    if (open) return;
+    const restore = restoreFocus.current;
+    restoreFocus.current = null;
+    restore?.();
+  }, [open]);
+
+  function togglePeek(next: QuestCodexReference, trigger: HTMLButtonElement) {
     triggerRef.current = trigger;
+    const key = referenceKey(next);
+    if (activeReferenceRef.current && referenceKey(activeReferenceRef.current) === key) {
+      close();
+      return;
+    }
+
+    // The background is inert inside the mobile dialog. Mirror its visible
+    // reference buttons so the same choices remain available inside the sheet.
+    const visibleReferences = new Map<string, PeekTrigger>();
+    for (const [button, item] of triggers.current) {
+      if (button.isConnected && button.getClientRects().length) {
+        const itemKey = referenceKey(item);
+        if (!visibleReferences.has(itemKey)) {
+          visibleReferences.set(itemKey, { reference: item, trigger: button });
+        }
+      }
+    }
+    visibleReferences.set(key, { reference: next, trigger });
+    setMobileReferences([...visibleReferences.values()]);
     activeReferenceRef.current = next;
     setReference(next);
   }
 
   function completePeek(expected: QuestCodexReference) {
     if (activeReferenceRef.current !== expected) return;
-    activeReferenceRef.current = null;
-    setReference(null);
-    requestAnimationFrame(() => {
+    restoreFocus.current = () => {
       (
         document.getElementById("atlas-quest-canvas") ?? document.getElementById("main-content")
       )?.focus();
-    });
+    };
+    activeReferenceRef.current = null;
+    triggerRef.current = null;
+    setReference(null);
+    setMobileReferences([]);
   }
 
-  // The learning controls are rendered through a React portal owned by the Journey.
-  // Listen on the physical dialog so Escape and Tab also cover those controls.
+  // The desktop inspector is nonmodal. Escape also works when focus moves back
+  // to the underlying workspace, and the mobile dialog contains Tab navigation.
   useEffect(() => {
     const panel = panelRef.current;
-    if (!reference || !panel) return;
+    if (!open || !panel) return;
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
@@ -117,15 +192,22 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
         first.focus();
       }
     }
-    panel.addEventListener("keydown", handleKeyDown);
-    return () => panel.removeEventListener("keydown", handleKeyDown);
-  }, [reference, mobile, close]);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, mobile, close]);
 
   const entry = reference ? findCodexPeekEntry(reference) : null;
 
   return (
     <PeekContext.Provider
-      value={{ openPeek, activeReference: reference, learningSlot, completePeek }}
+      value={{
+        togglePeek,
+        registerTrigger,
+        isActiveReference: (item) => referenceKey(item) === activeReferenceKey,
+        activeReference: reference,
+        learningSlot,
+        completePeek,
+      }}
     >
       {children}
       {reference && entry ? (
@@ -139,6 +221,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
           />
           <aside
             ref={panelRef}
+            id={codexPeekPanelId}
             className="codex-peek"
             role="dialog"
             aria-modal={mobile || undefined}
@@ -159,7 +242,28 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
                 <span aria-hidden="true">×</span>
               </button>
             </header>
-            <div className="codex-peek__content">
+            <div className="codex-peek__content" ref={contentRef}>
+              {mobile ? (
+                <div className="codex-peek__references" role="group" aria-label="Codex references">
+                  {mobileReferences.map(({ reference: item, trigger }) => {
+                    const key = referenceKey(item);
+                    const expanded = key === activeReferenceKey;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className="codex-peek__reference"
+                        aria-expanded={expanded}
+                        aria-controls={expanded ? codexPeekPanelId : undefined}
+                        onClick={() => togglePeek(item, trigger)}
+                      >
+                        {item.name}
+                        {item.parameter ? ` · ${item.parameter}` : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
               {entry.domain ? (
                 <p className="codex-peek__classification">Domain · {entry.domain.name}</p>
               ) : null}
@@ -173,7 +277,9 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
                 <p>{entry.definition}</p>
               </section>
               <section>
-                <h3>In this Quest</h3>
+                <h3>
+                  {reference.role === "workshop_reference" ? "In this Workshop" : "In this Quest"}
+                </h3>
                 <p>{codexQuestRelevance(reference.role)}</p>
                 {reference.parameter ? (
                   <dl className="codex-peek__parameter">

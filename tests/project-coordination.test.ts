@@ -101,6 +101,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
           "JRN-003",
           "JRN-004",
           "SU-EDU-003",
+          "SU-LP-004",
         ].includes(state.active_ticket.id),
     ).toBe(true);
     expect(read("docs/tickets/P5-GATE-001.md")).toContain("**Status:** COMPLETE / PASS");
@@ -236,6 +237,17 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
         expect(read("docs/tickets/JRN-004.md")).toMatch(
           /\*\*Status:\*\* (?:IN PROGRESS|AWAITING USER INTERACTIVE REVIEW)/,
         );
+        return;
+      }
+      if (state.active_ticket.id === "SU-LP-004") {
+        expect(state.phase).toEqual({ id: 6, name: "Hardening & Launch", status: "IN_PROGRESS" });
+        expect(state.active_ticket).toMatchObject({
+          status: "IN_PROGRESS",
+          branch: "codex/su-lp-004-guided-learning",
+        });
+        expect(state.last_terminal_ticket.id).toBe("SU-EDU-003");
+        expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
+        expect(state.execution_status).toBe("SU_LP_004_IN_PROGRESS");
         return;
       }
       if (state.active_ticket.id === "SU-EDU-003") {

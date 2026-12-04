@@ -3,6 +3,8 @@ import {
   type PracticeSessionEvent,
   type SessionStatus,
 } from "@/lib/session/runtime";
+import { identifyQuestObjective } from "@/lib/learning-paths/catalog";
+import { learningObjectiveHref } from "@/lib/learning-paths/href";
 import type { Quest } from "@/lib/quest/runtime";
 
 export const HISTORY_PAGE_SIZE = 20;
@@ -65,6 +67,7 @@ export type HistoryAttempt = {
     primaryDomain: string;
     primarySkill: string;
     objective: string;
+    learningObjectiveHref?: string;
   };
   result: (HistoryResult & { criteria: HistoryCriterion[]; evidence: HistoryEvidence[] }) | null;
 };
@@ -133,6 +136,7 @@ export function buildHistoryAttempts(input: {
       session.status === "ACTIVE" ? input.observedAt : undefined,
     );
     const snapshot = quest.resolved_snapshot;
+    const guided = identifyQuestObjective(snapshot);
     return [
       {
         sessionId: session.id,
@@ -143,11 +147,14 @@ export function buildHistoryAttempts(input: {
         lifecycle: state.lifecycle,
         action: state.action,
         quest: {
-          title: snapshot.identity.title,
+          title: guided?.step.title ?? snapshot.identity.title,
           type: snapshot.identity.type,
           primaryDomain: snapshot.purpose.primary_domain,
           primarySkill: snapshot.execution.primary_skill.name,
           objective: snapshot.objective.summary,
+          ...(guided && {
+            learningObjectiveHref: learningObjectiveHref(guided.path.slug, guided.step.slug),
+          }),
         },
         result: result
           ? {

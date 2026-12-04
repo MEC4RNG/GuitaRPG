@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectNoHorizontalOverflow } from "./helpers/accessibility";
+import { expectAccessible, expectNoHorizontalOverflow } from "./helpers/accessibility";
 
 test("core public surfaces fit small phone, tablet, and mobile WebKit", async ({
   page,
@@ -44,6 +44,45 @@ test("core public surfaces fit small phone, tablet, and mobile WebKit", async ({
         `touchTargetToken=${JSON.stringify(identity.touchTargetToken)}`,
     );
   }
+});
+
+test("Get Ready to Play is a public and keyboard-accessible guitar reference", async ({ page }) => {
+  const response = await page.goto("/learn/get-ready-to-play");
+  expect(response?.status()).toBe(200);
+  const guide = page.getByRole("article", { name: "Get Ready to Play" });
+  const topics = guide.getByRole("navigation", { name: "Get Ready to Play topics" });
+  await expect(topics.getByRole("link")).toHaveText([
+    "Get to Know Your Guitar",
+    "Get Comfortable",
+    "Tune Your Guitar",
+    "Prepare Your Hands",
+    "Read Guitar Tablature",
+  ]);
+  await expect(guide.getByRole("link", { name: "Play Your First Melody" })).toHaveAttribute(
+    "href",
+    "/learn/paths/first-notes",
+  );
+  await expect(guide.getByRole("link", { name: "Standard Tuning in the Codex" })).toHaveAttribute(
+    "href",
+    "/codex/contexts/standard_tuning",
+  );
+
+  const tabTopic = topics.getByRole("link", { name: "Read Guitar Tablature" });
+  await tabTopic.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/learn\/get-ready-to-play#read-guitar-tablature$/);
+  const tablature = guide.getByRole("region", { name: "Read Guitar Tablature", exact: true });
+  const highE = tablature.getByRole("row", { name: /String 1, E4/ });
+  await expect(highE.getByRole("cell")).toHaveText(["0", "2", "4", "0"]);
+  const firstFret = highE.getByRole("cell").first().locator("span");
+  await expect(firstFret).toHaveCSS("color", "rgb(214, 175, 112)");
+  await expect(firstFret).toHaveCSS("background-color", "rgb(23, 30, 35)");
+  await expect(tablature.locator("audio[controls]")).toHaveAttribute(
+    "src",
+    "/audio/first-notes/melody.mp3",
+  );
+  await expectNoHorizontalOverflow(page);
+  await expectAccessible(page, "Get Ready to Play");
 });
 
 test("representative content reflows at effective 200 percent zoom", async ({ page }) => {

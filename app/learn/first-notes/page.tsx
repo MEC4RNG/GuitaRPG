@@ -1,59 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { firstNotesLessons as parts } from "@/lib/learning-paths/first-notes-lessons";
 import { learningPathHref } from "@/lib/learning-paths/href";
 import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
 import "./first-notes.css";
 
 export const metadata: Metadata = { title: "First notes" };
 export const dynamic = "force-dynamic";
-
-const parts = [
-  {
-    slug: "open",
-    name: "Open string",
-    title: "Play your first note",
-    intro:
-      "An open string makes a note all by itself. You only need your picking hand for this one.",
-    steps: [
-      "Sit with the guitar body resting on your leg and the neck pointing to the side. Find the thinnest string.",
-      "Leave the neck hand relaxed. Use a fingertip or a pick to pluck just that string once.",
-      "Let the sound fade. Pluck it again, a little more softly, and listen to the difference.",
-    ],
-    frets: [0, 0],
-    listen: "Two open-string plucks",
-    next: "Try a fretted note",
-  },
-  {
-    slug: "fret",
-    name: "Fretted note",
-    title: "Make the note go higher",
-    intro:
-      "The thin metal strips across the neck are frets. You change the note by holding a string against one of them.",
-    steps: [
-      "On the thinnest string, count two metal frets from the headstock, where the tuning pegs are.",
-      "Put one fingertip in the space just before the second metal fret, on the headstock side. Press lightly and pluck the string.",
-      "Lift your finger and pluck again. Alternate open, fretted, open, fretted. If it buzzes, move closer to the metal strip.",
-    ],
-    frets: [0, 2, 0, 2],
-    listen: "Open string and second fret",
-    next: "Try a short melody",
-  },
-  {
-    slug: "melody",
-    name: "First melody",
-    title: "Play the opening of Frère Jacques",
-    intro: "The first two phrases of this traditional tune use just three notes on one string.",
-    steps: [
-      "Use the thinnest string. Play it open, then at fret 2, then fret 4, then open again.",
-      "Play one note for each count: one, two, three, four. Repeat that same phrase once.",
-      "Try it slowly without the example. Then change the final note and listen to the ending you made.",
-    ],
-    frets: [0, 2, 4, 0],
-    listen: "Opening phrase, played twice",
-    next: "",
-  },
-] as const;
 
 function partHref(index: number) {
   return index === 0 ? "/learn/first-notes" : `/learn/first-notes?part=${parts[index].slug}`;
@@ -140,7 +95,10 @@ export default async function FirstNotes({
           </>
         )}
         <Link href={learningPathHref("first-notes")} className="sa-button sa-button--quiet">
-          Open the First Notes path
+          Play Your First Melody
+        </Link>
+        <Link href={GET_READY_HREF} className="sa-button sa-button--quiet">
+          Get Ready to Play
         </Link>
       </div>
     </article>

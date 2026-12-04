@@ -12,9 +12,9 @@ function check(metric: string, label: string): LearningPathStep["criteria"][numb
 export const FIRST_NOTES: LearningPath = {
   slug: "first-notes",
   version: 1,
-  title: "First Notes / Frère Jacques",
+  title: "Play Your First Melody",
   description:
-    "Start with the thinnest string, find a steady beat, and play the opening of Frère Jacques with an ending of your own.",
+    "Start with the thinnest string, find a steady beat, and play a melody with an ending of your own.",
   musicalContext: { tuning: "standard_tuning", tonal_center: "E" },
   steps: [
     {
@@ -32,6 +32,7 @@ export const FIRST_NOTES: LearningPath = {
       questType: "TECHNIQUE",
       reason: "DEVELOP_SKILL",
       objectiveKind: "CLEAN_REPETITIONS",
+      activityRequirements: { MAP: "REQUIRED", EXPLORE: "OPTIONAL", CRAFT: "OPTIONAL" },
       concepts: ["melody"],
       constraints: [highE, firstFourFrets],
       criteria: [
@@ -77,6 +78,7 @@ export const FIRST_NOTES: LearningPath = {
       questType: "TECHNIQUE",
       reason: "DEVELOP_SKILL",
       objectiveKind: "CLEAN_REPETITIONS",
+      activityRequirements: { MAP: "REQUIRED", EXPLORE: "RECOMMENDED", CRAFT: "OPTIONAL" },
       concepts: ["quarter_note_subdivision", "eighth_note_subdivision"],
       constraints: [highE, { slug: "fret_range", parameters: { min: 0, max: 2 } }],
       criteria: [
@@ -105,7 +107,7 @@ export const FIRST_NOTES: LearningPath = {
     },
     {
       slug: "play-frere-jacques",
-      title: "Play Frère Jacques",
+      title: "Connect Your Notes",
       goal: "Play the four-note opening twice in order with a steady pulse.",
       connection:
         "The notes climb from the open string and return to it, giving the phrase its shape.",
@@ -120,6 +122,7 @@ export const FIRST_NOTES: LearningPath = {
       questType: "PERFORMANCE",
       reason: "APPLY_CONCEPT",
       objectiveKind: "SUSTAINED_PERFORMANCE",
+      activityRequirements: { MAP: "REQUIRED", EXPLORE: "RECOMMENDED", CRAFT: "OPTIONAL" },
       concepts: ["melody", "quarter_note_subdivision"],
       constraints: [highE, firstFourFrets],
       criteria: [
@@ -146,7 +149,7 @@ export const FIRST_NOTES: LearningPath = {
     },
     {
       slug: "make-the-phrase-your-own",
-      title: "Make the Phrase Your Own",
+      title: "Play Your First Melody",
       goal: "Change the last note intentionally while keeping the opening and pulse recognizable.",
       connection:
         "Keeping the first three notes and the pulse lets you hear how one pitch changes the ending.",
@@ -161,6 +164,7 @@ export const FIRST_NOTES: LearningPath = {
       questType: "CREATIVE",
       reason: "CREATE",
       objectiveKind: "CREATIVE_OUTPUT",
+      activityRequirements: { MAP: "RECOMMENDED", EXPLORE: "RECOMMENDED", CRAFT: "REQUIRED" },
       concepts: ["melody", "quarter_note_subdivision"],
       constraints: [highE, firstFourFrets, { slug: "variation_count", parameters: { count: 1 } }],
       criteria: [

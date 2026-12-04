@@ -37,6 +37,7 @@ export function GuidedQuestNotes({
   pages,
   links,
   archived,
+  objective = false,
   onSaved,
 }: {
   playerId: string;
@@ -45,6 +46,7 @@ export function GuidedQuestNotes({
   pages: WorkbookPageRow[];
   links: WorkbookContextLinkRow[];
   archived: boolean;
+  objective?: boolean;
   onSaved: (page: WorkbookPageRow, link: WorkbookContextLinkRow) => void;
 }) {
   const storageKey = `sound-uncharted:guided-note:${playerId}:${questId}`;
@@ -55,6 +57,7 @@ export function GuidedQuestNotes({
   const savingRef = useRef(false);
   const linkedIds = new Set(links.map((item) => item.page_id));
   const linkedPages = pages.filter((page) => linkedIds.has(page.id));
+  const activity = objective ? "Objective" : "Quest";
 
   function remember(value: NoteDraft) {
     setDraft(value);
@@ -76,7 +79,7 @@ export function GuidedQuestNotes({
       const api = await getWorkbookSaveClient();
       if (!api || (await readWorkbookUser(api))?.id !== playerId) {
         setMessage(
-          "Your Player session changed. Return to this Quest as its owner to save the note.",
+          `Your Player session changed. Return to this ${activity} as its owner to save the note.`,
         );
         return;
       }
@@ -121,7 +124,9 @@ export function GuidedQuestNotes({
       remember({ text: "" });
       setMessage("Saved in Quick Notes.");
     } catch {
-      setMessage("The save or Quest link could not be confirmed. Check the save to continue.");
+      setMessage(
+        `The save or ${activity} link could not be confirmed. Check the save to continue.`,
+      );
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -129,7 +134,7 @@ export function GuidedQuestNotes({
   }
 
   return (
-    <section className="guided-quest-notes" aria-label="Quest notes">
+    <section className="guided-quest-notes" aria-label={`${activity} notes`}>
       {!archived && (
         <form
           onSubmit={(event) => {
@@ -203,7 +208,7 @@ export function GuidedQuestNotes({
           })}
         </ul>
       ) : (
-        <p>No Workbook pages are linked to this Quest yet.</p>
+        <p>No Workbook pages are linked to this {activity} yet.</p>
       )}
       {!archived && (
         <Link className="text-link" href={workbookContextHref(questId, stage, "REFERENCE")}>

@@ -64,6 +64,46 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(generatedReference).toBeFocused();
   await expect(page.locator("#generated-quest-title")).toHaveText(title);
 
+  const constraintReference = page
+    .locator("dt", { hasText: "Constraints" })
+    .locator("..")
+    .getByRole("button", { name: /^Open Codex Peek for / })
+    .first();
+  const firstReferenceName = await generatedReference.innerText();
+  const constraintName = await constraintReference.innerText();
+  await expect(generatedReference).toHaveAttribute("aria-expanded", "false");
+  await generatedReference.click();
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    const references = peek.getByRole("group", { name: "Codex references" });
+    const firstReference = references.getByRole("button", { name: firstReferenceName });
+    const constraint = references.getByRole("button", { name: constraintName });
+    await expect(firstReference).toHaveAttribute("aria-expanded", "true");
+    await firstReference.click();
+    await expect(peek).toHaveCount(0);
+    await expect(generatedReference).toBeFocused();
+    await generatedReference.click();
+    await constraint.click();
+    await expect(peek).toHaveAccessibleName(constraintName);
+    await expect(firstReference).toHaveAttribute("aria-expanded", "false");
+    await expect(constraint).toHaveAttribute("aria-expanded", "true");
+    await constraint.click();
+  } else {
+    await expect(generatedReference).toHaveAttribute("aria-expanded", "true");
+    await generatedReference.press("Enter");
+    await expect(peek).toHaveCount(0);
+    await expect(generatedReference).toBeFocused();
+    await generatedReference.click();
+    await constraintReference.press("Enter");
+    await expect(peek).toHaveAccessibleName(constraintName);
+    await expect(generatedReference).toHaveAttribute("aria-expanded", "false");
+    await expect(constraintReference).toHaveAttribute("aria-expanded", "true");
+    await constraintReference.focus();
+    await page.keyboard.press("Escape");
+  }
+  await expect(peek).toHaveCount(0);
+  await expect(constraintReference).toBeFocused();
+  await expect(constraintReference).toHaveAttribute("aria-expanded", "false");
+
   await page.goto("/character");
   await page.goBack();
   await expect(page.locator("#generated-quest-title")).toHaveText(title);

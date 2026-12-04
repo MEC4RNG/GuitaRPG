@@ -1,6 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function completeGuestOnboarding(page: Page) {
+export async function completeGuestOnboarding(
+  page: Page,
+  experience: "NEW_TO_GUITAR" | "SOME_EXPERIENCE" | "EXPERIENCED" = "SOME_EXPERIENCE",
+) {
   if (new URL(page.url()).pathname !== "/onboarding") await page.goto("/onboarding");
   const heading = page.getByRole("heading", { name: "Set your starting point." });
   const retry = page.getByRole("button", { name: "Retry Player setup" });
@@ -12,7 +15,7 @@ export async function completeGuestOnboarding(page: Page) {
   }
   await page
     .getByLabel(/Experience background|How much guitar have you played/)
-    .selectOption("SOME_EXPERIENCE");
+    .selectOption(experience);
   const practiceSettings = page
     .locator("details:not([open]) > summary")
     .filter({ hasText: "Practice settings" });

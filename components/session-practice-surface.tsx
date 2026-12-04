@@ -97,7 +97,13 @@ function formatTimer(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
-export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
+export function SessionPracticeSurface({
+  sessionId,
+  onRecordResult,
+}: {
+  sessionId: string;
+  onRecordResult?: () => void;
+}) {
   const [client] = useState(() => createBrowserSupabaseClient() as unknown as SessionReadClient);
   const [metronome] = useState(() => new BrowserMetronome());
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | null>(null);
@@ -231,17 +237,21 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="session-practice">
-      <header className="session-practice__header">
-        <span className="page-header__eyebrow">INSTRUMENT HUD · PRACTICE SESSION</span>
-        <h1>{snapshot.quest?.identity.title ?? "Practice Session"}</h1>
-        <p>
-          Pause the timer when you take a break. End the Session when you’re ready to record how it
-          went.
-        </p>
-      </header>
-      <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
-        Back to Quest Journey
-      </Link>
+      {!onRecordResult && (
+        <>
+          <header className="session-practice__header">
+            <span className="page-header__eyebrow">INSTRUMENT HUD · PRACTICE SESSION</span>
+            <h1>{guided?.step.title ?? snapshot.quest?.identity.title ?? "Practice Session"}</h1>
+            <p>
+              Pause the timer when you take a break. End the Session when you’re ready to record how
+              it went.
+            </p>
+          </header>
+          <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
+            {guided ? "Back to Objective" : "Back to Quest Journey"}
+          </Link>
+        </>
+      )}
 
       {error ? (
         <p className="session-notice" role="alert">
@@ -249,7 +259,7 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
         </p>
       ) : null}
 
-      {guided && <GuidedQuestBrief step={guided.step} />}
+      {guided && !onRecordResult && <GuidedQuestBrief step={guided.step} />}
       <section className="session-dashboard" aria-label="Practice controls">
         <div className="session-stat">
           <span>ACTIVE TIME</span>
@@ -291,6 +301,10 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
             onClick={() => void invokeAndReconcile(() => endPracticeSession(client, sessionId))}
           >
             End Session
+          </button>
+        ) : onRecordResult ? (
+          <button className="action-button action-button--primary" onClick={onRecordResult}>
+            Check my practice
           </button>
         ) : (
           <Link
@@ -370,7 +384,7 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
           </button>
         </section>
         <section className="panel session-reference" aria-labelledby="quest-reference-title">
-          <span className="panel__label">QUEST REFERENCE</span>
+          <span className="panel__label">{guided ? "OBJECTIVE REFERENCE" : "QUEST REFERENCE"}</span>
           <h2 id="quest-reference-title">Practice parameters</h2>
           {snapshot.quest && questReferences ? (
             <dl>
@@ -407,7 +421,7 @@ export function SessionPracticeSurface({ sessionId }: { sessionId: string }) {
               </div>
             </dl>
           ) : (
-            <p>No additional Quest execution parameters were recorded.</p>
+            <p>No additional practice parameters were recorded.</p>
           )}
         </section>
       </section>

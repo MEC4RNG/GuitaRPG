@@ -816,6 +816,10 @@ a {
   text-underline-offset: 0.18em;
 }
 
+.quest-codex-link[aria-expanded="true"] {
+  text-decoration-thickness: 2px;
+}
+
 .codex-peek-layer {
   position: fixed;
   z-index: 80;
@@ -898,6 +902,31 @@ a {
 .codex-peek__content p,
 .codex-peek__content ul {
   margin: 0;
+}
+
+.codex-peek__references {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+
+.codex-peek__reference {
+  flex: 0 0 auto;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--surface-text);
+  cursor: pointer;
+}
+
+.codex-peek__reference[aria-expanded="true"] {
+  border-color: var(--surface-accent);
+  color: var(--surface-accent);
+  text-decoration: underline;
 }
 
 .codex-peek__classification {

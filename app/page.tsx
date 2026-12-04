@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Panel } from "@/components/panel";
 import { RecentQuests } from "@/components/recent-quests";
 import { StudioAtlasHome } from "@/components/studio-atlas-home";
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
 import { useStudioAtlasShellPreview } from "@/lib/ux/studio-atlas-preview";
 
 export default function Home() {
@@ -79,6 +80,9 @@ export default function Home() {
           </p>
           <Link className="text-link" href="/training">
             Open Training <span aria-hidden="true">→</span>
+          </Link>
+          <Link className="text-link" href={GET_READY_HREF}>
+            Get Ready to Play <span aria-hidden="true">→</span>
           </Link>
         </Panel>
 

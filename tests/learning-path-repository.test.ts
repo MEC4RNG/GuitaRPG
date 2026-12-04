@@ -1,22 +1,25 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { TRIAD_NAVIGATOR as path } from "@/lib/learning-paths/catalog";
-import { learningPathQuestSlug } from "@/lib/learning-paths/identity";
-import { openLearningPathStep, readLearningPathProgress } from "@/lib/learning-paths/repository";
+import { TRIAD_NAVIGATOR as path, buildPathQuest } from "@/lib/learning-paths/catalog";
+import {
+  canOpenLearningObjective,
+  LearningObjectivePrerequisiteError,
+  openLearningPathStep,
+  readLearningPathProgress,
+} from "@/lib/learning-paths/repository";
 import type { QuestPersistenceInput } from "@/lib/quest/runtime";
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const questId = "20000000-0000-4000-8000-000000000001";
 const step = (index: number) => path.steps[index];
 function row(index: number, id = questId) {
+  const quest = buildPathQuest(path, step(index), questId);
   return {
     id,
-    slug: learningPathQuestSlug(path.slug, step(index).slug, path.version),
-    metadata: {
-      learning_path_slug: path.slug,
-      learning_path_version: path.version,
-      learning_path_step_slug: step(index).slug,
-    },
+    slug: quest.identity.slug,
+    origin: quest.identity.origin,
+    generation_mode: quest.purpose.generation_mode,
+    metadata: quest.metadata,
   };
 }
 function playerClient(handle: (url: URL, req: Request) => Response | Promise<Response>) {
@@ -99,6 +102,34 @@ describe("Learning Path Quest persistence", () => {
       return Response.json([row(0)]);
     });
     await expect(openLearningPathStep(client, owner, path, step(0))).resolves.toBe(questId);
+  });
+
+  it("enforces explicit prerequisites only for unopened Objectives", async () => {
+    const target = { ...step(1), prerequisiteSlugs: [step(0).slug] };
+    expect(canOpenLearningObjective(target, {})).toBe(false);
+    expect(canOpenLearningObjective(target, { [step(0).slug]: { questId, cleared: false } })).toBe(
+      false,
+    );
+    expect(canOpenLearningObjective(target, { [step(0).slug]: { questId, cleared: true } })).toBe(
+      true,
+    );
+    expect(canOpenLearningObjective(target, { [target.slug]: { questId, cleared: false } })).toBe(
+      true,
+    );
+    const blank = playerClient((url, req) => {
+      expect(req.method).toBe("GET");
+      expect(url.pathname).toBe("/rest/v1/quests");
+      return Response.json([]);
+    });
+    await expect(openLearningPathStep(blank, owner, path, target)).rejects.toBeInstanceOf(
+      LearningObjectivePrerequisiteError,
+    );
+    const existing = playerClient((url, req) => {
+      expect(req.method).toBe("GET");
+      expect(url.searchParams.get("slug")).toBe(`eq.${row(1).slug}`);
+      return Response.json([row(1)]);
+    });
+    await expect(openLearningPathStep(existing, owner, path, target)).resolves.toBe(questId);
   });
 
   it("resolves concurrent opens to the Quest that won the database's unique owner/slug key", async () => {

@@ -36,7 +36,8 @@ function AttemptCard({ attempt }: { attempt: HistoryAttempt }) {
       <div className="history-attempt__summary">
         <div>
           <p className="panel__label">
-            {attempt.quest.type} · {attempt.quest.primaryDomain}
+            {attempt.quest.learningObjectiveHref ? "Objective" : attempt.quest.type} ·{" "}
+            {attempt.quest.primaryDomain}
           </p>
           <h2>{attempt.quest.title}</h2>
           <p>{attempt.quest.objective}</p>
@@ -83,8 +84,11 @@ function Detail({ attempt }: { attempt: HistoryAttempt }) {
       <Link className="text-link" href="/history">
         ← All attempts
       </Link>
-      <Link className="text-link" href={`/quest/${attempt.questId}`}>
-        View Quest
+      <Link
+        className="text-link"
+        href={attempt.quest.learningObjectiveHref ?? `/quest/${attempt.questId}`}
+      >
+        {attempt.quest.learningObjectiveHref ? "View Objective" : "View Quest"}
       </Link>
       <header className="page-header">
         <div>
@@ -160,7 +164,9 @@ function Detail({ attempt }: { attempt: HistoryAttempt }) {
             ) : null}
           </section>
           <section className="panel history-detail__section" aria-labelledby="criteria">
-            <h2 id="criteria">Quest criteria</h2>
+            <h2 id="criteria">
+              {attempt.quest.learningObjectiveHref ? "Objective criteria" : "Quest criteria"}
+            </h2>
             {result.criteria.length ? (
               <ul className="history-list">
                 {result.criteria.map((criterion) => (

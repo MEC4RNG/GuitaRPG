@@ -1,4 +1,6 @@
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { readRpgJourneyRows, type QuestLibraryClient } from "@/lib/quest/library-repository";
 import { parseQuest } from "@/lib/quest/runtime";
 import { journeyStageContent } from "@/lib/quest/journey-presentation";
 import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
@@ -15,6 +17,7 @@ import {
   type ProfileSnapshot,
 } from "@/lib/profile/repository";
 import { CODEX_ENTRIES, type CodexEntry } from "@/lib/codex/catalog-v1";
+import { readHomeLearningPath, type HomeLearningPath } from "./home-learning-path";
 
 type Client = ReturnType<typeof createBrowserSupabaseClient>;
 type Identity = { id: string; is_anonymous?: boolean };
@@ -57,6 +60,7 @@ export type HomeOverview =
       workbooks: WorkbookSummary[] | null;
       recentQuests: RecentQuest[] | null;
       preferences: ProfileSnapshot | null;
+      learningPath: HomeLearningPath | null;
       codex: HomeCodexEntry;
     };
 
@@ -124,23 +128,17 @@ async function readAction(client: Client, owner: string) {
   const session = sessions.data?.[0];
   if (session) {
     const quest = await questTitle(client, session.quest_id);
-    return chooseHomeAction(
-      { id: session.id, status: session.status, title: quest.identity.title },
-      null,
-    );
+    const title = resolvePathQuest(quest)?.step.title ?? quest.identity.title;
+    return chooseHomeAction({ id: session.id, status: session.status, title }, null);
   }
   // Do not ensure or create journey overlays from Home. Existing library retains that authority.
   for (const status of ["ACTIVE", "SAVED"] as const) {
-    const result = await client
-      .from("player_quest_journeys")
-      .select("quest_id,current_stage")
-      .eq("player_id", owner)
-      .eq("lifecycle_status", status)
-      .order("last_worked_at", { ascending: false })
-      .order("quest_id", { ascending: false })
-      .limit(1);
-    if (result.error) throw new Error("Quest status unavailable");
-    const row = result.data?.[0];
+    const { rows } = await readRpgJourneyRows(client as unknown as QuestLibraryClient, {
+      limit: 1,
+      owner,
+      statuses: [status],
+    });
+    const row = rows[0];
     if (row) {
       const quest = await questTitle(client, row.quest_id);
       if (!(row.current_stage in journeyStageContent)) throw new Error("Quest stage unavailable");
@@ -170,16 +168,11 @@ async function readWorkbookMetadata(client: Client, owner: string): Promise<Work
 }
 
 async function readRecentHomeQuests(client: Client, owner: string): Promise<RecentQuest[]> {
-  const result = await client
-    .from("player_quest_journeys")
-    .select("quest_id,current_stage,lifecycle_status")
-    .eq("player_id", owner)
-    .in("lifecycle_status", ["ACTIVE", "SAVED", "CONCLUDED"])
-    .order("last_worked_at", { ascending: false })
-    .order("quest_id", { ascending: false })
-    .limit(3);
-  if (result.error) throw new Error("Recent Quests unavailable");
-  const rows = result.data ?? [];
+  const { rows } = await readRpgJourneyRows(client as unknown as QuestLibraryClient, {
+    limit: 3,
+    owner,
+    statuses: ["ACTIVE", "SAVED", "CONCLUDED"],
+  });
   if (!rows.length) return [];
   const snapshots = await client
     .from("quests")
@@ -226,17 +219,19 @@ export async function readHomeOverview(client: Client): Promise<HomeOverview> {
   if (profile.error) throw new Error("Player profile unavailable");
   if (!profile.data || profile.data.onboarding_status !== "COMPLETE") return { kind: "setup" };
   const action = await readAction(client, identity.id);
-  const [training, progress, workbooks, recentQuests, preferences] = await Promise.allSettled([
-    readRankedRecommendationsV1(
-      client as unknown as TrainingCandidateReadClient,
-      new Date().toISOString(),
-      { refreshReadiness: false },
-    ).then(trainingPresentationV1),
-    readCharacterProgression(client as unknown as ProgressionReadClient),
-    readWorkbookMetadata(client, identity.id),
-    readRecentHomeQuests(client, identity.id),
-    readProfileSnapshot(client as unknown as ProfileClient),
-  ]);
+  const [training, progress, workbooks, recentQuests, preferences, learningPath] =
+    await Promise.allSettled([
+      readRankedRecommendationsV1(
+        client as unknown as TrainingCandidateReadClient,
+        new Date().toISOString(),
+        { refreshReadiness: false },
+      ).then(trainingPresentationV1),
+      readCharacterProgression(client as unknown as ProgressionReadClient),
+      readWorkbookMetadata(client, identity.id),
+      readRecentHomeQuests(client, identity.id),
+      readProfileSnapshot(client as unknown as ProfileClient),
+      readHomeLearningPath(client, identity.id),
+    ]);
   if ((await verifiedIdentity(client))?.id !== identity.id) throw new Error("Player changed");
   return {
     kind: "player",
@@ -248,6 +243,7 @@ export async function readHomeOverview(client: Client): Promise<HomeOverview> {
     workbooks: valueOrNull(workbooks),
     recentQuests: valueOrNull(recentQuests),
     preferences: valueOrNull(preferences),
+    learningPath: valueOrNull(learningPath),
     codex: pickHomeCodexEntry(),
   };
 }

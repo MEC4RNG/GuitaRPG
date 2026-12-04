@@ -9,7 +9,7 @@ type Direction = { title: string; detail: string; label: string; href: string };
 const firstNote: Direction = {
   title: "Play your first notes",
   detail: "Start with one string. Play clean notes, find a steady pulse, and try a short melody.",
-  label: "Open the First Notes path",
+  label: "Play Your First Melody",
   href: learningPathHref("first-notes"),
 };
 
@@ -129,4 +129,20 @@ export function hasStarterDashboard(home: PlayerHome) {
     home.progress.totalPracticeSeconds === 0 &&
     home.progress.progress.practiceXp === 0
   );
+}
+
+export function homeLearningMode(
+  home: Pick<PlayerHome, "learningPath"> & {
+    preferences: Pick<ProfileSnapshot, "initialized" | "experienceBackground" | "goals"> | null;
+  },
+) {
+  if (home.learningPath) return "path";
+  const profile = home.preferences;
+  if (!profile?.initialized) return "independent";
+
+  const focus = readLearningFocus(profile.goals);
+  const isBeginner =
+    profile.experienceBackground === "NEW_TO_GUITAR" ||
+    (profile.experienceBackground === "UNSPECIFIED" && focus === "foundations");
+  return isBeginner && focus !== "quests" ? "beginner" : "independent";
 }

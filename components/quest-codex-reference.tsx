@@ -1,14 +1,25 @@
-import { useCodexPeek } from "@/components/codex-peek";
+import { useCallback } from "react";
+import { codexPeekPanelId, useCodexPeek } from "@/components/codex-peek";
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
 
 export function CodexReferenceLink({ reference }: { reference: QuestCodexReference }) {
-  const { openPeek } = useCodexPeek();
+  const { togglePeek, registerTrigger, isActiveReference } = useCodexPeek();
+  const register = useCallback(
+    (trigger: HTMLButtonElement | null) => {
+      if (trigger) return registerTrigger(trigger, reference);
+    },
+    [reference, registerTrigger],
+  );
+  const expanded = isActiveReference(reference);
   const name = reference.href ? (
     <button
+      ref={register}
       className="quest-codex-link"
       type="button"
       aria-label={`Open Codex Peek for ${reference.name}`}
-      onClick={(event) => openPeek(reference, event.currentTarget)}
+      aria-expanded={expanded}
+      aria-controls={expanded ? codexPeekPanelId : undefined}
+      onClick={(event) => togglePeek(reference, event.currentTarget)}
     >
       {reference.name}
     </button>

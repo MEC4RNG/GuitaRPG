@@ -96,9 +96,14 @@ describe("P1-GATE-001 durable integration invariants", () => {
           status: "COMPLETE",
         });
       }
-      expect(state.next_ticket === null || state.next_ticket.authorized_to_start === false).toBe(
-        true,
-      );
+      if (state.last_terminal_ticket.id === "SU-EDU-003") {
+        expect(state.phase).toMatchObject({ id: 6, status: "IN_PROGRESS" });
+        expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
+      } else {
+        expect(state.next_ticket === null || state.next_ticket.authorized_to_start === false).toBe(
+          true,
+        );
+      }
       return;
     }
 

@@ -5,8 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { learningPathHref } from "@/lib/learning-paths/href";
 import { readHomeOverview, type HomeOverview } from "@/lib/ux/home-overview";
-import { hasStarterDashboard, learningDirection } from "@/lib/ux/learning-home";
+import type { HomeLearningPath } from "@/lib/ux/home-learning-path";
+import { hasStarterDashboard, homeLearningMode, learningDirection } from "@/lib/ux/learning-home";
 import {
   isLearningPreference,
   learningFocusOptions,
@@ -61,6 +64,17 @@ const visitorFeatures: Array<{ title: string; text: string; domain: AtlasDomain 
 ];
 
 type PlayerOverview = Extract<HomeOverview, { kind: "player" }>;
+type SessionLink = Pick<PlayerOverview["action"], "label" | "href">;
+
+const independentDestinations = [
+  { title: "Learning Paths", href: "/learn/paths" },
+  { title: "Practice", href: "/training" },
+  { title: "Skills", href: "/skills" },
+  { title: "Codex", href: "/codex" },
+  { title: "Workshop", href: "/workshop" },
+  { title: "RPG Mode", href: "/quests" },
+  { title: "Generate Quest", href: "/generate" },
+] as const;
 
 function VisitorHero() {
   return (
@@ -115,7 +129,98 @@ function VisitorHero() {
   );
 }
 
-function PlayerHero({ overview }: { overview: PlayerOverview }) {
+function BeginnerHero({ session }: { session: SessionLink | null }) {
+  return (
+    <section className="sa-hero sa-home-hero--player" aria-labelledby="sa-beginner-title">
+      <div className="sa-hero-copy">
+        <h2 id="sa-beginner-title">Start with your guitar</h2>
+        <p>Get comfortable, then use one string to play the opening of Frère Jacques.</p>
+        <div className="sa-actions">
+          <Link className="sa-button sa-button--primary" href={GET_READY_HREF}>
+            Get Ready to Play
+          </Link>
+          <Link className="sa-button sa-button--secondary" href={learningPathHref("first-notes")}>
+            Play Your First Melody
+          </Link>
+          <Link className="sa-button sa-button--quiet" href="/learn/paths">
+            Skip beginner instruction
+          </Link>
+          {session ? (
+            <Link className="sa-button sa-button--quiet" href={session.href}>
+              {session.label}
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LearningPathHero({
+  path,
+  session,
+}: {
+  path: HomeLearningPath;
+  session: SessionLink | null;
+}) {
+  return (
+    <section className="sa-hero sa-home-hero--player" aria-labelledby="sa-resume-path-title">
+      <div className="sa-hero-copy">
+        <p className="sa-eyebrow">Learning Path</p>
+        <h2 id="sa-resume-path-title">{path.title}</h2>
+        <p>
+          {path.objective.opened ? "Current Objective" : "Next Objective"} · {path.objective.title}
+        </p>
+        <div className="sa-home-path-progress">
+          <span>
+            {path.completed} of {path.total} Objectives completed
+          </span>
+          <progress
+            className="sa-home-progress"
+            aria-label={path.title + " progress"}
+            max={path.total}
+            value={path.completed}
+          />
+        </div>
+        <div className="sa-actions">
+          <Link className="sa-button sa-button--primary" href={path.objective.href}>
+            Continue Learning Path
+          </Link>
+          {session ? (
+            <Link className="sa-button sa-button--secondary" href={session.href}>
+              {session.label}
+            </Link>
+          ) : null}
+          <Link className="sa-button sa-button--quiet" href={path.href}>
+            View Learning Path
+          </Link>
+        </div>
+        <div className="sa-home-path-activity">
+          <h3>Recent learning activity</h3>
+          <p>
+            {path.recent.cleared ? "Completed " : "Opened "}
+            <Link className="text-link" href={path.recent.href}>
+              {path.recent.title}
+            </Link>
+            {path.recent.at ? (
+              <time dateTime={path.recent.at}>
+                {" · "}
+                {workbookDate.format(new Date(path.recent.at))}
+              </time>
+            ) : null}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PlayerHero({ overview, beginner }: { overview: PlayerOverview; beginner: boolean }) {
+  const session = overview.action.kind === "session" ? overview.action : null;
+  if (overview.learningPath)
+    return <LearningPathHero path={overview.learningPath} session={session} />;
+  if (beginner) return <BeginnerHero session={session} />;
+
   const direction =
     overview.action.kind === "quick" && overview.preferences?.initialized
       ? learningDirection(overview.preferences)
@@ -254,6 +359,7 @@ export function StudioAtlasHome() {
 
   const starter = overview?.kind === "player" && hasStarterDashboard(overview);
   const showModules = !starter || expanded;
+  const learningMode = overview?.kind === "player" ? homeLearningMode(overview) : null;
   const goals =
     overview?.kind === "player"
       ? (overview.preferences?.goals.filter((goal) => !isLearningPreference(goal)) ?? [])
@@ -311,16 +417,29 @@ export function StudioAtlasHome() {
               <Link className="text-link" href="/profile?account=signin">
                 Sign in to an existing Player
               </Link>
+              <Link className="text-link" href={GET_READY_HREF}>
+                Get Ready to Play
+              </Link>
             </div>
           </div>
         </section>
       ) : (
         <>
-          <PlayerHero overview={overview} />
+          <PlayerHero overview={overview} beginner={learningMode === "beginner"} />
+          {learningMode === "independent" ? (
+            <nav className="sa-actions sa-home-tool-links" aria-label="Learning and RPG tools">
+              {independentDestinations.map(({ title, href }) => (
+                <Link key={href} className="sa-button sa-button--secondary" href={href}>
+                  {title}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           {overview.preferences?.initialized ? (
             <LearningPreferences
               profile={overview.preferences}
               showDirection={
+                learningMode === "independent" &&
                 overview.action.kind !== "quick" &&
                 readLearningFocus(overview.preferences.goals) !== "quests"
               }
@@ -495,6 +614,9 @@ export function StudioAtlasHome() {
             </Link>
             <Link className="sa-button sa-button--secondary" href="/profile?account=signin">
               Sign in to an existing Player
+            </Link>
+            <Link className="sa-button sa-button--quiet" href={GET_READY_HREF}>
+              Get Ready to Play
             </Link>
           </div>
         </section>

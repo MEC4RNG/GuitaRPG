@@ -7,7 +7,7 @@ import { WorkbookRecording } from "./workbook-recording";
 import { GuidedExampleSave } from "./guided-example-save";
 import styles from "./guided-quest-reference.module.css";
 
-type Placement = "header" | "map" | "panel";
+type Placement = "map" | "panel";
 
 type ExampleSelection = {
   selectedRecordingId?: string;
@@ -30,16 +30,14 @@ function RecordingControls({
   example,
   examples,
   onSelectRecording,
-  inHeader,
 }: {
   example: GuidedQuestExample;
   examples: GuidedQuestExample[];
   onSelectRecording: (id: string) => void;
-  inHeader: boolean;
 }) {
   const [loop, setLoop] = useState(false);
   return (
-    <div className={styles.listening}>
+    <div className={styles.listening} role="region" aria-label="Objective recording">
       <WorkbookRecording recording={example.recording} loop={loop} />
       {examples.length > 1 && (
         <div role="group" aria-label="Choose a musical example" className={styles.choices}>
@@ -50,7 +48,7 @@ function RecordingControls({
               aria-pressed={item.recording.id === example.recording.id}
               onClick={() => onSelectRecording(item.recording.id)}
             >
-              {index === 0 ? "Quest example" : item.title}
+              {index === 0 ? "Objective example" : item.title}
             </button>
           ))}
         </div>
@@ -64,11 +62,6 @@ function RecordingControls({
           />
           Loop recording
         </label>
-        {inHeader && (
-          <a className="text-link" href="#guided-quest-tab">
-            View guitar tab
-          </a>
-        )}
       </div>
     </div>
   );
@@ -91,7 +84,6 @@ export function GuidedQuestReference({
   const example = examples.find((item) => item.recording.id === selectedRecordingId) ?? examples[0];
   if (!example) return null;
 
-  const inHeader = placement === "header";
   const onMap = placement === "map";
   const controls = (
     <RecordingControls
@@ -99,23 +91,8 @@ export function GuidedQuestReference({
       example={example}
       examples={examples}
       onSelectRecording={onSelectRecording}
-      inHeader={inHeader}
     />
   );
-  if (inHeader) {
-    return (
-      <section
-        className={styles.headerPlayer}
-        id="guided-quest-player"
-        tabIndex={-1}
-        aria-label="Quest recording"
-      >
-        <h2 className={styles.heading}>Listen and play</h2>
-        {controls}
-      </section>
-    );
-  }
-
   const Heading = onMap ? "h2" : "h3";
   return (
     <section
@@ -146,9 +123,7 @@ export function GuidedQuestReference({
       </details>
       {onMap && (
         <>
-          <a className="text-link" href="#guided-quest-player">
-            Back to recording
-          </a>
+          {controls}
           <GuidedExampleSave example={example} />
         </>
       )}

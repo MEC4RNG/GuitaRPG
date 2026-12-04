@@ -66,6 +66,8 @@ function setup(currentPage = page) {
   vi.spyOn(repository, "readWorkbookUser").mockResolvedValue({ id: "owner" });
   vi.spyOn(repository, "readOwnedQuestWorkbookContext").mockResolvedValue({
     title: "Change one note",
+    href: "/learn/paths/triad-navigator/objectives/build-two-triads",
+    kind: "Objective",
   });
   vi.spyOn(receipts, "findWorkbookSave").mockResolvedValue(null);
   vi.spyOn(repository, "attachWorkbookContext").mockResolvedValue(link);

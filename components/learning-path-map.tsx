@@ -1,19 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 
-import {
-  FIRST_NOTES,
-  LEARNING_PATHS,
-  type LearningPath,
-  type LearningPathStep,
-} from "@/lib/learning-paths/catalog";
-import { learningPathHref } from "@/lib/learning-paths/href";
+import { FIRST_NOTES, LEARNING_PATHS, type LearningPath } from "@/lib/learning-paths/catalog";
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { summarizeLearningPathProgress } from "@/lib/learning-paths/progress";
 import {
-  openLearningPathStep,
+  canOpenLearningObjective,
   readLearningPathProgress,
   type LearningPathProgress,
 } from "@/lib/learning-paths/repository";
@@ -34,49 +29,17 @@ function MapSteps({
   skills: PathSkills;
   nextStep?: string;
 }) {
-  const router = useRouter();
-  const opening = useRef(false);
-  const active = useRef(true);
-  const [openingSlug, setOpeningSlug] = useState<string>();
-  const [failedSlug, setFailedSlug] = useState<string>();
-
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-
-  async function open(step: LearningPathStep) {
-    if (state.kind !== "player" || opening.current) return;
-    opening.current = true;
-    setOpeningSlug(step.slug);
-    setFailedSlug(undefined);
-    try {
-      const id = await openLearningPathStep(
-        createBrowserSupabaseClient(),
-        state.value.playerId,
-        path,
-        step,
-      );
-      if (active.current) router.push(`/quest/${id}`);
-    } catch {
-      if (!active.current) return;
-      opening.current = false;
-      setOpeningSlug(undefined);
-      setFailedSlug(step.slug);
-    }
-  }
-
   return (
-    <ol className="learning-path-steps" aria-label="Guided Quests">
+    <ol className="learning-path-steps" aria-label="Guided Objectives">
       {path.steps.map((step, index) => {
         const progress = state.kind === "player" ? state.value.steps[step.slug] : undefined;
         const skill = skills[step.primarySkill];
         const atNext = step.slug === nextStep;
-        let action = "Open Quest";
-        if (progress?.cleared) action = "Revisit Quest";
-        else if (progress) action = "Resume Quest";
+        let action = "Open Objective";
+        if (progress?.cleared) action = "Revisit Objective";
+        else if (progress) action = "Resume Objective";
+        const locked =
+          state.kind === "player" && !canOpenLearningObjective(step, state.value.steps);
         const returnPath = learningPathHref(path.slug, step.slug);
         return (
           <li
@@ -100,6 +63,8 @@ function MapSteps({
                   <strong className="learning-path-status">Cleared</strong>
                 ) : progress ? (
                   <strong className="learning-path-status">In progress</strong>
+                ) : locked ? (
+                  <strong className="learning-path-status">Prerequisites required</strong>
                 ) : atNext ? (
                   <strong className="learning-path-status">Suggested next</strong>
                 ) : null}
@@ -119,17 +84,14 @@ function MapSteps({
                 </details>
               ) : null}
               <div className="learning-path-action">
-                {state.kind === "player" ? (
-                  <button
-                    type="button"
+                {state.kind === "player" && !locked ? (
+                  <Link
+                    href={learningObjectiveHref(path.slug, step.slug)}
                     className={`sa-button sa-button--${atNext ? "primary" : "secondary"}`}
                     aria-label={`${action}: ${step.title}`}
-                    aria-busy={openingSlug === step.slug || undefined}
-                    disabled={Boolean(openingSlug)}
-                    onClick={() => void open(step)}
                   >
-                    {openingSlug === step.slug ? "Opening Quest…" : action}
-                  </button>
+                    {action}
+                  </Link>
                 ) : state.kind === "visitor" || state.kind === "setup" ? (
                   <Link
                     className="sa-button sa-button--secondary"
@@ -142,9 +104,6 @@ function MapSteps({
                   >
                     {step.guide ? "Set up a Player" : "Set up a Player to play"}
                   </Link>
-                ) : null}
-                {failedSlug === step.slug ? (
-                  <p role="alert">This Quest could not open. Try opening it again.</p>
                 ) : null}
               </div>
             </article>
@@ -185,7 +144,7 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
             href={learningPathHref(item.slug)}
           >
             <strong>{item.title}</strong>
-            <span>{item.steps.length} guided Quests</span>
+            <span>{item.steps.length} guided Objectives</span>
           </Link>
         ))}
       </nav>
@@ -193,14 +152,17 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
         <p className="sa-eyebrow">Learning Paths · Skill map</p>
         <h1>{path.title}</h1>
         <p>{path.description}</p>
+        <Link className="learning-path-jump" href={GET_READY_HREF}>
+          Get Ready to Play
+        </Link>
       </header>
       <section aria-labelledby="guided-route-title">
         <div className="learning-path-heading">
           <div>
             <h2 id="guided-route-title">Your route</h2>
             <p>
-              Try these {path.steps.length} Quests in order or start with any Skill. A cleared
-              Result marks that stop complete.
+              Work through these {path.steps.length} Objectives. A cleared Result marks that stop
+              complete.
             </p>
             {suggestedStep ? (
               <a className="learning-path-jump" href={`#${suggestedStep.slug}`}>
@@ -221,9 +183,9 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
             <div className="learning-path-progress" role="status">
               <strong>{cleared === path.steps.length ? "Path complete" : "Path progress"}</strong>
               <span>
-                {cleared} of {path.steps.length} Quests cleared
+                {cleared} of {path.steps.length} Objectives cleared
               </span>
-              <progress value={cleared} max={path.steps.length} aria-label="Quests cleared" />
+              <progress value={cleared} max={path.steps.length} aria-label="Objectives cleared" />
             </div>
           ) : null}
         </div>
@@ -263,9 +225,9 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
                         <a
                           key={step.slug}
                           href={`#${step.slug}`}
-                          aria-label={`Quest ${index + 1}, ${step.title}`}
+                          aria-label={`Objective ${index + 1}, ${step.title}`}
                         >
-                          Quest {index + 1}
+                          Objective {index + 1}
                         </a>
                       ) : null,
                     )}
@@ -285,7 +247,7 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
       </section>
       <aside className="learning-path-elsewhere" aria-label="Other ways to practice">
         <div>
-          <h2>First Notes references</h2>
+          <h2>Melody references</h2>
           <p>
             Hear Frère Jacques on one string, then try a different ending in Workshop or in the
             starter Workbook.

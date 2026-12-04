@@ -30,6 +30,7 @@ import { starterWorkbook } from "@/lib/workbook/frere-jacques";
 import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
 import { WorkbookSave } from "./workbook-save";
 import { AtlasStageArtwork, AtlasStageMarker } from "./studio-atlas-primitives";
+import { CodexReferenceLink } from "./quest-codex-reference";
 
 const Editor = dynamic(
   () => import("./workbook-editor-prototype").then((module) => module.WorkbookEditorPrototype),
@@ -160,13 +161,13 @@ function WorkshopReference({
         </>
       )}
       {page && <WorkbookDisplay document={page.document} pageId={page.id} />}
-      <Link className="text-link" href={material.sourceHref}>
-        {material.kind === "page"
-          ? "Open original Page"
-          : material.kind === "codex"
-            ? "Read in Codex"
-            : "Open the first melody lesson"}
-      </Link>
+      {material.codexReference ? (
+        <CodexReferenceLink reference={material.codexReference} />
+      ) : (
+        <Link className="text-link" href={material.sourceHref}>
+          {material.kind === "page" ? "Open original Page" : "Open the first melody lesson"}
+        </Link>
+      )}
     </div>
   );
 }

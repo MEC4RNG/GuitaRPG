@@ -1,5 +1,6 @@
 import { buildResolvedQuest } from "@/lib/quest/generator/generate";
-import { QUEST_GENERATOR_VERSION, type ConstraintRequest } from "@/lib/quest/generator/types";
+import type { ConstraintRequest } from "@/lib/quest/generator/types";
+import { QUEST_JOURNEY_STAGES, type QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import type { Criterion, Quest, QuestType } from "@/lib/quest/runtime";
 
 import { FIRST_NOTES } from "./first-notes";
@@ -8,6 +9,8 @@ import { learningPathQuestSlug } from "./identity";
 export { FIRST_NOTES } from "./first-notes";
 
 type PathCriterion = Criterion & { label: string };
+
+export type LearningActivityRequirement = "REQUIRED" | "RECOMMENDED" | "OPTIONAL";
 
 export type LearningPathStep = {
   slug: string;
@@ -24,6 +27,8 @@ export type LearningPathStep = {
   concepts: string[];
   constraints: ConstraintRequest[];
   criteria: PathCriterion[];
+  activityRequirements?: Record<QuestJourneyStage, LearningActivityRequirement>;
+  prerequisiteSlugs?: readonly string[];
   guide?: {
     activities: { map: string; explore: string; craft: string };
     reinforcement: { id: string; instruction: string };
@@ -31,6 +36,13 @@ export type LearningPathStep = {
     lessonPart: "open" | "fret" | "melody";
   };
 };
+
+export function getObjectiveCompletionStage(step: LearningPathStep): QuestJourneyStage {
+  return (
+    QUEST_JOURNEY_STAGES.findLast((stage) => step.activityRequirements?.[stage] === "REQUIRED") ??
+    "MAP"
+  );
+}
 
 export type LearningPath = {
   slug: string;
@@ -88,7 +100,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
       title: "Find C three ways",
       goal: "Play C major in root position and both inversions, identifying each by its lowest note.",
       connection:
-        "The notes you built in the first Quest stay the same. Moving a different note to the bottom gives you three places to play the chord.",
+        "The notes you built in the first Objective stay the same. Moving a different note to the bottom gives you three places to play the chord.",
       instructions: [
         "On G, B and high E in standard tuning, play 5–5–3. Pick the G string first to hear C under E and G. This is root position.",
         "Move to 9–8–8 for E, G and C. Next try 0–1–0 for G, C and E. Zero means play the open string.",
@@ -278,13 +290,22 @@ export function buildPathQuest(path: LearningPath, step: LearningPathStep, quest
   }).quest;
 }
 
-export function resolvePathQuest(
-  quest: Quest,
+type ObjectiveIdentity = {
+  slug: unknown;
+  origin: unknown;
+  generation_mode: unknown;
+  metadata: Record<string, unknown> | null;
+};
+
+// Use the published origin and identity fields so saved Objectives survive copy and lesson edits.
+export function identifyLearningPathObjective(
+  quest: ObjectiveIdentity,
 ): { path: LearningPath; step: LearningPathStep } | null {
   const { metadata } = quest;
   if (
-    quest.identity.origin !== QUEST_GENERATOR_VERSION ||
-    quest.purpose.generation_mode !== "CUSTOM" ||
+    quest.origin !== "QST_GEN_V1" ||
+    quest.generation_mode !== "CUSTOM" ||
+    !metadata ||
     typeof metadata.learning_path_slug !== "string" ||
     typeof metadata.learning_path_version !== "number"
   )
@@ -295,10 +316,28 @@ export function resolvePathQuest(
   if (
     !step ||
     metadata.template_id !== templateId(path, step) ||
-    quest.identity.slug !== learningPathQuestSlug(path.slug, step.slug, path.version)
+    quest.slug !== learningPathQuestSlug(path.slug, step.slug, path.version)
   )
     return null;
+  return { path, step };
+}
 
+export function identifyQuestObjective(quest: Pick<Quest, "identity" | "purpose" | "metadata">) {
+  return identifyLearningPathObjective({
+    slug: quest.identity.slug,
+    origin: quest.identity.origin,
+    generation_mode: quest.purpose.generation_mode,
+    metadata: quest.metadata,
+  });
+}
+
+export function resolvePathQuest(
+  quest: Quest,
+): { path: LearningPath; step: LearningPathStep } | null {
+  const { metadata } = quest;
+  const objective = identifyQuestObjective(quest);
+  if (!objective) return null;
+  const { path, step } = objective;
   // Musical instructions and assessment wording travel with the immutable Quest.
   const instructions = metadata.learning_path_instructions;
   const labels = metadata.learning_path_criteria;
@@ -318,7 +357,6 @@ export function resolvePathQuest(
     path,
     step: {
       ...step,
-      title: quest.identity.title,
       goal: quest.objective.summary,
       instructions,
       criteria,

@@ -6,10 +6,11 @@ import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import type { WorkbookPageRow } from "@/lib/workbook/repository";
 import styles from "./guided-quest-workspace.module.css";
 
-const titles = { MAP: "Map the Quest", EXPLORE: "Explore the Quest", CRAFT: "Craft the Quest" };
+const stageLabels = { MAP: "Map", EXPLORE: "Explore", CRAFT: "Craft" };
 
 export function QuestComponentRail({
   stage,
+  objective = false,
   topics,
   current,
   activePageId,
@@ -26,6 +27,7 @@ export function QuestComponentRail({
   unassigned,
 }: {
   stage: QuestJourneyStage;
+  objective?: boolean;
   topics: JourneyTopic[];
   current: JourneyTopic;
   activePageId: string | null;
@@ -46,7 +48,9 @@ export function QuestComponentRail({
   return (
     <section className={styles.rail} aria-labelledby="quest-components-title">
       <header className={styles.railHeading}>
-        <h2 id="quest-components-title">{titles[stage]}</h2>
+        <h2 id="quest-components-title">
+          {stageLabels[stage]} the {objective ? "Objective" : "Quest"}
+        </h2>
         <button
           type="button"
           className={styles.mobileToggle}

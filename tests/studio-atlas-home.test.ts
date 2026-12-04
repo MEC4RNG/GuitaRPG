@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { chooseHomeAction, pickHomeCodexEntry, readHomeOverview } from "@/lib/ux/home-overview";
-import { learningDirection } from "@/lib/ux/learning-home";
+import { homeLearningMode, learningDirection } from "@/lib/ux/learning-home";
+import { selectHomeLearningPath } from "@/lib/ux/home-learning-path";
+import { FIRST_NOTES, TRIAD_NAVIGATOR } from "@/lib/learning-paths/catalog";
+import { learningObjectiveHref } from "@/lib/learning-paths/href";
 import { withLearningPreference, type LearningFocus } from "@/lib/onboarding/learning-preferences";
 import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
 import { generateQuickQuest } from "@/lib/quest/generator";
@@ -136,5 +139,68 @@ describe("learning Home starting points", () => {
       const route = learningDirection(profile("EXPERIENCED", focus)).href;
       expect(CODEX_ENTRIES.some((entry) => entry.href === route)).toBe(true);
     }
+  });
+
+  it("keeps beginner and independent starts tied to the Player's own answers", () => {
+    const mode = (experience: string, focus: LearningFocus | null) =>
+      homeLearningMode({
+        preferences: { initialized: true, ...profile(experience, focus) },
+        learningPath: null,
+      });
+    expect(mode("NEW_TO_GUITAR", null)).toBe("beginner");
+    expect(mode("UNSPECIFIED", "foundations")).toBe("beginner");
+    expect(mode("NEW_TO_GUITAR", "quests")).toBe("independent");
+    expect(mode("SOME_EXPERIENCE", null)).toBe("independent");
+    expect(mode("EXPERIENCED", "foundations")).toBe("independent");
+    expect(mode("UNSPECIFIED", null)).toBe("independent");
+  });
+
+  it("uses existing progress to prioritize the next available Objective", () => {
+    const [clean, pulse] = FIRST_NOTES.steps;
+    const learningPath = selectHomeLearningPath(
+      [
+        {
+          path: FIRST_NOTES,
+          progress: { [clean.slug]: { questId: "clean", cleared: true } },
+        },
+      ],
+      [{ quest_id: "clean", last_worked_at: "2026-12-03T12:00:00Z" }],
+    );
+    expect(learningPath).toMatchObject({
+      title: FIRST_NOTES.title,
+      completed: 1,
+      total: 4,
+      objective: { title: pulse.title, href: learningObjectiveHref(FIRST_NOTES.slug, pulse.slug) },
+      recent: { title: clean.title, cleared: true },
+    });
+    expect(homeLearningMode({ preferences: null, learningPath })).toBe("path");
+  });
+
+  it("uses the most recent active path and leaves completed paths available to revisit", () => {
+    const triad = TRIAD_NAVIGATOR.steps[2];
+    const firstNotesProgress = Object.fromEntries(
+      FIRST_NOTES.steps.map(({ slug }) => [slug, { questId: slug, cleared: true }]),
+    );
+    const firstNotes = { path: FIRST_NOTES, progress: firstNotesProgress };
+    expect(selectHomeLearningPath([firstNotes], [])).toBeNull();
+    expect(
+      selectHomeLearningPath(
+        [
+          firstNotes,
+          {
+            path: TRIAD_NAVIGATOR,
+            progress: { [triad.slug]: { questId: "triad", cleared: false } },
+          },
+        ],
+        [{ quest_id: "triad", last_worked_at: "2026-12-04T12:00:00Z" }],
+      ),
+    ).toMatchObject({
+      title: TRIAD_NAVIGATOR.title,
+      objective: {
+        title: triad.title,
+        href: learningObjectiveHref(TRIAD_NAVIGATOR.slug, triad.slug),
+      },
+      completed: 0,
+    });
   });
 });

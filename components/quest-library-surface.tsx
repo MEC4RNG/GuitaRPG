@@ -164,7 +164,7 @@ function QuestCard({
 export function QuestLibrarySurface({ atlas = false }: { atlas?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState<SavedQuestSummary[]>([]);
-  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyQuest, setBusyQuest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -176,7 +176,7 @@ export function QuestLibrarySurface({ atlas = false }: { atlas?: boolean }) {
     try {
       const page = await readQuestLibraryPage(client(), { offset });
       setItems((current) => (append ? [...current, ...page.items] : page.items));
-      setHasMore(page.hasMore);
+      setNextOffset(page.nextOffset);
     } catch {
       setError("Saved Quests are unavailable right now. Refresh and try again.");
     } finally {
@@ -311,7 +311,7 @@ export function QuestLibrarySurface({ atlas = false }: { atlas?: boolean }) {
           <div className="sa-actions">
             <p role="status">
               Showing {visibleItems.length} of {items.length} loaded Quests
-              {hasMore ? " · Load more to search additional Quests" : ""}.
+              {nextOffset !== null ? " · Load more to search additional Quests" : ""}.
             </p>
             <button
               type="button"
@@ -367,11 +367,11 @@ export function QuestLibrarySurface({ atlas = false }: { atlas?: boolean }) {
           </section>
         ) : null,
       )}
-      {hasMore ? (
+      {nextOffset !== null ? (
         <button
           className="action-button action-button--secondary"
           disabled={loading || (atlas && busyQuest !== null)}
-          onClick={() => void load(items.length, true)}
+          onClick={() => void load(nextOffset, true)}
           type="button"
         >
           {loading ? "Loading more Quests…" : "Load more Quests"}

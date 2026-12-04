@@ -7,7 +7,7 @@ import { getGuidedQuestExamples } from "@/lib/learning-paths/examples";
 const path = { pathSlug: "triad-navigator", version: 1, onSelectRecording: () => {} };
 
 describe("guided listening and tablature", () => {
-  it("pairs the first Quest recording with a numbered tab, a concrete reading example and an optional melody", () => {
+  it("places one Objective recording after the numbered tab and reading guidance", () => {
     const html = renderToStaticMarkup(
       createElement(GuidedQuestReference, {
         ...path,
@@ -15,29 +15,22 @@ describe("guided listening and tablature", () => {
         placement: "map",
       }),
     );
-    const header = renderToStaticMarkup(
-      createElement(GuidedQuestReference, {
-        ...path,
-        stepSlug: "build-two-triads",
-        placement: "header",
-      }),
-    );
     const [example, melody] = getGuidedQuestExamples(
       path.pathSlug,
       path.version,
       "build-two-triads",
     );
-    expect(header).toContain(`src="${example.recording.src}"`);
-    expect(header).toContain('href="#guided-quest-tab"');
+    expect(html).toContain(`src="${example.recording.src}"`);
     expect(html).toContain('id="guided-quest-tab"');
-    expect(html).not.toContain("<audio");
-    expect(header).toContain(melody.title);
-    expect(header).not.toContain(`src="${melody.recording.src}"`);
+    expect(html.match(/<audio/g)).toHaveLength(1);
+    expect(html).toContain(melody.title);
+    expect(html).not.toContain(`src="${melody.recording.src}"`);
     expect(html).toContain('aria-label="Column 1"');
     expect(html).toContain('aria-label="String 1, E4"');
     expect(html).toContain("fret 5 on G3");
-    expect(header).toContain("Loop recording");
+    expect(html).toContain("Loop recording");
     expect(html).toContain("How to read this tab");
+    expect(html.indexOf("<audio")).toBeGreaterThan(html.indexOf("How to read this tab"));
   });
 
   it("reopens the player on the reference selected in another stage", () => {

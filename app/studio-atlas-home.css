@@ -236,6 +236,22 @@
   height: 0.8rem;
   accent-color: var(--sa-brand);
 }
+.sa-home-path-progress {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 20rem;
+  color: var(--sa-text);
+}
+.sa-home-path-activity {
+  display: grid;
+  gap: 0.25rem;
+}
+.sa-home-path-activity p {
+  color: var(--sa-text);
+}
+.sa-home-tool-links {
+  gap: 0.5rem;
+}
 .sa-home-workbook-panel {
   container: workbook-shelf / inline-size;
   border-color: color-mix(in srgb, var(--sa-brand) 45%, var(--sa-panel));

@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+
 import {
   desktopNavigationLayout,
   findActiveNavigationItem,
@@ -17,6 +19,7 @@ import { MobileNavigationMenu } from "./mobile-navigation-menu";
 import { Sidebar } from "./sidebar";
 import { AtlasCompass } from "./studio-atlas-primitives";
 import { CodexPeekProvider } from "./codex-peek";
+import { LearningObjectiveLocationContext } from "./learning-objective-location";
 
 type AppShellProps = {
   children: ReactNode;
@@ -32,41 +35,53 @@ export function AppShell({
   arpeggioBuilder = false,
 }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [objectiveLocation, setObjectiveLocation] = useState<string | null>(null);
   const pathname = usePathname();
   const workbookRoute = pathname === "/workbooks" || pathname.startsWith("/workbooks/");
   const firstNotes = pathname === "/learn/first-notes";
+  const readyToPlay = pathname === GET_READY_HREF;
+  const questJourney = pathname.startsWith("/quest/");
+  const objectiveEntry = /^\/learn\/paths\/[^/]+\/objectives\/[^/]+$/.test(pathname);
+  const learningObjective = objectiveEntry || pathname === objectiveLocation;
   const atlas =
     atlasAvailable &&
     (atlasDefault ||
       pathname === "/prototype/studio-atlas/home" ||
       firstNotes ||
+      readyToPlay ||
       pathname === "/learn/paths" ||
       pathname.startsWith("/learn/paths/") ||
       pathname === "/workshop" ||
-      pathname.startsWith("/quest/") ||
+      questJourney ||
       workbookRoute);
   const atlasHome = atlasDefault ? "/" : "/prototype/studio-atlas/home";
   const groups = atlas ? studioNavigationGroups(atlasHome, arpeggioBuilder) : NAVIGATION_GROUPS;
   const items = groups.flatMap((group) => group.items);
-  const active = findActiveNavigationItem(pathname, items);
-  const current = active ?? getNavigationItem(pathname);
+  const routeItem = findActiveNavigationItem(pathname, items);
+  const active = learningObjective ? items.find((item) => item.href === "/learn/paths") : routeItem;
+  const current = routeItem ?? getNavigationItem(pathname);
   const surface = current.surface;
-  const groupLabel = firstNotes
-    ? "Develop"
-    : groups.find((group) => active && group.items.includes(active))?.label;
+  const groupLabel =
+    firstNotes || readyToPlay || learningObjective
+      ? "Develop"
+      : groups.find((group) => active && group.items.includes(active))?.label;
   const workspaceTitle = workbookRoute
     ? atlas
       ? "Workbooks"
       : "Sound Uncharted · Workbooks"
     : firstNotes
       ? "First notes"
-      : atlas && pathname.startsWith("/quest/")
-        ? "Quest Journey"
-        : atlas && pathname === "/onboarding"
-          ? "Player setup"
-          : atlas && pathname.startsWith("/session/")
-            ? "Practice session"
-            : current.label;
+      : readyToPlay
+        ? "Get Ready to Play"
+        : learningObjective
+          ? "Learning Objective"
+          : atlas && questJourney
+            ? "Quest Journey"
+            : atlas && pathname === "/onboarding"
+              ? "Player setup"
+              : atlas && pathname.startsWith("/session/")
+                ? "Practice session"
+                : current.label;
   const workbookWorkspace = workbookRoute || (atlas && pathname === "/workshop");
   const prototypeClass =
     pathname === "/prototype/workbook" || pathname === "/workbooks"
@@ -158,7 +173,9 @@ export function AppShell({
             </header>
 
             <main className="app-content" id="main-content" tabIndex={-1}>
-              {children}
+              <LearningObjectiveLocationContext.Provider value={setObjectiveLocation}>
+                {children}
+              </LearningObjectiveLocationContext.Provider>
             </main>
           </div>
 

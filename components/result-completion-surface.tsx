@@ -9,7 +9,7 @@ import {
   type SelfCriterionInput,
 } from "@/lib/evidence/repository";
 import { resolvePathQuest } from "@/lib/learning-paths/catalog";
-import { learningPathHref } from "@/lib/learning-paths/href";
+import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { parseQuest, type Quest } from "@/lib/quest/runtime";
 import type { CriterionState, ReflectionValue } from "@/lib/evidence/runtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -77,9 +77,11 @@ const humanize = (value: string) =>
 export function ResultCompletionSurface({
   sessionId,
   learningPathsEnabled,
+  onRecorded,
 }: {
   sessionId: string;
   learningPathsEnabled: boolean;
+  onRecorded?: () => void;
 }) {
   const [client] = useState(() => createBrowserSupabaseClient() as unknown as ResultReadClient);
   const [snapshot, setSnapshot] = useState<CompletionSnapshot | null>(null);
@@ -192,6 +194,7 @@ export function ResultCompletionSurface({
         notes: notes || null,
       });
       await refresh();
+      onRecorded?.();
     } catch {
       setError(safeErrorMessage("RESULT_SAVE"));
     } finally {
@@ -228,30 +231,41 @@ export function ResultCompletionSurface({
     <div className="session-practice result-completion">
       <header className="session-practice__header">
         <span className="page-header__eyebrow">INSTRUMENT HUD · RESULT</span>
-        <h1>{snapshot.questTitle}</h1>
+        {onRecorded ? (
+          <h3>How did it go?</h3>
+        ) : (
+          <h1>{guided?.step.title ?? snapshot.questTitle}</h1>
+        )}
         <p>
           {snapshot.activeSeconds} seconds of active practice.
           {typeof minimum === "number" &&
-            ` This Quest needs at least ${minimum} active seconds before its criteria can be assessed.`}
+            ` This ${guided ? "Objective" : "Quest"} needs at least ${minimum} active seconds before its criteria can be assessed.`}
         </p>
       </header>
-      <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
-        Back to Quest Journey
-      </Link>
+      {!onRecorded && (
+        <Link className="text-link" href={`/quest/${snapshot.session.quest_id}`}>
+          {guided ? "Back to Objective" : "Back to Quest Journey"}
+        </Link>
+      )}
       {guided && learningPathsEnabled && snapshot.result && (
         <div className="session-notice">
           <p>
             {snapshot.result.outcome === "CLEARED"
-              ? "You cleared this step. Your skill map records it once, even when you play it again."
-              : "This attempt is saved. You can practice this step again from its Quest."}
+              ? "You completed this Objective. Your path records it once, even when you play it again."
+              : "Your attempt is saved. You can practice this Objective again."}
           </p>
-          <Link className="text-link" href={learningPathHref(guided.path.slug, guided.step.slug)}>
-            Return to {guided.path.title}
-          </Link>
+          {!onRecorded && (
+            <Link className="text-link" href={learningPathHref(guided.path.slug, guided.step.slug)}>
+              Return to {guided.path.title}
+            </Link>
+          )}
           {next?.kind === "STEP" && (
             <p>
-              <Link className="text-link" href={learningPathHref(guided.path.slug, next.stepSlug)}>
-                Next guided Quest
+              <Link
+                className="text-link"
+                href={learningObjectiveHref(guided.path.slug, next.stepSlug)}
+              >
+                Next Objective
               </Link>
             </p>
           )}
@@ -303,7 +317,7 @@ export function ResultCompletionSurface({
           {guided && belowMinimum && snapshot.session.status === "ENDED" ? (
             <p className="session-notice">
               This Session ended before the minimum practice time. You can save this attempt and
-              return to the Quest to try again.
+              practice the Objective again.
             </p>
           ) : (
             <section className="session-control-grid" aria-label="Objective criteria">

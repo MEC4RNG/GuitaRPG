@@ -26,7 +26,12 @@
     "accepted_date": "2026-12-03",
     "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
-  "active_ticket": null,
+  "active_ticket": {
+    "id": "SU-LP-004",
+    "title": "Guided Learning Experience Redesign",
+    "status": "IN_PROGRESS",
+    "branch": "codex/su-lp-004-guided-learning"
+  },
   "next_ticket": {
     "id": "SU-TRN-001",
     "title": "Practice Routines Workspace",
@@ -58,6 +63,7 @@
   },
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
+    "docs/tickets/SU-LP-004.md",
     "docs/tickets/SU-EDU-003.md",
     "docs/architecture/QST-001-canonical-quest-contract.md",
     "docs/architecture/QST-005-mec-quest-lifecycle-workspace-contract.md",
@@ -66,5 +72,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_TRN_001_AUTHORIZED"
+  "execution_status": "SU_LP_004_IN_PROGRESS"
 }

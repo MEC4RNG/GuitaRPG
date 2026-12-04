@@ -2,6 +2,88 @@
   margin-inline-start: auto;
 }
 
+.pathNavigation,
+.objectiveSkill,
+.objectiveLesson,
+.objectivePractice {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pathNavigation,
+.objectiveSkill {
+  padding: 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+}
+
+.pathHeading,
+.pathActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pathHeading :global(.text-link),
+.pathActions :global(.text-link) {
+  margin-top: 0;
+}
+
+.pathSteps {
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0.15rem 0.45rem;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.pathSteps li {
+  flex: 1 0 9.5rem;
+}
+
+.pathSteps li > * {
+  display: grid;
+  height: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+}
+
+.pathSteps [aria-current] {
+  border-color: var(--surface-accent);
+  font-weight: 700;
+}
+
+.pathSteps small {
+  text-transform: capitalize;
+}
+
+.pathNavigation {
+  gap: 0.25rem;
+}
+
+.objectiveSkill {
+  align-self: start;
+  gap: 0.3rem;
+}
+
+.objectiveSkill h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.objectivePractice > button {
+  justify-self: start;
+}
+
 .guidedActivity {
   display: grid;
   gap: 0.45rem;
@@ -20,6 +102,12 @@
 
 .guidedActivity > a {
   justify-self: start;
+}
+
+.workspace[data-learning-map] .guidedActivity {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .workspace.workspace[data-reference-open] {
@@ -354,6 +442,10 @@
     grid-column: 1;
     grid-row: 1;
   }
+  .workspace > .objectiveSkill {
+    grid-column: 1;
+    grid-row: 1;
+  }
   .workspace > :global(.journey-canvas) {
     grid-column: 2;
     grid-row: 1;
@@ -378,6 +470,20 @@
   }
 }
 @container atlas-journey (max-width: 35rem) {
+  .pathNavigation {
+    padding-block: 0.3rem;
+    font-size: 0.9rem;
+  }
+  .pathSteps li {
+    flex-basis: 8.5rem;
+  }
+  .pathSteps li > * {
+    padding-block: 0.25rem;
+    line-height: 1.25;
+  }
+  .objectiveSkill {
+    gap: 0.15rem;
+  }
   .shortcuts.shortcuts {
     flex-wrap: nowrap;
   }

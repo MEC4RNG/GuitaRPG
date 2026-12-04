@@ -5,9 +5,13 @@ import {
   TRIAD_NAVIGATOR,
   buildPathQuest,
   getLearningPath,
+  getObjectiveCompletionStage,
+  identifyLearningPathObjective,
+  identifyQuestObjective,
   resolvePathQuest,
 } from "@/lib/learning-paths/catalog";
 import { learningPathQuestSlug } from "@/lib/learning-paths/identity";
+import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { generateQuickQuest, generateTrainingQuest } from "@/lib/quest/generator";
 import { activeEntity } from "@/lib/quest/generator/catalog";
 import { parseQuest, toQuestPersistenceInput } from "@/lib/quest/runtime";
@@ -123,6 +127,48 @@ describe("First Notes authored Quest snapshots", () => {
       { kind: "STEP", stepSlug: "make-the-phrase-your-own" },
       { kind: "TRAINING" },
     ]);
+  });
+
+  it("publishes the new Objective names and requirements without changing the published URLs", () => {
+    expect(FIRST_NOTES.title).toBe("Play Your First Melody");
+    expect(FIRST_NOTES.steps.map((step) => step.title)).toEqual([
+      "Your First Clean Notes",
+      "Find a Steady Pulse",
+      "Connect Your Notes",
+      "Play Your First Melody",
+    ]);
+    expect(FIRST_NOTES.steps.map(getObjectiveCompletionStage)).toEqual([
+      "MAP",
+      "MAP",
+      "MAP",
+      "CRAFT",
+    ]);
+    expect(FIRST_NOTES.steps.every((step) => !step.prerequisiteSlugs?.length)).toBe(true);
+    expect(learningPathHref(FIRST_NOTES.slug, FIRST_NOTES.steps[2].slug)).toBe(
+      "/learn/paths/first-notes#play-frere-jacques",
+    );
+    expect(learningObjectiveHref(FIRST_NOTES.slug, FIRST_NOTES.steps[2].slug)).toBe(
+      "/learn/paths/first-notes/objectives/play-frere-jacques",
+    );
+  });
+
+  it("recognizes Objectives by stored identity and uses their current names over old snapshot labels", () => {
+    const step = FIRST_NOTES.steps[2];
+    const quest = buildPathQuest(FIRST_NOTES, { ...step, title: "Play Frère Jacques" }, id);
+    expect(identifyQuestObjective(quest)).toEqual({ path: FIRST_NOTES, step });
+    expect(resolvePathQuest(quest)?.step.title).toBe("Connect Your Notes");
+    expect(resolvePathQuest(quest)?.step.criteria).toEqual(step.criteria);
+    expect(quest.identity.title).toBe("Play Frère Jacques");
+    const identityOnly = {
+      slug: quest.identity.slug,
+      origin: quest.identity.origin,
+      generation_mode: quest.purpose.generation_mode,
+      metadata: { ...quest.metadata, learning_path_instructions: null },
+    };
+    expect(identifyLearningPathObjective(identityOnly)).toEqual({ path: FIRST_NOTES, step });
+    expect(identifyLearningPathObjective({ ...identityOnly, slug: "another_quest" })).toBeNull();
+    expect(identifyLearningPathObjective({ ...identityOnly, generation_mode: "QUICK" })).toBeNull();
+    expect(identifyQuestObjective(generateQuickQuest({ id }).quest)).toBeNull();
   });
 
   it.each(FIRST_NOTES.steps)("resolves the $slug taxonomy and SELF assessment", (step) => {

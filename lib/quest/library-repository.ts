@@ -1,3 +1,6 @@
+import { identifyLearningPathObjective } from "@/lib/learning-paths/catalog";
+
+import type { QuestJourneyStatus } from "./journey-runtime";
 import {
   buildSavedQuestSummaries,
   QUEST_DETAIL_SESSION_LIMIT,
@@ -31,7 +34,17 @@ export type QuestLibraryClient = {
   from(table: string): Query<unknown>;
 };
 
-export type QuestLibraryPage = { items: SavedQuestSummary[]; hasMore: boolean };
+export type QuestLibraryPage = { items: SavedQuestSummary[]; nextOffset: number | null };
+
+type RpgJourneyRow = JourneyRow & {
+  quest_id: string;
+  current_stage: string;
+  lifecycle_status: QuestJourneyStatus;
+};
+
+type ClassifiedJourneyRow = RpgJourneyRow & {
+  quest: Parameters<typeof identifyLearningPathObjective>[0];
+};
 
 function check(error: ErrorValue, scope: string) {
   if (error) throw new Error(`Saved Quest ${scope} failed: ${error.message}`);
@@ -59,37 +72,69 @@ async function hydrate(client: QuestLibraryClient, journeys: JourneyRow[]) {
   });
 }
 
+/** Read-only projection. The Library ensures overlays separately. */
+export async function readRpgJourneyRows(
+  client: Pick<QuestLibraryClient, "from">,
+  {
+    offset = 0,
+    limit,
+    owner,
+    statuses,
+    lookahead = false,
+  }: {
+    offset?: number;
+    limit: number;
+    owner?: string;
+    statuses?: QuestJourneyStatus[];
+    lookahead?: boolean;
+  },
+) {
+  const rows: RpgJourneyRow[] = [];
+  const batchSize = QUEST_LIBRARY_PAGE_SIZE + 1;
+  let cursor = offset;
+  while (true) {
+    let query = client
+      .from("player_quest_journeys")
+      .select("*,quest:quests!inner(slug,origin,generation_mode,metadata)");
+    if (owner) query = query.eq("player_id", owner);
+    if (statuses) query = query.in("lifecycle_status", statuses);
+    const response = await query
+      .order("last_worked_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("quest_id", { ascending: false })
+      .range(cursor, cursor + batchSize - 1);
+    check(response.error, "library read");
+    const batch = (response.data ?? []) as ClassifiedJourneyRow[];
+
+    for (const row of batch) {
+      if (!identifyLearningPathObjective(row.quest)) {
+        // Preserve the raw offset of the first RPG Quest for the next page.
+        if (rows.length === limit) return { rows, nextOffset: cursor };
+        rows.push(row);
+        if (!lookahead && rows.length === limit) return { rows, nextOffset: null };
+      }
+      cursor += 1;
+    }
+    if (batch.length < batchSize) return { rows, nextOffset: null };
+  }
+}
+
 export async function readQuestLibraryPage(
   client: QuestLibraryClient,
-  options: { offset?: number; limit?: number } = {},
+  { offset = 0, limit = QUEST_LIBRARY_PAGE_SIZE }: { offset?: number; limit?: number } = {},
 ): Promise<QuestLibraryPage> {
   await ensurePlayerQuestJourneys(client);
-  const offset = options.offset ?? 0;
-  const limit = options.limit ?? QUEST_LIBRARY_PAGE_SIZE;
-  const response = await client
-    .from("player_quest_journeys")
-    .select("*")
-    .order("last_worked_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("quest_id", { ascending: false })
-    .range(offset, offset + limit);
-  check(response.error, "library read");
-  const rows = (response.data ?? []) as JourneyRow[];
-  return { items: await hydrate(client, rows.slice(0, limit)), hasMore: rows.length > limit };
+  const { rows, nextOffset } = await readRpgJourneyRows(client, { offset, limit, lookahead: true });
+  return { items: await hydrate(client, rows), nextOffset };
 }
 
 export async function readRecentQuestJourneys(client: QuestLibraryClient) {
   await ensurePlayerQuestJourneys(client);
-  const response = await client
-    .from("player_quest_journeys")
-    .select("*")
-    .in("lifecycle_status", ["ACTIVE", "SAVED", "CONCLUDED"])
-    .order("last_worked_at", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("quest_id", { ascending: false })
-    .limit(RECENT_QUEST_LIMIT);
-  check(response.error, "recent read");
-  return hydrate(client, (response.data ?? []) as JourneyRow[]);
+  const { rows } = await readRpgJourneyRows(client, {
+    limit: RECENT_QUEST_LIMIT,
+    statuses: ["ACTIVE", "SAVED", "CONCLUDED"],
+  });
+  return hydrate(client, rows);
 }
 
 export async function readQuestJourneyDetail(client: QuestLibraryClient, questId: string) {

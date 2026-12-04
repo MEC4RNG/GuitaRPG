@@ -2,6 +2,7 @@ import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
 
 const ROLE_COPY: Record<string, string> = {
+  workshop_reference: "This is the source for your current Workshop activity.",
   primary_skill: "This is the primary skill targeted by your Quest.",
   secondary_skill: "This skill supports the Quest's primary focus.",
   required_technique: "This technique is required for the Quest's execution.",

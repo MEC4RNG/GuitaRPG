@@ -1,3 +1,6 @@
+import { identifyLearningPathObjective } from "@/lib/learning-paths/catalog";
+import { learningObjectiveHref } from "@/lib/learning-paths/href";
+
 import {
   parseWorkbookDocument,
   starterWorkbookDocument,
@@ -327,14 +330,23 @@ export async function readQuestWorkbookLinks(client: WorkbookClient, questId: st
 
 export async function readOwnedQuestWorkbookContext(client: WorkbookClient, questId: string) {
   const result = await client
-    .from<{ resolved_snapshot: { identity?: { title?: string } } }>("quests")
-    .select("resolved_snapshot")
+    .from<Parameters<typeof identifyLearningPathObjective>[0] & { title: string }>("quests")
+    .select("title,slug,origin,generation_mode,metadata")
     .eq("id", questId)
     .maybeSingle();
   fail(result.error, "Quest context could not be loaded");
   if (!result.data) return null;
+  const guided = identifyLearningPathObjective(result.data);
+  if (guided)
+    return {
+      title: guided.step.title,
+      href: learningObjectiveHref(guided.path.slug, guided.step.slug),
+      kind: "Objective" as const,
+    };
   return {
-    title: result.data.resolved_snapshot.identity?.title?.trim() || "Quest Journey",
+    title: result.data.title.trim() || "Quest Journey",
+    href: `/quest/${questId}`,
+    kind: "Quest" as const,
   };
 }
 
