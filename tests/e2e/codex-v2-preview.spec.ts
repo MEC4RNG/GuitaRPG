@@ -26,7 +26,7 @@ test("CODEX-V2-A isolated preview keeps navigation and dictionary in place", asy
 
   await page.getByRole("button", { name: "Codex Library" }).click();
   await page.getByLabel("Learning material").selectOption("intermediate");
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
   await page.getByLabel("Search Skills").fill("triad");
   await expect(page.locator(".cv2-card")).toHaveCount(1);
   await expectAccessible(page, "Codex V2 library preview");
@@ -107,7 +107,7 @@ test("R9-R1 browser Back and Forward restore Library, Skill, and Dictionary view
 
   await page.goBack();
   await expect(page).toHaveURL(/\/prototype\/codex-v2$/);
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
   await page.goForward();
   await expect(page.getByRole("heading", { name: "Note Location" })).toBeVisible();
 
@@ -121,12 +121,12 @@ test("R9-R1 browser Back and Forward restore Library, Skill, and Dictionary view
   await expect(page.getByRole("heading", { name: "Music Dictionary" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tonic" })).toHaveCount(0);
   await page.goBack();
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
 
   await page.goto("/prototype/codex-v2?skill=scale_mapping");
   await expect(page.getByRole("heading", { name: "Scale Mapping" })).toBeVisible();
   await page.getByRole("button", { name: "← Library" }).click();
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
   await expect(page).toHaveURL(/\/prototype\/codex-v2$/);
 });
 
@@ -183,7 +183,7 @@ test("CODEX-V2-A-R6 expands interval and arpeggio curricula without changing lay
   page,
 }) => {
   await page.goto("/prototype/codex-v2");
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
 
   await page
     .locator(".cv2-card")
@@ -234,7 +234,7 @@ test("CODEX-V2-A-R6 expands interval and arpeggio curricula without changing lay
 
 test("CODEX-V2-A-R7 expands Note Location and Voice Leading without redesign", async ({ page }) => {
   await page.goto("/prototype/codex-v2");
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
 
   await page
     .locator(".cv2-card")
@@ -285,7 +285,7 @@ test("CODEX-V2-A-R8 expands Scale Mapping and Chord Inversion Navigation without
   page,
 }) => {
   await page.goto("/prototype/codex-v2");
-  await expect(page.locator(".cv2-card")).toHaveCount(9);
+  await expect(page.locator(".cv2-card")).toHaveCount(13);
 
   await page
     .locator(".cv2-card")
@@ -1675,4 +1675,39 @@ test("DESIGN-004 keeps illustrated Skill imagery decorative and within the respo
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Illustrated Codex on phone");
+});
+
+test("SU-CODEX-INT-001 stacks lesson and exploration labels on narrow screens", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 740]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto("/prototype/codex-v2?skill=basic_chord_fretting");
+    for (const section of ["Lessons", "How to Explore"]) {
+      await page.getByRole("button", { name: section, exact: true }).click();
+      const module = page.locator(".cv2-module").first();
+      const summary = module.locator("summary");
+      const title = summary.locator(".cv2-module-summary-main > strong");
+      const application = summary.locator(".cv2-module-application");
+      await expect(title).toContainText("Build an E minor shape");
+      await expect(application).toHaveText("Form and sound chord voicings");
+      const titleBox = await title.boundingBox();
+      const labelBox = await application.boundingBox();
+      const summaryBox = await summary.boundingBox();
+      expect(titleBox).not.toBeNull();
+      expect(labelBox).not.toBeNull();
+      expect(summaryBox).not.toBeNull();
+      expect(labelBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height - 1);
+      expect(Math.abs(labelBox!.x - titleBox!.x)).toBeLessThanOrEqual(2);
+      expect(titleBox!.width).toBeGreaterThan(summaryBox!.width * 0.65);
+      expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(
+        summaryBox!.x + summaryBox!.width + 1,
+      );
+      await expectNoHorizontalOverflow(page);
+      await summary.click();
+      await expect(module).toHaveAttribute("open");
+      await summary.press("Enter");
+      await expect(module).not.toHaveAttribute("open");
+    }
+  }
 });

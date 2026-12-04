@@ -623,6 +623,10 @@
   .cv2-library--atlas .cv2-cards {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cv2-library--atlas .cv2-module summary {
+    padding: 0.7rem 0.65rem;
+    border-radius: 0.3rem;
+  }
   .cv2-library--atlas .cv2-entry-tabs button {
     flex: 0 0 auto;
   }
