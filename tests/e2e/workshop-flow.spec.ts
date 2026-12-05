@@ -620,7 +620,7 @@ test("an introductory Objective records a real clear in Map and opens the next O
   await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
   const information = page.getByRole("complementary", { name: "Workspace information" });
   const activity = information.locator("summary").filter({ hasText: /^Practice Activity/ });
-  await expect(activity).toContainText(/\b1 Session\b/);
+  await expect(activity.locator("small")).toHaveText("1 Session");
   await activity.click();
   const recent = information.getByRole("region", { name: "Recent Sessions" });
   await expect(recent.getByText(/Session result: Cleared/)).toBeVisible();

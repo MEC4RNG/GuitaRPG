@@ -132,7 +132,7 @@ test("Saved and Active Quests remain actionable, archivable, and separate from H
   await expect(page).toHaveURL(/\/session\/[0-9a-f-]+$/);
   const firstSessionId = new URL(page.url()).pathname.split("/").at(-1)!;
   await page.goto(`/quest/${activeQuestId}`);
-  await expect(activity).toContainText(/\b1 Session\b/);
+  await expect(activity.locator("small")).toHaveText("1 Session · Resume available");
   const continuePractice = sessions.getByRole("link", { name: "Continue Practice", exact: true });
   await expect(continuePractice).toHaveAttribute("href", `/session/${firstSessionId}`);
   await page.getByRole("button", { name: "Practice Again" }).click();

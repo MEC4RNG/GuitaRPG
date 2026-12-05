@@ -241,7 +241,10 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
       "ACTIVE",
     );
   }
-  await page.getByRole("button", { name: "Craft" }).click();
+  await page
+    .getByRole("navigation", { name: "Quest Journey stages" })
+    .getByRole("button", { name: "Craft Create", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Create something using what you discovered" }),
   ).toBeVisible();
