@@ -20,13 +20,13 @@ The technical starting point is commit `7468a945da77bb3b56705c52ec4b906c2d204f85
 
 ### G03 — Identity and persistence
 
-**Partial evidence.** The M2 guest cleared Your First Clean Notes after `01:01` of active practice. The same Player and Journey returned from the fresh email link on the same host, and the saved clear persisted. Workbook save and reopen has local browser evidence. [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md) · [Local validation receipt](../../../su-int-001-evidence/SU-INT-001.md)
+**Passed on the protected staging Preview.** M2 verified the original Player, Journey, and saved Objective clear after a fresh email sign-in. M3 verified that a fresh sign-in after sign-out restored the same staging Player and its exact private Workbook page, including the note and fret-7 tablature after a full reload. Participant-target validation remains open. [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md) · [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
 
 - [ ] On the exact participant target, confirm that the planned email configuration can deliver to an authorized synthetic mailbox representative of the cohort. Verify the same-host callback, same-Player recovery, and successful reopening of the saved Objective and Workbook after sign-out. Record results with account identifiers and email links omitted.
 
 ### G04 — Security and privacy
 
-**Open.** M2 verified Vercel protection and the separate staging backend. Local database and identity checks include isolation between two synthetic guests. [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md) · [Local database and identity receipt](../../../su-int-001-evidence/db/DB-IDENTITY-RECEIPT.md)
+**Partial evidence.** The protected owner Preview denied access without Vercel authentication. On its staging backend, a second synthetic guest could read its own page. Seven exact reads of the first Player’s records returned no rows, and three normal writes against those records were rejected. The owner’s saved fixture stayed unchanged. Participant-target, credential, privacy, deletion, and support evidence remain open. [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
 
 - [ ] Verify denial of cross-tenant reads and writes for Objectives, Workbooks, and private records using two separately authorized synthetic Players on the participant target. Verify signed-out access controls and exercise the approved deletion and support process.
 - [ ] Run the repository credential checks for the exact candidate and inspect the built client and evidence for secret exposure. Record the check results.
