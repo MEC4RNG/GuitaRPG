@@ -1,0 +1,751 @@
+{
+  "schema": "SOUND_UNCHARTED_CODEX_V2",
+  "content_version": "CODEX_CONTENT_V2",
+  "entries": [
+    {
+      "entity_id": "20000000-0000-4000-8000-000000000021",
+      "kind": "SKILL",
+      "slug": "finger_placement",
+      "revision": "qa005-foundations-draft-v1",
+      "editorial_status": "DRAFT_REVIEW",
+      "one_line": "Positioning a fretting finger so a note sounds as intended with comfortable pressure and controlled movement.",
+      "intro": [
+        {
+          "text": "Positioning a fretting finger so a note sounds as intended with comfortable pressure and controlled movement. Place the fingertip just behind the fret wire on its headstock side; avoid pressing directly on the wire. Find a relaxed hand position that fits the player's anatomy."
+        }
+      ],
+      "overview": "Positioning a fretting finger so a note sounds as intended with comfortable pressure and controlled movement. Place the fingertip just behind the fret wire on its headstock side; avoid pressing directly on the wire. Find a relaxed hand position that fits the player's anatomy. Clean contact and efficient movement support reliable notes, chords, timing and expressive control.",
+      "key_distinction": "More force is not necessarily cleaner sound; aim for the minimum comfortable pressure that produces the intended tone.",
+      "learning_levels": [
+        {
+          "id": "foundational",
+          "title": "Foundational",
+          "goal": "Sound clean individual notes with comfortable pressure."
+        },
+        {
+          "id": "intermediate",
+          "title": "Intermediate",
+          "goal": "Move between frets with controlled release and clear notes."
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced",
+          "goal": "Prepare upcoming fretted notes without unintentionally stopping earlier notes."
+        }
+      ],
+      "reference_blocks": [],
+      "applications": [
+        {
+          "id": "controlled_fretting",
+          "title": "Clean and controlled fretting",
+          "summary": "Clean contact and efficient movement support reliable notes, chords, timing and expressive control.",
+          "level_ids": [
+            "foundational",
+            "intermediate",
+            "advanced"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "id": "su.gf01.f1",
+          "level": "foundational",
+          "application_id": "controlled_fretting",
+          "title": "Clean notes on one string",
+          "explanation": "Use the minimum comfortable pressure just behind the fretwire to sound each intended note.",
+          "outcomes": [
+            "Sound the intended pitches clearly.",
+            "Identify comfortable placement and controlled release."
+          ],
+          "steps": [
+            "Pluck open E4. Place a fingertip just behind fret 2 and sound F♯4; then sound G♯4 at fret 4.",
+            "Repeat 0–2–0–4 slowly, allowing each note to ring clearly.",
+            "If a note buzzes, gently adjust contact closer to the fret without pressing on it. Reduce the reach or move the hand if uncomfortable."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf01.f1.ex",
+              "title": "Explore: Clean notes on one string",
+              "setup": "Standard tuning, high E string, open, fret 2 and fret 4.",
+              "steps": [
+                "Pluck open E4. Place a fingertip just behind fret 2 and sound F♯4; then sound G♯4 at fret 4.",
+                "Repeat 0–2–0–4 slowly, allowing each note to ring clearly.",
+                "If a note buzzes, gently adjust contact closer to the fret without pressing on it. Reduce the reach or move the hand if uncomfortable."
+              ],
+              "self_check": "Can you hear each intended note clearly and describe which placement helped? Mark unsure when needed.",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf01.i1",
+          "level": "intermediate",
+          "application_id": "controlled_fretting",
+          "title": "Release and relocate",
+          "explanation": "Compare controlled changes of position rather than forcing one fingering. The same fret pattern on another string changes the pitches.",
+          "outcomes": [
+            "Change the intended pitch without an unintended attack.",
+            "Compare comfort separately from clean sound."
+          ],
+          "steps": [
+            "Play high E5–7–5–8 (A4–B4–A4–C5), one note per beat at a comfortable pulse.",
+            "Release pressure between notes and move only as far as needed. Repeat two four-beat bars.",
+            "Repeat the same fret pattern on B: E4–F♯4–E4–G4. This is movement transfer, not a same-pitch comparison.",
+            "Use a smaller range if needed."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf01.i1.ex",
+              "title": "Explore: Release and relocate",
+              "setup": "High E frets 5–7–5–8; then B string at those frets.",
+              "steps": [
+                "Play high E5–7–5–8 (A4–B4–A4–C5), one note per beat at a comfortable pulse.",
+                "Release pressure between notes and move only as far as needed. Repeat two four-beat bars.",
+                "Repeat the same fret pattern on B: E4–F♯4–E4–G4. This is movement transfer, not a same-pitch comparison.",
+                "Use a smaller range if needed."
+              ],
+              "self_check": "Did the planned notes sound clearly, and was the movement manageable? No fixed finger choice is required.",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf01.a1",
+          "level": "advanced",
+          "application_id": "controlled_fretting",
+          "title": "Prepare the next note without disturbing the current one",
+          "explanation": "An upcoming fretting placement can be prepared while a previous intended note rings. Compare approaches without treating the sound as proof of biomechanics.",
+          "outcomes": [
+            "Retain intended ringing notes while preparing the next note.",
+            "Choose a controlled comfortable transition."
+          ],
+          "steps": [
+            "Play C4, E4, G4 with just-in-time placement.",
+            "Repeat while preparing the next finger earlier where comfortable, allowing prior intended notes to ring.",
+            "Compare the two approaches; use a familiar smaller voicing if needed.",
+            "Release the notes deliberately at the phrase end."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf01.a1.ex",
+              "title": "Explore: Prepare the next note without disturbing the current one",
+              "setup": "C major on G/B/high E, frets 5–5–3; one note per beat.",
+              "steps": [
+                "Play C4, E4, G4 with just-in-time placement.",
+                "Repeat while preparing the next finger earlier where comfortable, allowing prior intended notes to ring.",
+                "Compare the two approaches; use a familiar smaller voicing if needed.",
+                "Release the notes deliberately at the phrase end."
+              ],
+              "self_check": "Did the previous intended note ring as planned? If unsure about the motion or sustain, mark unknown.",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "basic_chord_fretting",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Basic Chord Fretting as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "note_location",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Note Location as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "downstroke_picking",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Downstroke Picking as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "DEVELOPS_TOWARD",
+          "kind": "SKILL",
+          "slug": "scalar_sequence_execution",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Scalar Sequence Execution as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        }
+      ]
+    },
+    {
+      "entity_id": "20000000-0000-4000-8000-000000000054",
+      "kind": "SKILL",
+      "slug": "scalar_sequence_execution",
+      "revision": "qa005-foundations-draft-v1",
+      "editorial_status": "DRAFT_REVIEW",
+      "one_line": "Playing a chosen ordered series of scale-related notes accurately and with intended rhythm, rather than merely recalling a scale diagram.",
+      "intro": [
+        {
+          "text": "Playing a chosen ordered series of scale-related notes accurately and with intended rhythm, rather than merely recalling a scale diagram."
+        }
+      ],
+      "overview": "Playing a chosen ordered series of scale-related notes accurately and with intended rhythm, rather than merely recalling a scale diagram. Sequences connect fretboard knowledge to phrases, riffs and melodies.",
+      "key_distinction": "Naming or locating a pitch is knowledge; executing a sequence involves ordered movement and timing.",
+      "learning_levels": [
+        {
+          "id": "foundational",
+          "title": "Foundational",
+          "goal": "Play a recognizable short phrase in order at a chosen pulse."
+        },
+        {
+          "id": "intermediate",
+          "title": "Intermediate",
+          "goal": "Execute ascending and descending groups with explicit rests."
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced",
+          "goal": "Transfer the same pitches across positions and accent groupings."
+        }
+      ],
+      "reference_blocks": [],
+      "applications": [
+        {
+          "id": "melodic_sequences",
+          "title": "Execute ordered melodic patterns",
+          "summary": "Sequences connect fretboard knowledge to phrases, riffs and melodies.",
+          "level_ids": [
+            "foundational",
+            "intermediate",
+            "advanced"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "id": "su.gf02.f1",
+          "level": "foundational",
+          "application_id": "melodic_sequences",
+          "title": "Four notes become a melody",
+          "explanation": "A scalar sequence is ordered movement and timing, not just recall of a scale diagram. Use the Frère Jacques opening as the target; a reference recording may be used only after its scope is verified.",
+          "outcomes": [
+            "Play the intended four-note sequence twice.",
+            "Keep one note per beat across both passes."
+          ],
+          "steps": [
+            "Isolate 0–2 and 4–0, saying the fret numbers if needed.",
+            "Play E4–F♯4–G♯4–E4, one note per beat.",
+            "Repeat the four-note phrase twice in order without changing the pulse.",
+            "If timing is difficult, tap the beat and play open E before restoring the phrase."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf02.f1.ex",
+              "title": "Explore: Four notes become a melody",
+              "setup": "Standard tuning, high E, frets 0–2–4–0, comfortable quarter pulse.",
+              "steps": [
+                "Isolate 0–2 and 4–0, saying the fret numbers if needed.",
+                "Play E4–F♯4–G♯4–E4, one note per beat.",
+                "Repeat the four-note phrase twice in order without changing the pulse.",
+                "If timing is difficult, tap the beat and play open E before restoring the phrase."
+              ],
+              "self_check": "Were both the fret order and the pulse correct? Observe separately; unsure is allowed. This study does not clear First Notes.",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf02.i1",
+          "level": "intermediate",
+          "application_id": "melodic_sequences",
+          "title": "Sequence a scale fragment",
+          "explanation": "Three-note groups develop ordered execution. A silent final eighth keeps each group inside a complete 2/4 measure.",
+          "outcomes": [
+            "Preserve each intended pitch order.",
+            "Maintain even eighth subdivisions and the silent final slot."
+          ],
+          "steps": [
+            "Practice 0–2–4, 2–4–5, 5–4–2, 4–2–0 separately, unpaced first.",
+            "Count 1 & 2 &; play each group's three frets on 1, & of 1 and 2.",
+            "Stop the last note for the & of 2 rest. Repeat each complete 2/4 bar twice.",
+            "Simplify to one group if needed; then try another known scale fragment."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf02.i1.ex",
+              "title": "Explore: Sequence a scale fragment",
+              "setup": "High E frets 0–2–4–5 (E4 F♯4 G♯4 A4); slow reference click.",
+              "steps": [
+                "Practice 0–2–4, 2–4–5, 5–4–2, 4–2–0 separately, unpaced first.",
+                "Count 1 & 2 &; play each group's three frets on 1, & of 1 and 2.",
+                "Stop the last note for the & of 2 rest. Repeat each complete 2/4 bar twice.",
+                "Simplify to one group if needed; then try another known scale fragment."
+              ],
+              "self_check": "Did the three attacks and the literal rest fit the same two-beat bar? Speed is not scale knowledge.",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf02.a1",
+          "level": "advanced",
+          "application_id": "melodic_sequences",
+          "title": "Transfer a sequence across positions and rhythmic groupings",
+          "explanation": "Equivalent pitches on different strings support flexible fingering; accents do not change the underlying pulse.",
+          "outcomes": [
+            "Match the same sounding pitches across both string positions.",
+            "Keep subdivision while changing the accents."
+          ],
+          "steps": [
+            "Play the four notes on high E as even eighths.",
+            "Repeat on B at 5–7–9–10, using comfortable shifts rather than a forced span.",
+            "Repeat each version with accents on the first and third notes, retaining the same eighth grid.",
+            "Compare the fingerings and choose one suited to the phrase; optionally transfer to a known scale map."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf02.a1.ex",
+              "title": "Explore: Transfer a sequence across positions and rhythmic groupings",
+              "setup": "E major fragment E4–F♯4–G♯4–A4; high E 0–2–4–5 or B 5–7–9–10.",
+              "steps": [
+                "Play the four notes on high E as even eighths.",
+                "Repeat on B at 5–7–9–10, using comfortable shifts rather than a forced span.",
+                "Repeat each version with accents on the first and third notes, retaining the same eighth grid.",
+                "Compare the fingerings and choose one suited to the phrase; optionally transfer to a known scale map."
+              ],
+              "self_check": "Did both positions produce the same pitches, with deliberate accents and unchanged pulse?",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "note_location",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Note Location as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "scale_mapping",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Scale Mapping as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "finger_placement",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Finger Placement as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "subdivision_control",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Subdivision Control as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        }
+      ]
+    },
+    {
+      "entity_id": "20000000-0000-4000-8000-000000000007",
+      "kind": "SKILL",
+      "slug": "basic_chord_fretting",
+      "revision": "qa005-foundations-draft-v1",
+      "editorial_status": "DRAFT_REVIEW",
+      "one_line": "Forming a specified chord shape and sounding its intended strings without unwanted notes, buzz or muting.",
+      "intro": [
+        {
+          "text": "Forming a specified chord shape and sounding its intended strings without unwanted notes, buzz or muting."
+        }
+      ],
+      "overview": "Forming a specified chord shape and sounding its intended strings without unwanted notes, buzz or muting. Reliable shapes make rhythm, chord changes and accompaniment possible.",
+      "key_distinction": "Forming a chord cleanly is different from changing between chords in time.",
+      "learning_levels": [
+        {
+          "id": "foundational",
+          "title": "Foundational",
+          "goal": "Form a clean E minor shape."
+        },
+        {
+          "id": "intermediate",
+          "title": "Intermediate",
+          "goal": "Sound A minor with its intended string exclusions."
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced",
+          "goal": "Select a reduced chord voicing while retaining chord quality."
+        }
+      ],
+      "reference_blocks": [],
+      "applications": [
+        {
+          "id": "chord_formation",
+          "title": "Form and sound chord voicings",
+          "summary": "Reliable shapes make rhythm, chord changes and accompaniment possible.",
+          "level_ids": [
+            "foundational",
+            "intermediate",
+            "advanced"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "id": "su.gf03.f1",
+          "level": "foundational",
+          "application_id": "chord_formation",
+          "title": "Build an E minor shape",
+          "explanation": "Reliable chord contact means intended strings ring without unintended muting or buzz; do not force finger pressure.",
+          "outcomes": [
+            "Sound the six intended Em strings clearly.",
+            "Reset a comfortable chord shape."
+          ],
+          "steps": [
+            "Place comfortable fingers on the A and D strings at fret 2.",
+            "Pick each intended string from low E to high E; listen for each note.",
+            "Adjust contact gently, release and reset. Keep intended open strings clear.",
+            "If two fingers are difficult, isolate A2 or D2 first."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf03.f1.ex",
+              "title": "Explore: Build an E minor shape",
+              "setup": "Standard tuning, low-to-high Em 0–2–2–0–0–0; E B E G B E.",
+              "steps": [
+                "Place comfortable fingers on the A and D strings at fret 2.",
+                "Pick each intended string from low E to high E; listen for each note.",
+                "Adjust contact gently, release and reset. Keep intended open strings clear.",
+                "If two fingers are difficult, isolate A2 or D2 first."
+              ],
+              "self_check": "Which intended strings ring clearly? Identify any that need work; no timed speed target.",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf03.i1",
+          "level": "intermediate",
+          "application_id": "chord_formation",
+          "title": "Form A minor and respect excluded strings",
+          "explanation": "An excluded string is not an accidental missing chord tone. Form the shape before introducing chord-change timing.",
+          "outcomes": [
+            "Sound intended Am strings.",
+            "Distinguish excluded low E from an unwanted muted intended string."
+          ],
+          "steps": [
+            "Form Am and pick A through high E, sounding A E A C E.",
+            "Reset the shape from a relaxed hand; compare Em and Am one at a time.",
+            "Check low E remains excluded and high E rings. If needed, adjust B-string first-fret contact and angle rather than squeezing.",
+            "Isolate a string if necessary; use timed changes only after both shapes are familiar."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf03.i1.ex",
+              "title": "Explore: Form A minor and respect excluded strings",
+              "setup": "Am low-to-high x–0–2–2–1–0; x excludes low E.",
+              "steps": [
+                "Form Am and pick A through high E, sounding A E A C E.",
+                "Reset the shape from a relaxed hand; compare Em and Am one at a time.",
+                "Check low E remains excluded and high E rings. If needed, adjust B-string first-fret contact and angle rather than squeezing.",
+                "Isolate a string if necessary; use timed changes only after both shapes are familiar."
+              ],
+              "self_check": "Do the intended five strings sound, and does low E remain quiet?",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf03.a1",
+          "level": "advanced",
+          "application_id": "chord_formation",
+          "title": "Adapt fretting to a selective voicing",
+          "explanation": "A narrower selection can retain the chord's quality while changing register and doubling; do not infer advanced muting mastery.",
+          "outcomes": [
+            "Retain the A-minor pitch collection in a reduced voicing.",
+            "Control the intended string selection."
+          ],
+          "steps": [
+            "Play the full Am shape.",
+            "Target only G2, B1 and open high E, letting intended notes ring.",
+            "Deliberately exclude other strings with comfortable selection and damping.",
+            "Try a familiar alternative voicing after the upper triad is clear."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf03.a1.ex",
+              "title": "Explore: Adapt fretting to a selective voicing",
+              "setup": "Full Am x–0–2–2–1–0, compared with upper G/B/high E 2–1–0 (A3 C4 E4).",
+              "steps": [
+                "Play the full Am shape.",
+                "Target only G2, B1 and open high E, letting intended notes ring.",
+                "Deliberately exclude other strings with comfortable selection and damping.",
+                "Try a familiar alternative voicing after the upper triad is clear."
+              ],
+              "self_check": "Did the selected notes ring, and were unintended strings quiet? The reduced shape remains Am.",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "finger_placement",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Finger Placement as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "DEVELOPS_TOWARD",
+          "kind": "SKILL",
+          "slug": "open_chord_fluency",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Open Chord Fluency as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "note_location",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Note Location as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "triad_construction",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Triad Construction as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        }
+      ]
+    },
+    {
+      "entity_id": "20000000-0000-4000-8000-000000000040",
+      "kind": "SKILL",
+      "slug": "open_chord_fluency",
+      "revision": "qa005-foundations-draft-v1",
+      "editorial_status": "DRAFT_REVIEW",
+      "one_line": "Moving between familiar open chords while maintaining intended sound and rhythm.",
+      "intro": [
+        {
+          "text": "Moving between familiar open chords while maintaining intended sound and rhythm."
+        }
+      ],
+      "overview": "Moving between familiar open chords while maintaining intended sound and rhythm. It makes accompaniment continuous and allows attention to shift toward phrasing and musical expression.",
+      "key_distinction": "A large transition count is not the same as clean, timely chord changes.",
+      "learning_levels": [
+        {
+          "id": "foundational",
+          "title": "Foundational",
+          "goal": "Compare clean changes under clearly defined paced or unpaced settings."
+        },
+        {
+          "id": "intermediate",
+          "title": "Intermediate",
+          "goal": "Keep a steady reference through a familiar chord progression."
+        },
+        {
+          "id": "advanced",
+          "title": "Advanced",
+          "goal": "Maintain chord transitions while varying strum density."
+        }
+      ],
+      "reference_blocks": [],
+      "applications": [
+        {
+          "id": "chord_transitions",
+          "title": "Controlled chord changes and rhythm",
+          "summary": "It makes accompaniment continuous and allows attention to shift toward phrasing and musical expression.",
+          "level_ids": [
+            "foundational",
+            "intermediate",
+            "advanced"
+          ]
+        }
+      ],
+      "modules": [
+        {
+          "id": "su.gf04.f1",
+          "level": "foundational",
+          "application_id": "chord_transitions",
+          "title": "One-minute clean changes",
+          "explanation": "Accuracy precedes speed. Paced and unpaced counts represent different conditions and must not be treated as proficiency scores.",
+          "outcomes": [
+            "Distinguish attempted, clean and scheduled transitions.",
+            "Choose a manageable comparison mode and maintain intended chord sound."
+          ],
+          "steps": [
+            "Rehearse both chords slowly; if not ready, practice forming each instead.",
+            "Choose unpaced 60 seconds or paced 60 BPM, one transition every four beats. Form Em before the round; first change to Am at t=0.",
+            "For paced practice, designated slots are 0,4,...,56 seconds (15 opportunities); exclude t=60. Count at most one attempt per designated slot.",
+            "Paced clean means intended chord sounds and arrives on the designated beat; unpaced clean means intended chord sounds, with no timing criterion. Excluded strings do not count against sound quality.",
+            "Reflect on attempted and clean counts only if known. Keep clean/attempted separate from clean/scheduled and paced/unpaced results separate; this Codex activity records no progress."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf04.f1.ex",
+              "title": "Explore: One-minute clean changes",
+              "setup": "Em 0–2–2–0–0–0, Am x–0–2–2–1–0; both shapes already comfortable. One minute rehearsal plus one minute round.",
+              "steps": [
+                "Rehearse both chords slowly; if not ready, practice forming each instead.",
+                "Choose unpaced 60 seconds or paced 60 BPM, one transition every four beats. Form Em before the round; first change to Am at t=0.",
+                "For paced practice, designated slots are 0,4,...,56 seconds (15 opportunities); exclude t=60. Count at most one attempt per designated slot.",
+                "Paced clean means intended chord sounds and arrives on the designated beat; unpaced clean means intended chord sounds, with no timing criterion. Excluded strings do not count against sound quality.",
+                "Reflect on attempted and clean counts only if known. Keep clean/attempted separate from clean/scheduled and paced/unpaced results separate; this Codex activity records no progress."
+              ],
+              "self_check": "Were the intended chords clear? If paced, did changes land on the chosen beat? Unknown counts remain unknown; no compulsory tempo increase.",
+              "suggested_minutes": 2,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf04.i1",
+          "level": "intermediate",
+          "application_id": "chord_transitions",
+          "title": "Sustain the groove through changes",
+          "explanation": "Chord fluency combines clean transitions with an uninterrupted reference pulse. Start with familiar shapes rather than chasing tempo.",
+          "outcomes": [
+            "Maintain four beats per chord.",
+            "Identify clean transitions and steady pulse separately."
+          ],
+          "steps": [
+            "Verify each shape separately.",
+            "Play one gentle downstroke per beat, four beats per chord, G–C–D–G; loop twice at a comfortable pulse.",
+            "Notice whether each chord arrives on beat 1 and intended strings sound.",
+            "Simplify to one strum per bar or two-chord pairs when necessary."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf04.i1.ex",
+              "title": "Explore: Sustain the groove through changes",
+              "setup": "Standard tuning G 3–2–0–0–0–3, C x–3–2–0–1–0, D x–x–0–2–3–2, G.",
+              "steps": [
+                "Verify each shape separately.",
+                "Play one gentle downstroke per beat, four beats per chord, G–C–D–G; loop twice at a comfortable pulse.",
+                "Notice whether each chord arrives on beat 1 and intended strings sound.",
+                "Simplify to one strum per bar or two-chord pairs when necessary."
+              ],
+              "self_check": "Could you retain the beat across changes without sacrificing intended chord sound?",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        },
+        {
+          "id": "su.gf04.a1",
+          "level": "advanced",
+          "application_id": "chord_transitions",
+          "title": "Maintain a pattern while varying transition demand",
+          "explanation": "Strum density can increase at an unchanged quarter-note pulse; preserve the progression and chord-entry landmarks.",
+          "outcomes": [
+            "Maintain planned chord entries and selected strum pattern.",
+            "Distinguish rhythm continuity from chord sound quality."
+          ],
+          "steps": [
+            "First play quarter-note downstrokes over the progression.",
+            "If alternate strumming is familiar, repeat with down/up eighth-note strokes at the same quarter pulse.",
+            "Keep each chord entry on beat 1; reduce density or tempo if the transition disrupts rhythm.",
+            "Compare the same settings before drawing conclusions; optionally choose another familiar progression."
+          ],
+          "exercises": [
+            {
+              "id": "su.gf04.a1.ex",
+              "title": "Explore: Maintain a pattern while varying transition demand",
+              "setup": "G–C–D–G, four beats per chord; comfortable quarter tempo.",
+              "steps": [
+                "First play quarter-note downstrokes over the progression.",
+                "If alternate strumming is familiar, repeat with down/up eighth-note strokes at the same quarter pulse.",
+                "Keep each chord entry on beat 1; reduce density or tempo if the transition disrupts rhythm.",
+                "Compare the same settings before drawing conclusions; optionally choose another familiar progression."
+              ],
+              "self_check": "Did the new strum pattern preserve the chord-change timing? Treat this as a self-check rather than a mastery threshold.",
+              "suggested_minutes": 3,
+              "records_progress": false
+            }
+          ],
+          "visual_components": [],
+          "editorial_status": "DRAFT_REVIEW"
+        }
+      ],
+      "relationships": [
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "basic_chord_fretting",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Basic Chord Fretting as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "finger_placement",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Finger Placement as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RECOMMENDED_FOUNDATION",
+          "kind": "SKILL",
+          "slug": "subdivision_control",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Subdivision Control as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        },
+        {
+          "type": "RELATED",
+          "kind": "SKILL",
+          "slug": "voice_leading",
+          "scope": "instructional preparation and transfer",
+          "why": "Review Voice Leading as a supporting or related musical objective; this link does not grant additional proficiency evidence or impose a progression lock.",
+          "review_status": "PROPOSED"
+        }
+      ]
+    }
+  ],
+  "terms": []
+}

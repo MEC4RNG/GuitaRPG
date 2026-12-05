@@ -43,9 +43,9 @@ function sources(): CodexLessonWorkbookSource[] {
 }
 
 describe("on-demand Codex → Player Workbook starter documents", () => {
-  it("generates valid editable documents for all 114 draft lessons", () => {
+  it("generates valid editable documents for all 126 draft lessons", () => {
     const lessons = sources();
-    expect(lessons).toHaveLength(114);
+    expect(lessons).toHaveLength(126);
     for (const source of lessons) {
       const document = buildLessonWorkbookDocument(source);
       expect(parseWorkbookDocument(document)).toEqual(document);

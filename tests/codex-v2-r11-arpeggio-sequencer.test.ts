@@ -197,8 +197,8 @@ describe("CODEX-V2-A-R11 deterministic arpeggio sequencer", () => {
 
   it("registers interactive media only on the draft Arpeggio Sequencing Skill", () => {
     const catalog = readCodexV2DraftPreview();
-    expect(catalog.entries).toHaveLength(9);
-    expect(catalog.entries.flatMap((entry) => entry.modules)).toHaveLength(114);
+    expect(catalog.entries).toHaveLength(13);
+    expect(catalog.entries.flatMap((entry) => entry.modules)).toHaveLength(126);
     expect(catalog.terms).toHaveLength(178);
     expect(CODEX_ENTRIES).toHaveLength(197);
     expect(PUBLISHED_CODEX_V2_ENTRIES).toHaveLength(0);

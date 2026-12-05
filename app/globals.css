@@ -4587,6 +4587,39 @@ a {
   line-height: 1.4;
   font-size: 0.83rem;
 }
+/* Keep mobile lesson and exploration disclosures readable at narrow widths.
+   The application is secondary metadata, not a competing title column. */
+@media (max-width: 47.99rem) {
+  /* Keep native select text within the control when WebKit paints a long selection. */
+  .cv2-application-filter select {
+    contain: paint;
+  }
+  .cv2-module {
+    padding: 0.5rem;
+  }
+  .cv2-module > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 0.3rem;
+  }
+  .cv2-module-summary-main {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.55rem;
+  }
+  .cv2-module-summary-main > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cv2-module summary .cv2-module-application {
+    min-width: 0;
+    margin-inline-start: 1.55rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .cv2-module summary .cv2-module-chevron {
     transition: none;
