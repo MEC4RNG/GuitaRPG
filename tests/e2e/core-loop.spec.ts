@@ -8,15 +8,29 @@ test("launch navigation stays truthful on desktop and mobile", async ({ page, is
   await expect(page.getByRole("link", { name: "Generate Quest" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Recommended Training" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Codex" })).toHaveCount(isMobile ? 0 : 1);
+  await expect(page.getByRole("link", { name: "Codex", exact: true })).toHaveCount(1);
 
   if (isMobile) {
     const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
-    await expect(mobileNav.getByRole("link")).toHaveCount(4);
-    await expect(mobileNav.getByRole("link", { name: "Generate" })).toBeVisible();
+    await expect(mobileNav.getByRole("link")).toHaveCount(5);
+    for (const [name, href] of [
+      ["Home", "/"],
+      ["Generate", "/generate"],
+      ["Skills", "/skills"],
+      ["Codex", "/codex"],
+      ["Profile", "/profile"],
+    ]) {
+      const link = mobileNav.getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
+    }
   } else {
     const sidebar = page.getByRole("complementary", { name: "Primary navigation" });
     await expect(sidebar.getByRole("link", { name: "Profile" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Codex", exact: true })).toHaveAttribute(
+      "href",
+      "/codex",
+    );
     await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveCount(0);
   }
 
