@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { QuestComponentRail } from "./quest-component-rail";
+import { QuestJourneyFooter } from "./quest-journey-footer";
 import { QuestWorkspaceInformation } from "./quest-workspace-information";
 import { QuestComponentSave } from "./quest-component-save";
 import { useLearningObjectiveLocation } from "./learning-objective-location";
@@ -18,8 +19,11 @@ import { GuidedQuestBrief } from "@/components/guided-quest-brief";
 import {
   GuidedObjectivePractice,
   ObjectivePathNavigation,
+  useObjectivePathProgress,
 } from "@/components/guided-objective-progress";
 import { getObjectiveCompletionStage, resolvePathQuest } from "@/lib/learning-paths/catalog";
+import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
+import { canOpenLearningObjective } from "@/lib/learning-paths/repository";
 import { questCriterionLabel } from "@/lib/ux/quest-discovery";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
@@ -143,7 +147,13 @@ export function QuestJourneySurface({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [progressRevision, setProgressRevision] = useState(0);
+  const [practiceBusy, setPracticeBusy] = useState(false);
   const guided = detail ? resolvePathQuest(detail.quest) : null;
+  const pathProgress = useObjectivePathProgress(
+    guided?.path,
+    detail?.journey.playerId,
+    progressRevision,
+  );
   useLearningObjectiveLocation(guided && detail ? detail.quest.identity.id : null);
   const learningMap = Boolean(guided && detail?.journey.currentStage === "MAP");
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
@@ -362,8 +372,15 @@ export function QuestJourneySurface({
   }, [questId]);
 
   async function chooseStage(stage: QuestJourneyStage) {
-    if (pending || editorPending || !detail || detail.journey.lifecycleStatus === "ARCHIVED")
+    if (
+      pending ||
+      editorPending ||
+      practiceBusy ||
+      !detail ||
+      detail.journey.lifecycleStatus === "ARCHIVED"
+    )
       return false;
+    if (detail.journey.currentStage === stage) return true;
     setPending(true);
     setError(null);
     try {
@@ -382,7 +399,7 @@ export function QuestJourneySurface({
   }
 
   async function lifecycle(action: QuestJourneyAction) {
-    if (pending || editorPending || !detail) return;
+    if (pending || editorPending || practiceBusy || !detail) return;
     setPending(true);
     setError(null);
     try {
@@ -468,6 +485,44 @@ export function QuestJourneySurface({
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
   const archived = journey.lifecycleStatus === "ARCHIVED";
+  const navigationBlocked = pending || editorPending || practiceBusy;
+  const objectiveIndex = guided?.path.steps.findIndex((step) => step.slug === guided.step.slug);
+  const previousStep =
+    guided && objectiveIndex !== undefined ? guided.path.steps[objectiveIndex - 1] : undefined;
+  const nextStep =
+    guided && objectiveIndex !== undefined ? guided.path.steps[objectiveIndex + 1] : undefined;
+  const finishedPath = Boolean(
+    guided && !nextStep && guided.path.steps.every((step) => pathProgress?.[step.slug]?.cleared),
+  );
+  const objectiveNavigation = guided && (
+    <>
+      {!navigationBlocked &&
+        !archived &&
+        previousStep &&
+        canOpenLearningObjective(previousStep, pathProgress ?? {}) && (
+          <Link href={learningObjectiveHref(guided.path.slug, previousStep.slug)} prefetch={false}>
+            Previous Objective
+          </Link>
+        )}
+      {!navigationBlocked &&
+        !archived &&
+        nextStep &&
+        canOpenLearningObjective(nextStep, pathProgress ?? {}) && (
+          <Link href={learningObjectiveHref(guided.path.slug, nextStep.slug)} prefetch={false}>
+            Next Objective
+          </Link>
+        )}
+      <Link href={learningPathHref(guided.path.slug)} prefetch={false}>
+        {finishedPath && !archived ? "Finish Learning Path" : "View Learning Path"}
+      </Link>
+      {finishedPath && !archived && !navigationBlocked && (
+        <>
+          <a href="#objective-practice">Revisit Objective</a>
+          <Link href="/training">Continue in Training</Link>
+        </>
+      )}
+    </>
+  );
   const practiceLabel = detail.sessionCount ? "Practice Again" : "Start Practice";
   const topics = questJourneyTopics(quest);
   const objectivePractice =
@@ -479,6 +534,7 @@ export function QuestJourneySurface({
         recentSessions={detail.recentSessions}
         blocked={pending || editorPending}
         minimumSeconds={quest.completion_contract.minimum_attempt_seconds}
+        onBusyChange={setPracticeBusy}
         onRecorded={() => {
           setProgressRevision((value) => value + 1);
           void readQuestJourneyDetail(client(), questId)
@@ -489,11 +545,11 @@ export function QuestJourneySurface({
         }}
       />
     ) : (
-      <p>
+      <p id="objective-practice" tabIndex={-1}>
         <button
           className="text-link"
           type="button"
-          disabled={pending || editorPending}
+          disabled={navigationBlocked}
           onClick={() => completionStage && void chooseStage(completionStage)}
         >
           Complete this Objective in {completionStage && journeyStageContent[completionStage].label}
@@ -1535,15 +1591,29 @@ export function QuestJourneySurface({
       ref={atlas ? observeReferenceWidth : undefined}
       aria-labelledby="quest-journey-title"
       onClickCapture={(event) => {
-        if (!editorPending || !(event.target instanceof Element)) return;
+        if (!navigationBlocked || !(event.target instanceof Element)) return;
         const link = event.target.closest("a[href]");
+        const href = link?.getAttribute("href");
+        const sameActiveSession =
+          !pending &&
+          !editorPending &&
+          detail.recentSessions.some(
+            (session) => session.status !== "ENDED" && href === `/session/${session.id}`,
+          );
         if (
-          link &&
-          link.getAttribute("target") !== "_blank" &&
-          !link.getAttribute("href")?.startsWith("#")
+          href &&
+          link?.getAttribute("target") !== "_blank" &&
+          !href.startsWith("#") &&
+          !sameActiveSession
         ) {
           event.preventDefault();
-          setModuleMessage("Wait for your Workbook to show Saved before leaving this workspace.");
+          setError(
+            editorPending
+              ? "Wait for your Workbook to show Saved before leaving this workspace."
+              : practiceBusy
+                ? "End and record the current Practice Session before leaving the workspace."
+                : "Wait for the current change to finish.",
+          );
         }
       }}
     >
@@ -1601,49 +1671,25 @@ export function QuestJourneySurface({
             ))}
           </div>
         )}
-        {(!guided || archived) && (
+        {!guided && !archived && (
           <div className="journey-header__actions">
-            {archived ? (
+            {journey.lifecycleStatus === "SAVED" ? (
               <button
-                className="action-button action-button--primary"
+                className="action-button action-button--secondary"
                 disabled={pending || editorPending}
-                onClick={() => void lifecycle("UNARCHIVE")}
+                onClick={() => void lifecycle("START")}
               >
-                {guided ? "Restore Objective" : "Restore Quest"}
+                Start Quest
               </button>
-            ) : (
-              <>
-                {!guided && journey.lifecycleStatus === "SAVED" ? (
-                  <button
-                    className="action-button action-button--secondary"
-                    disabled={pending || editorPending}
-                    onClick={() => void lifecycle("START")}
-                  >
-                    Start Quest
-                  </button>
-                ) : null}
-                {!guided && (
-                  <button
-                    className="action-button action-button--primary"
-                    disabled={pending || editorPending}
-                    onClick={() => void practice()}
-                  >
-                    {pending ? "Working…" : practiceLabel}
-                  </button>
-                )}
-                {!guided &&
-                (journey.lifecycleStatus === "CONCLUDED" ||
-                  journey.lifecycleStatus === "ABANDONED") ? (
-                  <button
-                    className="action-button action-button--secondary"
-                    disabled={pending || editorPending}
-                    onClick={() => void lifecycle("REOPEN")}
-                  >
-                    Reopen Quest
-                  </button>
-                ) : null}
-              </>
-            )}
+            ) : null}
+            <button
+              className="action-button action-button--primary"
+              disabled={pending || editorPending}
+              id="quest-practice"
+              onClick={() => void practice()}
+            >
+              {pending ? "Working…" : practiceLabel}
+            </button>
             {!atlas && <small>This Quest can span multiple practice Sessions.</small>}
           </div>
         )}
@@ -1680,7 +1726,7 @@ export function QuestJourneySurface({
               aria-describedby={requirementId}
               data-stage={atlas ? stage : undefined}
               className={`mec-stage${current ? " is-current" : ""}${atlas ? " atlas-stage-control" : ""}`}
-              disabled={pending || archived || editorPending}
+              disabled={navigationBlocked || archived}
               onClick={() => void chooseStage(stage)}
             >
               {atlas ? (
@@ -1712,8 +1758,8 @@ export function QuestJourneySurface({
         <ObjectivePathNavigation
           path={guided.path}
           step={guided.step}
-          playerId={journey.playerId}
-          revision={progressRevision}
+          progress={pathProgress}
+          blocked={navigationBlocked || archived}
         />
       )}
       {atlas && questDestinations(true)}
@@ -2346,53 +2392,27 @@ export function QuestJourneySurface({
 
       {!atlas && practiceActivity}
 
-      <details className="panel journey-options">
-        <summary>Journey options</summary>
-        <div>
-          {journey.lifecycleStatus === "ACTIVE" ? (
-            <>
-              <button
-                className="action-button action-button--secondary"
-                disabled={pending || editorPending}
-                onClick={() => void lifecycle("CONCLUDE")}
-              >
-                {guided ? "Conclude Objective" : "Conclude Quest"}
-              </button>
-              <button
-                className="text-button"
-                disabled={pending || editorPending}
-                onClick={() => void lifecycle("ABANDON")}
-              >
-                {guided ? "Stop Objective" : "Stop Quest"}
-              </button>
-            </>
-          ) : null}
-          {journey.lifecycleStatus === "SAVED" ? (
-            <button
-              className="text-button"
-              disabled={pending || editorPending}
-              onClick={() => void lifecycle("ABANDON")}
-            >
-              {guided ? "Stop Objective" : "Stop Quest"}
-            </button>
-          ) : null}
-          {!archived ? (
-            <button
-              className="text-button"
-              disabled={pending || editorPending}
-              onClick={() => void lifecycle("ARCHIVE")}
-            >
-              {guided ? "Archive Objective" : "Archive Quest"}
-            </button>
-          ) : null}
-        </div>
-        {journey.lifecycleStatus === "ACTIVE" ? (
-          <p>
-            Conclude when this Journey has reached a useful stopping point. It does not claim
-            mastery.
-          </p>
-        ) : null}
-      </details>
+      <QuestJourneyFooter
+        stage={journey.currentStage}
+        status={journey.lifecycleStatus}
+        guided={Boolean(guided)}
+        disabled={navigationBlocked}
+        practiceHref={
+          guided
+            ? completionStage === journey.currentStage
+              ? "#objective-practice"
+              : undefined
+            : journey.currentStage === "MAP"
+              ? "#quest-practice"
+              : undefined
+        }
+        practiceLabel={
+          guided && journey.currentStage === "CRAFT" ? "Complete Objective" : undefined
+        }
+        objectiveNavigation={objectiveNavigation}
+        onStage={(stage) => void chooseStage(stage)}
+        onLifecycle={(action) => void lifecycle(action)}
+      />
     </section>
   );
 }

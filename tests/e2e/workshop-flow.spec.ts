@@ -596,7 +596,10 @@ test("an introductory Objective records a real clear in Map and opens the next O
   await workspace.getByRole("button", { name: "Record Result" }).click();
   await expect(workspace.getByLabel("Final Result")).toContainText("CLEARED");
   await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
-  await workspace.getByRole("link", { name: "Next Objective" }).click();
+  await page
+    .getByRole("navigation", { name: "Objective navigation", exact: true })
+    .getByRole("link", { name: "Next Objective" })
+    .click();
   await expect(page.getByRole("heading", { name: "Find a Steady Pulse", level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/\/quest\/[0-9a-f-]{36}$/);
 
@@ -615,7 +618,9 @@ test("an introductory Objective records a real clear in Map and opens the next O
   await page.goto(`${path}/objectives/your-first-clean-notes`);
   await expect(page).toHaveURL(firstObjectiveUrl);
   await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
+  const activity = page.getByRole("complementary", { name: "Workspace information" });
+  await activity.getByText("Practice Activity", { exact: true }).click();
+  await expect(activity.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
 });
 
 test("Workshop Codex references toggle without leaving the active stage", async ({ page }) => {

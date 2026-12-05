@@ -1,0 +1,55 @@
+.footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+  padding-block-start: 0.55rem;
+  border-block-start: 1px solid var(--surface-border);
+  overflow-wrap: anywhere;
+}
+
+.actions,
+.optionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  min-width: 0;
+}
+
+.options {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.action,
+.options > summary {
+  min-block-size: var(--touch-target-min, 2.75rem);
+  align-content: center;
+  padding: 0.35rem 0.4rem;
+  color: var(--surface-accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.action {
+  border: 0;
+  background: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.action:disabled,
+.action[aria-disabled="true"] {
+  color: var(--surface-muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.options[open] .optionActions {
+  padding-inline-start: 0.4rem;
+}

@@ -17,28 +17,14 @@ import { startJourneyPractice } from "@/lib/quest/start-journey-practice";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import styles from "./guided-quest-workspace.module.css";
 
-export function ObjectivePathNavigation({
-  path,
-  step,
-  playerId,
-  revision,
-}: {
-  path: LearningPath;
-  step: LearningPathStep;
-  playerId: string;
-  revision: number;
-}) {
+export function useObjectivePathProgress(
+  path: LearningPath | undefined,
+  playerId: string | undefined,
+  revision: number,
+) {
   const [progress, setProgress] = useState<LearningPathProgress | null>(null);
-  const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    const track = strip.current;
-    const item = track?.querySelector('[aria-current="step"]');
-    if (!track || !item) return;
-    const visible = track.getBoundingClientRect();
-    const current = item.getBoundingClientRect();
-    if (current.right > visible.right) track.scrollLeft += current.right - visible.right + 4;
-  }, [step.slug]);
-  useEffect(() => {
+    if (!path || !playerId) return;
     let active = true;
     void readLearningPathProgress(createBrowserSupabaseClient(), playerId, path)
       .then((value) => {
@@ -49,11 +35,32 @@ export function ObjectivePathNavigation({
       active = false;
     };
   }, [path, playerId, revision]);
+  return progress;
+}
+
+export function ObjectivePathNavigation({
+  path,
+  step,
+  progress,
+  blocked,
+}: {
+  path: LearningPath;
+  step: LearningPathStep;
+  progress: LearningPathProgress | null;
+  blocked: boolean;
+}) {
+  const strip = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const track = strip.current;
+    const item = track?.querySelector('[aria-current="step"]');
+    if (!track || !item) return;
+    const visible = track.getBoundingClientRect();
+    const current = item.getBoundingClientRect();
+    if (current.right > visible.right) track.scrollLeft += current.right - visible.right + 4;
+  }, [step.slug]);
 
   const current = path.steps.findIndex((item) => item.slug === step.slug);
   const completed = path.steps.filter((item) => progress?.[item.slug]?.cleared).length;
-  const previous = path.steps[current - 1];
-  const next = path.steps[current + 1];
   const available = (item: LearningPathStep) => canOpenLearningObjective(item, progress ?? {});
 
   return (
@@ -85,8 +92,11 @@ export function ObjectivePathNavigation({
                   : "Available";
           return (
             <li key={item.slug}>
-              {index === current || status === "Locked" ? (
-                <span aria-current={index === current ? "step" : undefined}>
+              {blocked || index === current || status === "Locked" ? (
+                <span
+                  aria-current={index === current ? "step" : undefined}
+                  aria-disabled={blocked || undefined}
+                >
                   {item.title} <small>{status}</small>
                 </span>
               ) : (
@@ -98,26 +108,6 @@ export function ObjectivePathNavigation({
           );
         })}
       </ol>
-      <div className={styles.pathActions}>
-        {previous && available(previous) && (
-          <Link
-            className="text-link"
-            href={learningObjectiveHref(path.slug, previous.slug)}
-            prefetch={false}
-          >
-            ← Previous Objective
-          </Link>
-        )}
-        {next && available(next) && (
-          <Link
-            className="text-link"
-            href={learningObjectiveHref(path.slug, next.slug)}
-            prefetch={false}
-          >
-            Next Objective →
-          </Link>
-        )}
-      </div>
     </nav>
   );
 }
@@ -127,12 +117,14 @@ export function GuidedObjectivePractice({
   recentSessions,
   blocked,
   minimumSeconds,
+  onBusyChange,
   onRecorded,
 }: {
   journey: QuestJourney;
   recentSessions: readonly { id: string; status: string; resultOutcome: string | null }[];
   blocked: boolean;
   minimumSeconds: unknown;
+  onBusyChange: (busy: boolean) => void;
   onRecorded: () => void;
 }) {
   const resumable =
@@ -149,6 +141,8 @@ export function GuidedObjectivePractice({
   const starting = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+  const busy = pending || Boolean(attempt && !recorded);
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
 
   async function start() {
     if (starting.current || blocked) return;
@@ -168,7 +162,12 @@ export function GuidedObjectivePractice({
   }
 
   return (
-    <section className={styles.objectivePractice} aria-label="Objective practice">
+    <section
+      className={styles.objectivePractice}
+      id="objective-practice"
+      tabIndex={-1}
+      aria-label="Objective practice"
+    >
       {error && <p role="alert">Practice could not start. Please try again.</p>}
       {(!attempt || recorded) && (
         <>
@@ -199,6 +198,7 @@ export function GuidedObjectivePractice({
             key={attempt.id}
             sessionId={attempt.id}
             learningPathsEnabled
+            pathNavigation={false}
             onRecorded={() => {
               setRecorded(true);
               onRecorded();

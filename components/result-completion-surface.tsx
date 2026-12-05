@@ -77,10 +77,12 @@ const humanize = (value: string) =>
 export function ResultCompletionSurface({
   sessionId,
   learningPathsEnabled,
+  pathNavigation = true,
   onRecorded,
 }: {
   sessionId: string;
   learningPathsEnabled: boolean;
+  pathNavigation?: boolean;
   onRecorded?: () => void;
 }) {
   const [client] = useState(() => createBrowserSupabaseClient() as unknown as ResultReadClient);
@@ -259,7 +261,7 @@ export function ResultCompletionSurface({
               Return to {guided.path.title}
             </Link>
           )}
-          {next?.kind === "STEP" && (
+          {pathNavigation && next?.kind === "STEP" && (
             <p>
               <Link
                 className="text-link"
@@ -269,7 +271,7 @@ export function ResultCompletionSurface({
               </Link>
             </p>
           )}
-          {next?.kind === "TRAINING" && (
+          {pathNavigation && next?.kind === "TRAINING" && (
             <p>
               <Link className="text-link" href="/training">
                 Continue in Training

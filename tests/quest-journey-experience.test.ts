@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { QuestJourneyFooter } from "@/components/quest-journey-footer";
 import {
   journeyStageContent,
   journeyStatusLabel,
@@ -49,11 +52,28 @@ describe("UX-006 Quest Journey presentation", () => {
     expect(generate).not.toContain("Start Practice");
     expect(surface).toContain('lifecycle("START")');
     expect(surface).toContain("startJourneyPractice");
-    expect(surface).toContain('lifecycle("CONCLUDE")');
-    expect(surface).toContain('lifecycle("ABANDON")');
-    expect(surface).toContain('lifecycle("REOPEN")');
-    expect(surface).toContain('lifecycle("ARCHIVE")');
-    expect(surface).toContain('lifecycle("UNARCHIVE")');
+    expect(surface).toContain("onLifecycle={(action) => void lifecycle(action)}");
+    for (const [status, actions] of [
+      ["SAVED", ["Stop", "Archive"]],
+      ["ACTIVE", ["Conclude", "Stop", "Archive"]],
+      ["ABANDONED", ["Reopen", "Archive"]],
+      ["CONCLUDED", ["Reopen", "Archive"]],
+      ["ARCHIVED", ["Restore"]],
+    ] as const) {
+      const markup = renderToStaticMarkup(
+        createElement(QuestJourneyFooter, {
+          stage: "MAP",
+          status,
+          guided: false,
+          disabled: false,
+          onStage: () => {},
+          onLifecycle: () => {},
+        }),
+      );
+      expect(markup.match(/>(Conclude|Stop|Reopen|Archive|Restore) Quest</g)).toEqual(
+        actions.map((action) => `>${action} Quest<`),
+      );
+    }
   });
 
   it("uses canonical DORIAN_CROSSROADS ingredients and human constraints", () => {
