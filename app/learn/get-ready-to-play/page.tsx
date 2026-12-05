@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DisplayTab } from "@/components/workbook-display-tab";
+import { InteractiveMusicalPlayer } from "@/components/interactive-musical-player";
+import { getFirstNotesLessonExample } from "@/lib/learning-paths/examples";
 import {
   getReadyInstructions,
   getReadyTopics,
@@ -10,8 +11,6 @@ import {
 import { learningPathHref } from "@/lib/learning-paths/href";
 import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
 import { tuningSnapshot } from "@/lib/workbook/document-v1";
-import { frereJacquesOpeningTab } from "@/lib/workbook/frere-jacques";
-import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
 
 import "../first-notes/first-notes.css";
 import "./get-ready.css";
@@ -180,13 +179,7 @@ export default function GetReadyToPlay() {
               <p>
                 Play 0, 2, 4, 0 on the high E string. Repeat the four notes to match the recording.
               </p>
-              <DisplayTab block={frereJacquesOpeningTab()} numberColumns />
-              <audio
-                controls
-                preload="none"
-                src={firstMelodyRecording.src}
-                aria-label={firstMelodyRecording.label}
-              />
+              <InteractiveMusicalPlayer example={getFirstNotesLessonExample("melody")} />
             </div>
           </Topic>
 

@@ -100,7 +100,12 @@ test("Saved and Active Quests remain actionable, archivable, and separate from H
   expect(savedQuestId).toBeTruthy();
   expect(savedQuestId).not.toBe(activeQuestId);
   await openSavedQuest.click();
-  await expect(page.getByText("No Sessions yet.")).toBeVisible();
+  const information = page.getByRole("complementary", { name: "Workspace information" });
+  const activity = information.locator("summary").filter({ hasText: /^Practice Activity/ });
+  const sessions = information.getByRole("region", { name: "Recent Sessions" });
+  await expect(activity).toContainText("0 Sessions");
+  await activity.click();
+  await expect(sessions.getByText("No Sessions yet.")).toBeVisible();
   const libraryLink = page
     .getByRole("navigation", { name: "Quest destinations" })
     .getByRole("link", { name: /Saved Quests/ });
@@ -127,15 +132,21 @@ test("Saved and Active Quests remain actionable, archivable, and separate from H
   await expect(page).toHaveURL(/\/session\/[0-9a-f-]+$/);
   const firstSessionId = new URL(page.url()).pathname.split("/").at(-1)!;
   await page.goto(`/quest/${activeQuestId}`);
-  const sessions = page.getByRole("region", { name: "Recent Sessions" });
-  await expect(sessions.getByText("1 total", { exact: true })).toBeVisible();
+  await expect(activity).toContainText(/\b1 Session\b/);
+  const continuePractice = sessions.getByRole("link", { name: "Continue Practice", exact: true });
+  await expect(continuePractice).toHaveAttribute("href", `/session/${firstSessionId}`);
   await page.getByRole("button", { name: "Practice Again" }).click();
   await expect(page).toHaveURL(/\/session\/[0-9a-f-]+$/);
   const secondSessionId = new URL(page.url()).pathname.split("/").at(-1)!;
   expect(secondSessionId).not.toBe(firstSessionId);
   await page.goto(`/quest/${activeQuestId}`);
-  await expect(sessions.getByText("2 total", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Continue Practice" })).toHaveCount(2);
+  await expect(activity).toContainText("2 Sessions");
+  await expect(continuePractice).toHaveCount(2);
+  for (const sessionId of [firstSessionId, secondSessionId]) {
+    await expect(sessions.locator(`a[href="/session/${sessionId}"]`)).toHaveAccessibleName(
+      "Continue Practice",
+    );
+  }
 
   await page.goto("/history");
   await expect(page.getByText(activeTitle).first()).toBeVisible();

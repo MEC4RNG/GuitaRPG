@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhrasePlayback } from "@/lib/codex/v2/advanced-arpeggio-builder";
+import { claimMusicalPlayback, releaseMusicalPlayback } from "@/lib/music/playback-owner";
 
 type AudioRun = {
   context: AudioContext;
@@ -31,12 +32,14 @@ export function useArpeggioBuilderPlayback() {
   const contextRef = useRef<AudioContext | null>(null);
   const currentRun = useRef<AudioRun | null>(null);
   const generation = useRef(0);
+  const owner = useRef(Symbol("arpeggio builder"));
   const [activeStep, setActiveStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
 
   const releaseAudio = useCallback(() => {
     generation.current++;
+    releaseMusicalPlayback(owner.current);
     const run = currentRun.current;
     if (run) {
       window.clearInterval(run.timer);
@@ -64,6 +67,7 @@ export function useArpeggioBuilderPlayback() {
 
   async function startAudio(schedule: (run: AudioRun) => void) {
     stop();
+    claimMusicalPlayback(owner.current, stop);
     const request = generation.current;
     try {
       const context = contextRef.current ?? new AudioContext();

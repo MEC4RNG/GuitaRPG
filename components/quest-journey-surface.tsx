@@ -13,6 +13,7 @@ import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
 import { LearningPreparationContent } from "@/components/learning-preparation";
 import { getLearningPreparation } from "@/lib/learning-paths/preparation";
+import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 import guidedStyles from "./guided-quest-workspace.module.css";
 import { GuidedQuestActivity } from "@/components/guided-quest-activity";
 import { GuidedQuestBrief } from "@/components/guided-quest-brief";
@@ -156,6 +157,8 @@ export function QuestJourneySurface({
   );
   useLearningObjectiveLocation(guided && detail ? detail.quest.identity.id : null);
   const learningMap = Boolean(guided && detail?.journey.currentStage === "MAP");
+  const currentStage = detail?.journey.currentStage;
+  useEffect(() => stopMusicalPlayback(), [currentStage]);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [toolkitTopicKey, setToolkitTopicKey] = useState<string | null>(null);
   const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
@@ -451,6 +454,7 @@ export function QuestJourneySurface({
   );
   const showingReferences = workspaceReferenceOpen && !showingPreparation;
   function closeReference() {
+    stopMusicalPlayback();
     setReferenceChoice(false);
     referenceTrigger.current?.focus({ preventScroll: true });
   }
@@ -459,11 +463,13 @@ export function QuestJourneySurface({
       closeReference();
       return;
     }
+    stopMusicalPlayback();
     if (activeReference) completePeek(activeReference);
-    setReferenceView("reference");
+    if (referenceView === "preparation") setReferenceView("reference");
     setReferenceChoice(true);
   }
   function closePreparation() {
+    stopMusicalPlayback();
     setReferenceView("reference");
     setReferenceChoice(false);
     preparationTrigger.current?.focus({ preventScroll: true });
@@ -473,6 +479,7 @@ export function QuestJourneySurface({
       closePreparation();
       return;
     }
+    stopMusicalPlayback();
     if (activeReference) completePeek(activeReference);
     setReferenceView("preparation");
     setReferenceChoice(true);
@@ -2363,7 +2370,6 @@ export function QuestJourneySurface({
                   min
                 </p>
                 {guided && <p>{guided.step.connection}</p>}
-                <p>{journeyStatusLabel[journey.lifecycleStatus]}</p>
               </>
             }
             skills={workspaceSkills}

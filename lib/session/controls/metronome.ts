@@ -1,5 +1,6 @@
 import { BPM_MAX, BPM_MIN } from "./runtime";
 import type { SessionStatus } from "../runtime";
+import { claimMusicalPlayback, releaseMusicalPlayback } from "@/lib/music/playback-owner";
 
 const LOOK_AHEAD_MILLISECONDS = 25;
 const SCHEDULE_AHEAD_SECONDS = 0.1;
@@ -9,11 +10,13 @@ export function canRunMetronome(status: SessionStatus, isEnabled: boolean) {
 }
 
 export class BrowserMetronome {
+  private readonly owner = Symbol("practice metronome");
   private context: AudioContext | null = null;
   private scheduler: ReturnType<typeof setInterval> | null = null;
   private nextTickAt = 0;
+  private onHidden?: () => void;
 
-  start(bpm: number) {
+  start(bpm: number, onInterrupted?: () => void) {
     if (!Number.isInteger(bpm) || bpm < BPM_MIN || bpm > BPM_MAX)
       throw new Error(`BPM must be a whole number between ${BPM_MIN} and ${BPM_MAX}`);
     if (typeof window === "undefined") return;
@@ -22,13 +25,25 @@ export class BrowserMetronome {
     if (!AudioContextConstructor) throw new Error("Web Audio is not available in this browser");
 
     this.stop();
+    const interrupt = () => {
+      this.stop();
+      onInterrupted?.();
+    };
+    claimMusicalPlayback(this.owner, interrupt);
     this.context = new AudioContextConstructor();
     void this.context.resume();
     this.nextTickAt = this.context.currentTime;
     this.scheduler = setInterval(() => this.schedule(bpm), LOOK_AHEAD_MILLISECONDS);
+    this.onHidden = () => {
+      if (document.hidden) interrupt();
+    };
+    document.addEventListener("visibilitychange", this.onHidden);
   }
 
   stop() {
+    releaseMusicalPlayback(this.owner);
+    if (this.onHidden) document.removeEventListener("visibilitychange", this.onHidden);
+    this.onHidden = undefined;
     if (this.scheduler) clearInterval(this.scheduler);
     this.scheduler = null;
     if (this.context) void this.context.close();

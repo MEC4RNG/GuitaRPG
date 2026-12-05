@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { getGuidedQuestExamples, type GuidedQuestExample } from "@/lib/learning-paths/examples";
-import { DisplayTab } from "./workbook-display-tab";
-import { WorkbookRecording } from "./workbook-recording";
+import { InteractiveMusicalPlayer } from "./interactive-musical-player";
 import { GuidedExampleSave } from "./guided-example-save";
 import styles from "./guided-quest-reference.module.css";
 
@@ -26,47 +24,6 @@ function firstColumnInstruction(tab: GuidedQuestExample["tab"]) {
   return new Intl.ListFormat("en", { type: "conjunction" }).format(notes);
 }
 
-function RecordingControls({
-  example,
-  examples,
-  onSelectRecording,
-}: {
-  example: GuidedQuestExample;
-  examples: GuidedQuestExample[];
-  onSelectRecording: (id: string) => void;
-}) {
-  const [loop, setLoop] = useState(false);
-  return (
-    <div className={styles.listening} role="region" aria-label="Objective recording">
-      <WorkbookRecording recording={example.recording} loop={loop} />
-      {examples.length > 1 && (
-        <div role="group" aria-label="Choose a musical example" className={styles.choices}>
-          {examples.map((item, index) => (
-            <button
-              key={item.recording.id}
-              type="button"
-              aria-pressed={item.recording.id === example.recording.id}
-              onClick={() => onSelectRecording(item.recording.id)}
-            >
-              {index === 0 ? "Objective example" : item.title}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className={styles.playerActions}>
-        <label className={styles.loop}>
-          <input
-            type="checkbox"
-            checked={loop}
-            onChange={(event) => setLoop(event.target.checked)}
-          />
-          Loop recording
-        </label>
-      </div>
-    </div>
-  );
-}
-
 export function GuidedQuestReference({
   pathSlug,
   version,
@@ -85,14 +42,6 @@ export function GuidedQuestReference({
   if (!example) return null;
 
   const onMap = placement === "map";
-  const controls = (
-    <RecordingControls
-      key={stepSlug}
-      example={example}
-      examples={examples}
-      onSelectRecording={onSelectRecording}
-    />
-  );
   const Heading = onMap ? "h2" : "h3";
   return (
     <section
@@ -103,30 +52,44 @@ export function GuidedQuestReference({
       aria-label="Listening and tablature"
     >
       <Heading className={styles.heading}>{onMap ? "Guitar tab" : "Listen and play"}</Heading>
-      {onMap ? <strong>{example.title}</strong> : controls}
+      <strong>{example.title}</strong>
       <p className={styles.playingTip}>{example.playingTip}</p>
-      <div className={styles.sheet}>
-        <DisplayTab block={example.tab} numberColumns />
-      </div>
-      <details className={styles.guide} open={onMap && stepSlug === "build-two-triads"}>
-        <summary>How to read this tab</summary>
-        <p>
-          Read the numbered columns from left to right. The top line is your thinnest string. The
-          bottom line is your thickest.
-        </p>
-        <p>
-          A number on a string tells you which fret to play. For 0, pluck the open string. Play
-          numbers stacked in one column together and skip the strings left blank. Listen to the
-          recording for the rhythm.
-        </p>
-        <p>In the first column of this example, play {firstColumnInstruction(example.tab)}.</p>
-      </details>
-      {onMap && (
-        <>
-          {controls}
-          <GuidedExampleSave example={example} />
-        </>
-      )}
+      <InteractiveMusicalPlayer
+        key={example.recording.id}
+        example={example}
+        choices={
+          examples.length > 1 && (
+            <div role="group" aria-label="Choose a musical example" className={styles.choices}>
+              {examples.map((item, index) => (
+                <button
+                  key={item.recording.id}
+                  type="button"
+                  aria-pressed={item.recording.id === example.recording.id}
+                  onClick={() => onSelectRecording(item.recording.id)}
+                >
+                  {index === 0 ? "Objective example" : item.title}
+                </button>
+              ))}
+            </div>
+          )
+        }
+        readingGuide={
+          <details className={styles.guide} open={onMap && stepSlug === "build-two-triads"}>
+            <summary>How to read this tab</summary>
+            <p>
+              Read the numbered columns from left to right. The top line is your thinnest string.
+              The bottom line is your thickest.
+            </p>
+            <p>
+              A number on a string tells you which fret to play. For 0, pluck the open string. Play
+              numbers stacked in one column together and skip the strings left blank. Listen for the
+              rhythm.
+            </p>
+            <p>In the first column of this example, play {firstColumnInstruction(example.tab)}.</p>
+          </details>
+        }
+      />
+      {onMap && <GuidedExampleSave example={example} />}
     </section>
   );
 }

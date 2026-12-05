@@ -9,13 +9,6 @@
 .reference[data-placement="map"] {
   scroll-margin-block-start: calc(var(--topbar-height, 4.5rem) + 1rem);
 }
-.playerActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-}
 .reference[data-placement="map"] {
   padding: clamp(1rem, 3vw, 1.6rem);
   border: 1px solid var(--sa-border-subtle, #3b4b54);
@@ -53,51 +46,12 @@
   color: var(--sa-canvas, #101518);
 }
 
-.listening {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.listening figure {
-  min-width: 0;
-  margin: 0;
-}
-
-.listening figcaption {
-  margin-bottom: 0.6rem;
-  font-size: 1.05rem;
-  line-height: 1.35;
-}
-
-.listening audio {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-}
-
 .playingTip,
 .guide p {
   margin: 0;
   max-width: 65ch;
   color: var(--sa-muted, #a8b4ba);
   line-height: 1.5;
-}
-
-.loop {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  justify-self: start;
-  min-height: 2.75rem;
-  cursor: pointer;
-}
-
-.loop input {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0;
-  accent-color: var(--sa-brand, #d6af70);
 }
 
 .sheet {

@@ -3,6 +3,17 @@ import { expectAccessible, expectNoHorizontalOverflow } from "./helpers/accessib
 import { completeGuestOnboarding } from "./helpers/player-flow";
 import { generateQuickQuest } from "../../lib/quest/generator";
 
+async function expectNoPracticeSessions(page: Page) {
+  const information = page.getByRole("complementary", { name: "Workspace information" });
+  const activity = information.locator("summary").filter({ hasText: /^Practice Activity/ });
+  await expect(activity).toContainText("0 Sessions");
+  const sessions = information.getByRole("region", { name: "Recent Sessions" });
+  if (!(await sessions.isVisible())) await activity.click();
+  await expect(
+    sessions.getByText("No Sessions yet. This is activity history, not a measure of ability."),
+  ).toBeVisible();
+}
+
 test("CODEX-V2-A isolated preview keeps navigation and dictionary in place", async ({ page }) => {
   await page.goto("/prototype/codex-v2");
   await expect(page.getByRole("heading", { name: "Explore the musical library." })).toBeVisible();
@@ -1206,9 +1217,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await expect(page.getByRole("textbox", { name: "Workbook page document" })).toContainText(
     "Find home",
   );
-  await expect(
-    page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
-  ).toBeVisible();
+  await expectNoPracticeSessions(page);
   await expectNoHorizontalOverflow(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
@@ -1347,9 +1356,7 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
     await expectNoHorizontalOverflow(page);
   }
   await expectAccessible(page, "F3E narrow Craft editor");
-  await expect(
-    page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
-  ).toBeVisible();
+  await expectNoPracticeSessions(page);
 });
 
 test("F4B filters by musical domain and opens the dictionary from a Skill", async ({ page }) => {
@@ -1573,9 +1580,7 @@ test("F4D browses and saves Quest lessons directly from Codex Peek", async ({ pa
   await expect(fullEditor).toHaveAttribute("href", savedHref!);
   await expectExplorePageCount(page, 1);
   await expect(page).toHaveURL(questUrl);
-  await expect(
-    page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
-  ).toBeVisible();
+  await expectNoPracticeSessions(page);
 });
 
 test("F4E dictionary keeps the selected definition reachable at phone widths", async ({ page }) => {

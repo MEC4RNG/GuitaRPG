@@ -1,6 +1,7 @@
 "use client";
 
 import { CodexActivitySave } from "@/components/codex-activity-save";
+import { claimMusicalPlayback, releaseMusicalPlayback } from "@/lib/music/playback-owner";
 import { ARPEGGIO_FRET_RANGES, type ChordBarActivity } from "@/lib/workbook/chord-bar-activity";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -90,10 +91,12 @@ export function CodexV2ArpeggioSequencer({
   const contextRef = useRef<AudioContext | null>(null);
   const runRef = useRef<AudioRun | null>(null);
   const generationRef = useRef(0);
+  const audioOwner = useRef(Symbol("arpeggio sequencer"));
 
   useEffect(
     () => () => {
       generationRef.current++;
+      releaseMusicalPlayback(audioOwner.current);
       const run = runRef.current;
       if (run) {
         window.clearInterval(run.timer);
@@ -140,6 +143,7 @@ export function CodexV2ArpeggioSequencer({
 
   function stopPlayback(message?: string) {
     generationRef.current++;
+    releaseMusicalPlayback(audioOwner.current);
     const run = runRef.current;
     if (run) {
       window.clearInterval(run.timer);
@@ -202,6 +206,7 @@ export function CodexV2ArpeggioSequencer({
       return;
     }
     const requestId = generationRef.current;
+    claimMusicalPlayback(audioOwner.current, () => stopPlayback("Playback paused."));
     try {
       const context = contextRef.current ?? new AudioContext();
       contextRef.current = context;
@@ -258,6 +263,7 @@ export function CodexV2ArpeggioSequencer({
         loop ? "Playing the 4/4 bar repeatedly. Press Stop to finish." : "Playing one 4/4 bar.",
       );
     } catch {
+      releaseMusicalPlayback(audioOwner.current);
       setPlaying(false);
       setActiveStep(null);
       setAudioStatus(

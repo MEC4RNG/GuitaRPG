@@ -24,6 +24,7 @@ import {
   type WorkshopStage,
 } from "@/lib/workshop/material";
 import { WorkbookDisplay } from "./workbook-display";
+import { WorkbookRecording } from "./workbook-recording";
 import type { WorkbookEditorPage, WorkbookSaveResult } from "./workbook-editor-prototype";
 import { WorkshopWorkbookNavigation } from "./workshop-workbook-navigation";
 import { starterWorkbook } from "@/lib/workbook/frere-jacques";
@@ -152,12 +153,7 @@ function WorkshopReference({
       {material.kind === "melody" && (
         <>
           <NoteStrip frets={[0, 2, 4, 0]} />
-          <audio
-            controls
-            preload="metadata"
-            src={firstMelodyRecording.src}
-            aria-label={firstMelodyRecording.label}
-          />
+          <WorkbookRecording recording={firstMelodyRecording} />
         </>
       )}
       {page && <WorkbookDisplay document={page.document} pageId={page.id} />}

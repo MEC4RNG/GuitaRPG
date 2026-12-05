@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InteractiveMusicalPlayer } from "@/components/interactive-musical-player";
 import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { getFirstNotesLessonExample } from "@/lib/learning-paths/examples";
 import { firstNotesLessons as parts } from "@/lib/learning-paths/first-notes-lessons";
 import { learningPathHref } from "@/lib/learning-paths/href";
 import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
@@ -61,21 +63,10 @@ export default async function FirstNotes({
         <section className="sa-panel first-notes-example" aria-labelledby="first-notes-example">
           <h2 id="first-notes-example">Hear the example</h2>
           <p>{current.listen}</p>
-          <ol className="first-notes-frets" aria-label="Fret numbers in playing order">
-            {current.frets.map((fret, i) => (
-              <li key={i}>
-                <span className="sr-only">Fret </span>
-                {fret}
-              </li>
-            ))}
-          </ol>
           <p>0 means open. The example uses the high E string in standard tuning.</p>
-          <audio
+          <InteractiveMusicalPlayer
             key={current.slug}
-            controls
-            preload="none"
-            src={`/audio/first-notes/${current.slug}.mp3`}
-            aria-label={current.listen}
+            example={getFirstNotesLessonExample(current.slug)}
           />
         </section>
       </div>

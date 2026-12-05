@@ -618,9 +618,12 @@ test("an introductory Objective records a real clear in Map and opens the next O
   await page.goto(`${path}/objectives/your-first-clean-notes`);
   await expect(page).toHaveURL(firstObjectiveUrl);
   await expect(objectiveNav.getByText("1 of 4 complete")).toBeVisible();
-  const activity = page.getByRole("complementary", { name: "Workspace information" });
-  await activity.getByText("Practice Activity", { exact: true }).click();
-  await expect(activity.getByRole("heading", { name: "Recent Sessions" })).toBeVisible();
+  const information = page.getByRole("complementary", { name: "Workspace information" });
+  const activity = information.locator("summary").filter({ hasText: /^Practice Activity/ });
+  await expect(activity).toContainText(/\b1 Session\b/);
+  await activity.click();
+  const recent = information.getByRole("region", { name: "Recent Sessions" });
+  await expect(recent.getByText(/Session result: Cleared/)).toBeVisible();
 });
 
 test("Workshop Codex references toggle without leaving the active stage", async ({ page }) => {

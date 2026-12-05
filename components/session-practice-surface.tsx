@@ -180,7 +180,7 @@ export function SessionPracticeSurface({
   useEffect(() => {
     if (sessionStatus && sessionBpm && canRunMetronome(sessionStatus, metronomeEnabled)) {
       try {
-        metronome.start(sessionBpm);
+        metronome.start(sessionBpm, () => setMetronomeEnabled(false));
       } catch {
         metronome.stop();
       }
@@ -371,7 +371,7 @@ export function SessionPracticeSurface({
                 return;
               }
               try {
-                metronome.start(snapshot.bpm);
+                metronome.start(snapshot.bpm, () => setMetronomeEnabled(false));
                 setMetronomeEnabled(true);
               } catch {
                 metronome.stop();

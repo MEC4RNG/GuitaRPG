@@ -1,13 +1,10 @@
 "use client";
 
+import { useCallback, useRef } from "react";
+import { claimMusicalPlayback, releaseMusicalPlayback } from "@/lib/music/playback-owner";
 import { firstMelodyRecording } from "@/lib/workbook/reference-recording";
 
 import styles from "./workbook-recording.module.css";
-
-// A player may leave a tab or collapse a reference panel while a clip is looping.
-function pauseOnDetach(element: HTMLAudioElement | null) {
-  if (element) return () => element.pause();
-}
 
 export function WorkbookRecording({
   recording = firstMelodyRecording,
@@ -16,6 +13,23 @@ export function WorkbookRecording({
   recording?: typeof firstMelodyRecording;
   loop?: boolean;
 }) {
+  const owner = useRef(Symbol("workbook recording"));
+  const pauseOnDetach = useCallback((element: HTMLAudioElement | null) => {
+    if (!element) return;
+    const token = owner.current;
+    function handleVisibility() {
+      if (document.hidden) {
+        element?.pause();
+        releaseMusicalPlayback(token);
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      element.pause();
+      releaseMusicalPlayback(token);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
   return (
     <figure className={styles.recording}>
       <figcaption>{recording.title}</figcaption>
@@ -25,6 +39,12 @@ export function WorkbookRecording({
         ref={pauseOnDetach}
         preload="metadata"
         loop={loop}
+        onPlay={(event) => {
+          const audio = event.currentTarget;
+          claimMusicalPlayback(owner.current, () => audio.pause());
+        }}
+        onPause={() => releaseMusicalPlayback(owner.current)}
+        onEnded={() => releaseMusicalPlayback(owner.current)}
         src={recording.src}
         aria-label={recording.label}
       >

@@ -14,6 +14,7 @@ import {
 import type { CodexKind } from "@/lib/codex/catalog-v1";
 import { codexQuestRelevance, findCodexPeekEntry } from "@/lib/codex/peek-v1";
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
+import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 
 type PeekContextValue = {
   togglePeek: (reference: QuestCodexReference, trigger: HTMLButtonElement) => void;
@@ -71,6 +72,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const close = useCallback(() => {
+    stopMusicalPlayback();
     const previous = activeReferenceRef.current;
     const origin = triggerRef.current;
     restoreFocus.current = () => {
@@ -126,6 +128,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   }, [open]);
 
   function togglePeek(next: QuestCodexReference, trigger: HTMLButtonElement) {
+    stopMusicalPlayback();
     triggerRef.current = trigger;
     const key = referenceKey(next);
     if (activeReferenceRef.current && referenceKey(activeReferenceRef.current) === key) {

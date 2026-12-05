@@ -5,9 +5,15 @@ type GuitarTab = Extract<WorkbookBlockV1, { type: "guitar_tab" }>;
 export function DisplayTab({
   block,
   numberColumns = false,
+  playback,
 }: {
   block: GuitarTab;
   numberColumns?: boolean;
+  playback?: {
+    activeTabEventId: string | null;
+    selectedTabEventId: string | null;
+    onSelect: (tabEventId: string) => void;
+  };
 }) {
   const lineLength = block.positions_per_line ?? 16;
   const strings = [...block.tuning.strings_low_to_high].reverse();
@@ -38,8 +44,25 @@ export function DisplayTab({
                 <tr>
                   <th scope="col">String</th>
                   {events.map((event) => (
-                    <th scope="col" key={event.id} aria-label={`Column ${event.ordinal + 1}`}>
-                      {event.ordinal + 1}
+                    <th
+                      scope="col"
+                      key={event.id}
+                      aria-label={`Column ${event.ordinal + 1}`}
+                      data-playhead={playback?.activeTabEventId === event.id || undefined}
+                    >
+                      {playback ? (
+                        <button
+                          type="button"
+                          aria-label={`Seek to column ${event.ordinal + 1}`}
+                          aria-current={playback.activeTabEventId === event.id ? "step" : undefined}
+                          aria-pressed={playback.selectedTabEventId === event.id}
+                          onClick={() => playback.onSelect(event.id)}
+                        >
+                          {event.ordinal + 1}
+                        </button>
+                      ) : (
+                        event.ordinal + 1
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -65,7 +88,10 @@ export function DisplayTab({
                             ? note.fret
                             : "";
                     return (
-                      <td key={event.id}>
+                      <td
+                        key={event.id}
+                        data-playing={playback?.activeTabEventId === event.id || undefined}
+                      >
                         <span>{value}</span>
                       </td>
                     );

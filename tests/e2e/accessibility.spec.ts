@@ -473,8 +473,14 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   await page.reload();
   await expect(stages.getByRole("button", { pressed: true })).toHaveAccessibleName(/Craft/i);
   await expect(journeyHeader.locator(".journey-header__stat--stage dd")).toHaveText("Craft");
+  const information = page.getByRole("complementary", { name: "Workspace information" });
+  const activity = information.locator("summary").filter({ hasText: /^Practice Activity/ });
+  await expect(activity).toContainText("0 Sessions");
+  await activity.press("Enter");
   await expect(
-    page.getByText("No Sessions yet. This is activity history, not a measure of ability."),
+    information
+      .getByRole("region", { name: "Recent Sessions" })
+      .getByText("No Sessions yet. This is activity history, not a measure of ability."),
   ).toBeVisible();
 });
 

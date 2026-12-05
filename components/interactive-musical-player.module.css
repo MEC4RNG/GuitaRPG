@@ -1,0 +1,129 @@
+.player,
+.controls,
+.row > label,
+.tempo > label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.player {
+  gap: 0.7rem;
+}
+
+.controls {
+  align-content: start;
+  gap: 0.55rem;
+}
+
+.controls audio {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.row,
+.tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.45rem 0.7rem;
+}
+
+.row > label,
+.tempo > label {
+  flex: 0 1 auto;
+  font-size: 0.875rem;
+}
+
+.controls :is(button, input[type="number"], select) {
+  min-height: 2.75rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.38rem;
+  background: var(--surface-panel);
+  color: var(--surface-text);
+  font: inherit;
+}
+
+.controls button {
+  cursor: pointer;
+}
+
+.controls button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.controls button[aria-pressed="true"] {
+  border-color: var(--surface-accent);
+  font-weight: 650;
+}
+
+.controls input[type="number"] {
+  width: 5rem;
+}
+
+.controls input[type="range"] {
+  max-width: 100%;
+  min-height: 2.1rem;
+  accent-color: var(--surface-accent);
+}
+
+.row > .check {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--surface-accent);
+}
+
+.status {
+  margin: 0;
+  color: var(--surface-muted);
+  font-size: 0.875rem;
+}
+
+.tabFrame {
+  max-block-size: 26rem;
+  overflow: auto;
+  overscroll-behavior-block: contain;
+}
+
+.tabFrame :global(.workbook-display-tab) th button {
+  min-width: 2.25rem;
+  min-height: 2.75rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.tabFrame :global(.workbook-display-tab) th button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px #26484d;
+  font-weight: 700;
+}
+
+.tabFrame :global(.workbook-display-tab) th button[aria-current="step"] {
+  color: #17292b;
+  background: #dfd1a9;
+  box-shadow: inset 0 0 0 2px #3b514d;
+  font-weight: 750;
+}
+
+.tabFrame :global(.workbook-display-tab) td[data-playing] {
+  background: #e4d9bb;
+  box-shadow: inset 2px 0 #465750;
+}
+
+@media (max-width: 36rem) {
+  .tabFrame {
+    max-block-size: min(26rem, 54dvh);
+  }
+}

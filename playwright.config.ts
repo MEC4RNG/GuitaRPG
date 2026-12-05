@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.E2E_PORT ?? 3000);
 const externalBaseURL = process.env.E2E_BASE_URL;
 const baseURL = externalBaseURL ?? `http://127.0.0.1:${port}`;
+const musicalPlayerSpec = "**/interactive-musical-player.spec.ts";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -22,6 +23,7 @@ export default defineConfig({
     {
       name: "mobile-chromium",
       testMatch: [
+        musicalPlayerSpec,
         "**/workshop-flow.spec.ts",
         "**/core-loop.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
@@ -37,6 +39,7 @@ export default defineConfig({
     {
       name: "firefox",
       testMatch: [
+        musicalPlayerSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -48,6 +51,7 @@ export default defineConfig({
     {
       name: "webkit",
       testMatch: [
+        musicalPlayerSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -59,6 +63,7 @@ export default defineConfig({
     {
       name: "small-phone",
       testMatch: [
+        musicalPlayerSpec,
         "**/responsive.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -69,12 +74,18 @@ export default defineConfig({
     },
     {
       name: "tablet",
-      testMatch: ["**/responsive.spec.ts", "**/quest-journey.spec.ts", "**/quest-library.spec.ts"],
+      testMatch: [
+        musicalPlayerSpec,
+        "**/responsive.spec.ts",
+        "**/quest-journey.spec.ts",
+        "**/quest-library.spec.ts",
+      ],
       use: { ...devices["iPad (gen 7)"] },
     },
     {
       name: "mobile-webkit",
       testMatch: [
+        musicalPlayerSpec,
         "**/advanced-arpeggio-builder.spec.ts",
         "**/workshop-flow.spec.ts",
         "**/codex-workbook-activities.spec.ts",
@@ -89,7 +100,7 @@ export default defineConfig({
     },
     {
       name: "mobile-landscape",
-      testMatch: ["**/workbook-prototype.spec.ts"],
+      testMatch: [musicalPlayerSpec, "**/workbook-prototype.spec.ts"],
       grep: /uses mobile landscape/,
       use: { ...devices["Pixel 7 landscape"] },
     },
