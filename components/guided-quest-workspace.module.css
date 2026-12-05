@@ -3,7 +3,6 @@
 }
 
 .pathNavigation,
-.objectiveSkill,
 .objectiveLesson,
 .objectivePractice {
   display: grid;
@@ -12,8 +11,7 @@
   overflow-wrap: anywhere;
 }
 
-.pathNavigation,
-.objectiveSkill {
+.pathNavigation {
   padding: 0.75rem;
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-sm);
@@ -70,14 +68,21 @@
   gap: 0.25rem;
 }
 
-.objectiveSkill {
-  align-self: start;
-  gap: 0.3rem;
+.primaryReference {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  padding-block: 0.3rem;
 }
 
-.objectiveSkill h2 {
-  margin: 0;
-  font-size: 1.15rem;
+.primaryReference > span {
+  font-size: 0.8rem;
+  color: var(--surface-muted);
+}
+
+.recentSessions h2 {
+  margin-block: 0 0.4rem;
+  font-size: 1rem;
 }
 
 .objectivePractice > button {
@@ -438,11 +443,7 @@
   .workspace.workspace[data-reference-open="true"] {
     grid-template-columns: clamp(12.5rem, 19cqi, 17rem) minmax(0, 1fr) clamp(14rem, 23cqi, 21rem);
   }
-  .workspace > .rail {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .workspace > .objectiveSkill {
+  .workspace > [data-workspace-information] {
     grid-column: 1;
     grid-row: 1;
   }
@@ -454,7 +455,7 @@
     grid-column: 3;
     grid-row: 1;
   }
-  .workspace > .rail,
+  .workspace > [data-workspace-information],
   .workspace > .panel {
     position: sticky;
     top: calc(var(--topbar-height, 4.5rem) + 0.5rem);
@@ -481,11 +482,8 @@
     padding-block: 0.25rem;
     line-height: 1.25;
   }
-  .objectiveSkill {
-    gap: 0.15rem;
-  }
   .shortcuts.shortcuts {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
   .shortJumpLabel {
     display: inline;

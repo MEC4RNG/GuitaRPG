@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { QuestComponentRail } from "./quest-component-rail";
+import { QuestWorkspaceInformation } from "./quest-workspace-information";
 import { QuestComponentSave } from "./quest-component-save";
 import { useLearningObjectiveLocation } from "./learning-objective-location";
 import { componentExplorePages } from "@/lib/workbook/quest-component";
@@ -57,6 +58,7 @@ import {
   type JourneyRpcClient,
 } from "@/lib/quest/journey-repository";
 import {
+  humanizeQuestValue,
   journeyStageContent,
   journeyStatusLabel,
   questConstraintText,
@@ -168,6 +170,7 @@ export function QuestJourneySurface({
   );
   const preparationTrigger = useRef<HTMLButtonElement>(null);
   const preparationPanel = useRef<HTMLElement>(null);
+  const referenceTrigger = useRef<HTMLButtonElement>(null);
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
   const [learningFocus, setLearningFocus] = useState<{
     title: string;
@@ -425,9 +428,24 @@ export function QuestJourneySurface({
   };
   const notesPanel = atlas && journey.currentStage !== "MAP";
   const preparation = atlas && guided && getLearningPreparation(guided.path.slug, guided.step.slug);
+  const workspaceReferenceOpen = referenceOpen && !activeReference;
   const showingPreparation = Boolean(
-    referenceOpen && referenceView === "preparation" && preparation,
+    workspaceReferenceOpen && referenceView === "preparation" && preparation,
   );
+  const showingReferences = workspaceReferenceOpen && !showingPreparation;
+  function closeReference() {
+    setReferenceChoice(false);
+    referenceTrigger.current?.focus({ preventScroll: true });
+  }
+  function toggleReferences() {
+    if (showingReferences) {
+      closeReference();
+      return;
+    }
+    if (activeReference) completePeek(activeReference);
+    setReferenceView("reference");
+    setReferenceChoice(true);
+  }
   function closePreparation() {
     setReferenceView("reference");
     setReferenceChoice(false);
@@ -438,6 +456,7 @@ export function QuestJourneySurface({
       closePreparation();
       return;
     }
+    if (activeReference) completePeek(activeReference);
     setReferenceView("preparation");
     setReferenceChoice(true);
     requestAnimationFrame(() => {
@@ -1001,9 +1020,17 @@ export function QuestJourneySurface({
         id={atlas ? "atlas-quest-inspector" : undefined}
         tabIndex={atlas ? -1 : undefined}
         className={`panel journey-practice${atlas ? ` ${guidedStyles.panel}` : ""}`}
-        hidden={atlas && !referenceOpen}
+        hidden={atlas && !showingReferences}
         aria-labelledby="journey-practice-title"
+        onKeyDown={(event) => {
+          if (atlas && event.key === "Escape") closeReference();
+        }}
       >
+        {atlas && (
+          <button type="button" className="text-link" onClick={closeReference}>
+            Close references
+          </button>
+        )}
         {notesPanel && journey.currentStage !== "MAP" ? (
           <>
             <h2 id="journey-practice-title">Notes and references</h2>
@@ -1023,7 +1050,7 @@ export function QuestJourneySurface({
                 Notes
               </button>
             </div>
-            {referenceOpen &&
+            {showingReferences &&
               referenceView === "reference" &&
               !referencePage &&
               guidedReference && <GuidedQuestReference {...guidedReference} placement="panel" />}
@@ -1070,7 +1097,7 @@ export function QuestJourneySurface({
             </h2>
           </>
         )}
-        {atlas && referenceOpen && referenceView === "reference" && referencePage && (
+        {atlas && showingReferences && referenceView === "reference" && referencePage && (
           <section
             className={guidedStyles.pageReference}
             id="quest-page-reference"
@@ -1291,6 +1318,183 @@ export function QuestJourneySurface({
     );
   }
 
+  const practiceActivity = (
+    <section
+      className={atlas ? guidedStyles.recentSessions : "panel journey-sessions"}
+      aria-labelledby="quest-sessions-title"
+    >
+      <div className="journey-section-heading">
+        <div>
+          {!atlas && <p className="eyebrow">PRACTICE ACTIVITY</p>}
+          <h2 id="quest-sessions-title">Recent Sessions</h2>
+        </div>
+        {!atlas && <strong>{detail.sessionCount} total</strong>}
+      </div>
+      {!detail.recentSessions.length ? (
+        <p>No Sessions yet. This is activity history, not a measure of ability.</p>
+      ) : (
+        <ul className="quest-session-list">
+          {detail.recentSessions.map((session) => {
+            const action = sessionAction(session);
+            return (
+              <li key={session.id}>
+                <div>
+                  <strong>
+                    {session.status === "ENDED"
+                      ? "Ended"
+                      : session.status === "ACTIVE"
+                        ? "In progress"
+                        : "Paused"}
+                  </strong>
+                  <span>
+                    {dateTime(session.startedAt)}
+                    {session.resultOutcome
+                      ? ` · Session result: ${session.resultOutcome[0] + session.resultOutcome.slice(1).toLowerCase()}`
+                      : ""}
+                  </span>
+                </div>
+                <Link className="text-link" href={action.href}>
+                  {action.label}
+                </Link>
+                <Link
+                  className="text-link"
+                  href={workbookContextHref(questId, journey.currentStage, "APPLIES_TO", {
+                    sessionId: session.id,
+                  })}
+                >
+                  Session Workbook
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+  const workspaceSkills = (
+    <>
+      <aside className={guidedStyles.primaryReference} aria-label="Primary Skill">
+        <span>Primary Skill</span>
+        <CodexReferenceLink reference={withLearning(references.primarySkill)} />
+      </aside>
+      <dl className="journey-detail-list">
+        {[
+          { label: "Supporting Skills", entries: references.secondarySkills },
+          { label: "Required Techniques", entries: references.requiredTechniques },
+          { label: "Concepts", entries: references.concepts },
+        ].map(({ label, entries }) =>
+          entries.length ? (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <CodexReferenceList references={entries.map(withLearning)} />
+              </dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+      {atlas && railTopic && !learningMap && (
+        <QuestComponentRail
+          key={journey.currentStage}
+          stage={journey.currentStage}
+          objective={Boolean(guided)}
+          topics={railTopics}
+          current={railTopic}
+          activePageId={compactPageOpen ? activeExplorePageId : null}
+          blocked={pending || (journey.currentStage !== "CRAFT" && editorPending)}
+          readOnly={archived}
+          pagesFor={pagesFor}
+          renderAdd={(topic) => componentSave(topic, "add")}
+          onSelect={(topic) => {
+            setReferencePageId(null);
+            if (journey.currentStage === "CRAFT") setToolkitTopicKey(topic.key);
+            else if (archived) setSelectedTopicKey(topic.key);
+            else selectActivity(topic.key, "foundational");
+          }}
+          onOpenPage={openComponentPage}
+          order={orderedModuleKeys}
+          onReorder={(keys) => void persistModuleOrder(keys)}
+          onReset={
+            orderedModuleKeys.some((key, index) => key !== suggestedModules[index]?.slug)
+              ? () => void persistModuleOrder(suggestedModules.map((item) => item.slug))
+              : undefined
+          }
+          unassigned={journey.currentStage === "MAP" ? null : unassignedPages}
+        >
+          {selectedTopic && !archived && (
+            <div className={guidedStyles.activityPicker} aria-label="Your activity">
+              <h3>Your activity</h3>
+              <label>
+                Activity level
+                <select
+                  value={mapLevel}
+                  disabled={pending || archived || editorPending}
+                  onChange={(event) =>
+                    selectActivity(selectedTopic.key, event.target.value as LearningLevel)
+                  }
+                >
+                  {learningLevels.map((level) => (
+                    <option key={level.id} value={level.id}>
+                      {level.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Learning activity
+                <select
+                  value={focusedLesson?.moduleId ?? ""}
+                  disabled={pending || archived || editorPending}
+                  onChange={(event) =>
+                    selectActivity(
+                      selectedTopic.key,
+                      mapLevel,
+                      mapLevelLessons.find((lesson) => lesson.id === event.target.value),
+                    )
+                  }
+                >
+                  <option value="">Explore ingredient freely</option>
+                  {mapLevelLessons.map((lesson) => (
+                    <option key={lesson.id} value={lesson.id}>
+                      {lesson.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </QuestComponentRail>
+      )}
+    </>
+  );
+  const workspaceRequirements = (
+    <>
+      <p>Difficulty level {quest.difficulty_profile.declared_overall_demand}</p>
+      {guided && completionStage && (
+        <p>Complete the Objective in {journeyStageContent[completionStage].label}.</p>
+      )}
+      {(guided?.step.criteria ?? quest.objective.criteria).length > 0 && (
+        <ul className="journey-list">
+          {guided
+            ? guided.step.criteria.map((criterion) => (
+                <li key={criterion.metric}>{criterion.label}</li>
+              ))
+            : quest.objective.criteria.map((criterion) => (
+                <li key={criterion.metric}>{questCriterionLabel(criterion)}</li>
+              ))}
+        </ul>
+      )}
+      {constraints.length > 0 && (
+        <ul className="journey-list">
+          {constraints.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+      <CodexReferenceList references={references.constraints} />
+    </>
+  );
+
   const questOverview = (
     <dl
       className="journey-header__status-strip"
@@ -1378,7 +1582,7 @@ export function QuestJourneySurface({
         {!atlas && questOverview}
         <div className="journey-header__intro">
           <h1 id="quest-journey-title">{guided?.step.title ?? quest.identity.title}</h1>
-          <p>{guided?.step.goal ?? quest.objective.summary}</p>
+          {!atlas && <p>{guided?.step.goal ?? quest.objective.summary}</p>}
           {atlas && <AtlasQuestIdentity quest={quest} journeyHeader />}
         </div>
         {!atlas && (
@@ -1544,22 +1748,18 @@ export function QuestJourneySurface({
             <span className={guidedStyles.shortJumpLabel}>Workspace</span>
           </a>
           <button
+            ref={referenceTrigger}
             type="button"
             className={`action-button action-button--secondary ${guidedStyles.toggle}`}
-            aria-expanded={referenceOpen}
+            aria-expanded={showingReferences}
             aria-controls="atlas-quest-inspector"
-            onClick={() => {
-              if (showingPreparation) {
-                setReferenceView("reference");
-                setReferenceChoice(true);
-              } else setReferenceChoice(!referenceOpen);
-            }}
+            onClick={toggleReferences}
           >
             {notesPanel
-              ? referenceOpen
+              ? showingReferences
                 ? "Hide notes and references"
                 : "Show notes and references"
-              : referenceOpen
+              : showingReferences
                 ? guided
                   ? "Hide linked pages"
                   : "Hide Quest references"
@@ -1583,91 +1783,9 @@ export function QuestJourneySurface({
       ) : null}
       <div
         className={`journey-layout${atlas ? ` ${guidedStyles.workspace}` : ""}`}
-        data-reference-open={atlas ? referenceOpen : undefined}
+        data-reference-open={atlas ? workspaceReferenceOpen : undefined}
         data-learning-map={learningMap || undefined}
       >
-        {learningMap && guided && (
-          <aside className={guidedStyles.objectiveSkill} aria-label="Primary Skill">
-            <p className="eyebrow">Primary Skill</p>
-            <h2>
-              <CodexReferenceLink reference={withLearning(references.primarySkill)} />
-            </h2>
-            <p>{guided.step.connection}</p>
-          </aside>
-        )}
-        {atlas && railTopic && !learningMap && (
-          <QuestComponentRail
-            key={journey.currentStage}
-            stage={journey.currentStage}
-            objective={Boolean(guided)}
-            topics={railTopics}
-            current={railTopic}
-            activePageId={compactPageOpen ? activeExplorePageId : null}
-            blocked={pending || (journey.currentStage !== "CRAFT" && editorPending)}
-            readOnly={archived}
-            pagesFor={pagesFor}
-            renderAdd={(topic) => componentSave(topic, "add")}
-            onSelect={(topic) => {
-              setReferencePageId(null);
-              if (journey.currentStage === "CRAFT") setToolkitTopicKey(topic.key);
-              else if (archived) setSelectedTopicKey(topic.key);
-              else selectActivity(topic.key, "foundational");
-            }}
-            onOpenPage={openComponentPage}
-            order={orderedModuleKeys}
-            onReorder={(keys) => void persistModuleOrder(keys)}
-            onReset={
-              orderedModuleKeys.some((key, index) => key !== suggestedModules[index]?.slug)
-                ? () => void persistModuleOrder(suggestedModules.map((item) => item.slug))
-                : undefined
-            }
-            unassigned={journey.currentStage === "MAP" ? null : unassignedPages}
-          >
-            {selectedTopic && !archived && (
-              <div className={guidedStyles.activityPicker} aria-label="Your activity">
-                <h3>Your activity</h3>
-                <label>
-                  Activity level
-                  <select
-                    value={mapLevel}
-                    disabled={pending || archived || editorPending}
-                    onChange={(event) =>
-                      selectActivity(selectedTopic.key, event.target.value as LearningLevel)
-                    }
-                  >
-                    {learningLevels.map((level) => (
-                      <option key={level.id} value={level.id}>
-                        {level.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Learning activity
-                  <select
-                    value={focusedLesson?.moduleId ?? ""}
-                    disabled={pending || archived || editorPending}
-                    onChange={(event) =>
-                      selectActivity(
-                        selectedTopic.key,
-                        mapLevel,
-                        mapLevelLessons.find((lesson) => lesson.id === event.target.value),
-                      )
-                    }
-                  >
-                    <option value="">Explore ingredient freely</option>
-                    {mapLevelLessons.map((lesson) => (
-                      <option key={lesson.id} value={lesson.id}>
-                        {lesson.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
-          </QuestComponentRail>
-        )}
-        {atlas && inspector}
         <section
           id={atlas ? "atlas-quest-canvas" : undefined}
           ref={canvasRef}
@@ -1686,7 +1804,7 @@ export function QuestJourneySurface({
           {learningMap && guided ? (
             <div className={guidedStyles.objectiveLesson}>
               {guidedReference && <GuidedQuestReference {...guidedReference} placement="map" />}
-              <GuidedQuestBrief step={guided.step} />
+              <GuidedQuestBrief step={guided.step} showCriteria={!atlas} />
               {objectivePractice}
             </div>
           ) : journey.currentStage === "MAP" ? (
@@ -2165,7 +2283,7 @@ export function QuestJourneySurface({
           ) : null}
           {guided && !learningMap && completionStage === journey.currentStage && (
             <div className={guidedStyles.objectiveLesson}>
-              <GuidedQuestBrief step={guided.step} />
+              <GuidedQuestBrief step={guided.step} showCriteria={!atlas} />
               {objectivePractice}
             </div>
           )}
@@ -2189,10 +2307,30 @@ export function QuestJourneySurface({
           ) : null}
         </section>
 
-        {!atlas && inspector}
+        {atlas && (
+          <QuestWorkspaceInformation
+            objective={
+              <>
+                <p>{guided?.step.goal ?? quest.objective.summary}</p>
+                <p>
+                  {humanizeQuestValue(quest.purpose.reason)} · {quest.execution.estimated_minutes}{" "}
+                  min
+                </p>
+                {guided && <p>{guided.step.connection}</p>}
+                <p>{journeyStatusLabel[journey.lifecycleStatus]}</p>
+              </>
+            }
+            skills={workspaceSkills}
+            requirements={workspaceRequirements}
+            practiceActivity={practiceActivity}
+            sessionCount={detail.sessionCount}
+            activeSession={detail.recentSessions.some((session) => session.status !== "ENDED")}
+          />
+        )}
+        {inspector}
       </div>
 
-      {constraints.length ? (
+      {!atlas && constraints.length ? (
         <details className="panel journey-requirements">
           <summary>{guided ? "Objective requirements" : "Quest requirements"}</summary>
           <ul className="journey-list">
@@ -2206,54 +2344,7 @@ export function QuestJourneySurface({
         </details>
       ) : null}
 
-      <section className="panel journey-sessions" aria-labelledby="quest-sessions-title">
-        <div className="journey-section-heading">
-          <div>
-            <p className="eyebrow">PRACTICE ACTIVITY</p>
-            <h2 id="quest-sessions-title">Recent Sessions</h2>
-          </div>
-          <strong>{detail.sessionCount} total</strong>
-        </div>
-        {!detail.recentSessions.length ? (
-          <p>No Sessions yet. This is activity history, not a measure of ability.</p>
-        ) : (
-          <ul className="quest-session-list">
-            {detail.recentSessions.map((session) => {
-              const action = sessionAction(session);
-              return (
-                <li key={session.id}>
-                  <div>
-                    <strong>
-                      {session.status === "ENDED"
-                        ? "Ended"
-                        : session.status === "ACTIVE"
-                          ? "In progress"
-                          : "Paused"}
-                    </strong>
-                    <span>
-                      {dateTime(session.startedAt)}
-                      {session.resultOutcome
-                        ? ` · Session result: ${session.resultOutcome[0] + session.resultOutcome.slice(1).toLowerCase()}`
-                        : ""}
-                    </span>
-                  </div>
-                  <Link className="text-link" href={action.href}>
-                    {action.label}
-                  </Link>
-                  <Link
-                    className="text-link"
-                    href={workbookContextHref(questId, journey.currentStage, "APPLIES_TO", {
-                      sessionId: session.id,
-                    })}
-                  >
-                    Session Workbook
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {!atlas && practiceActivity}
 
       <details className="panel journey-options">
         <summary>Journey options</summary>

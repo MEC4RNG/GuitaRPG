@@ -1,0 +1,64 @@
+.information {
+  display: grid;
+  align-self: start;
+  gap: 0.65rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group,
+.practice {
+  min-width: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-panel);
+}
+
+.group > details + details {
+  border-top: 1px solid var(--surface-border);
+}
+
+.group > details > summary,
+.practice > summary {
+  min-block-size: var(--touch-target-min, 2.75rem);
+  align-content: center;
+  padding: 0.55rem 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.group > details > summary::marker,
+.practice > summary::marker {
+  color: var(--surface-accent);
+}
+
+.body {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0 0.7rem 0.75rem;
+}
+
+.practiceLabel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
+  flex-wrap: wrap;
+}
+
+.practiceLabel small {
+  color: var(--surface-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.practice :global(.journey-section-heading) {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.practice :global(.quest-session-list li) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  padding-block: 0.5rem;
+}
