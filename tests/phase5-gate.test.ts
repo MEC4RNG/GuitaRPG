@@ -170,7 +170,7 @@ describe("P5-GATE-001 durable Phase 5 invariants", () => {
         expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
         expect(state.execution_status).toBe(
           state.active_ticket.id === "SU-INT-001"
-            ? "SU_INT_001_IN_PROGRESS"
+            ? "SU_INT_001_M2_STAGING_ACCEPTED"
             : "SU_LP_004_IN_PROGRESS",
         );
         return;

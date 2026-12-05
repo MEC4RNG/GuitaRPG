@@ -248,12 +248,23 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
         });
         expect(state.last_terminal_ticket.id).toBe("SU-EDU-003");
         expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
-        expect(state.execution_status).toBe("SU_INT_001_IN_PROGRESS");
+        expect(state.execution_status).toBe("SU_INT_001_M2_STAGING_ACCEPTED");
         expect(state).toMatchObject({
           integration_reviews: {
             guided_learning: { id: "SU-LP-004", owner_acceptance: "PENDING" },
             codex_remediation: { id: "SU-CODEX-VAL-002", owner_acceptance: "PENDING" },
-            m2_hosted_preview_authorized: false,
+            m2_hosted_preview_authorized: true,
+            m2_staging_verification: {
+              owner_acceptance: "ACCEPTED",
+              accepted_date: "2026-12-04",
+              accepted_commit: "7468a945da77bb3b56705c52ec4b906c2d204f85",
+            },
+            m3_private_beta: {
+              checklist_status: "PREPARED",
+              checklist: "docs/tickets/SU-BETA-READINESS-001.md",
+              release_authorized: false,
+              tester_invitations_authorized: false,
+            },
           },
           protected_closeout: {
             id: "JRN-004",
@@ -261,6 +272,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
             next_ticket: { id: "JRN-005", authorized_to_start: false },
           },
         });
+        expect(read("docs/tickets/SU-BETA-READINESS-001.md")).toContain("G09");
         return;
       }
       if (state.active_ticket.id === "SU-LP-004") {
