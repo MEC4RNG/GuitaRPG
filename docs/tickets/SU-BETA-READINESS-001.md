@@ -1,6 +1,6 @@
 # SU-BETA-READINESS-001 — M3 private beta readiness checklist
 
-**Current decision — Hold invitations.** The owner accepted the M2 staging verification. The M3 checklist is open. A participant endpoint, release scope, and invitations require a separate owner decision. The shared beta and production stay outside this preparation.
+**Current decision — Hold invitations.** The owner accepted the M2 staging verification and, on December 4, 2026, the M3 hosted Workbook recovery and tenant-isolation results for `7468a94`. The pre-beta gates below remain open for the participant rollout. A participant endpoint, release scope, and invitations require a separate owner decision. [M3 staging acceptance](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md#owner-acceptance)
 
 The technical starting point is commit `7468a945da77bb3b56705c52ec4b906c2d204f85` on `codex/su-int-001-learning-foundation`. Vercel verified it in a protected Preview backed by `guitarpg-staging` (`vwvuaasgczsmeskhjrsb`). The M2 smoke test verified a real guest clear, a fresh passwordless email on the same Preview host, and recovery of the original Player and Objective. [Protected owner Preview](https://guitarpg-git-codex-su-int-001-le-ffcf9c-pauls-projects-c365bf51.vercel.app/learn/paths/first-notes) · [Vercel deployment](https://vercel.com/pauls-projects-c365bf51/guitarpg/CzMcawoXH9GCvYWrfX4WuxbPzgbb) · [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md)
 
@@ -20,13 +20,13 @@ The technical starting point is commit `7468a945da77bb3b56705c52ec4b906c2d204f85
 
 ### G03 — Identity and persistence
 
-**Passed on the protected staging Preview.** M2 verified the original Player, Journey, and saved Objective clear after a fresh email sign-in. M3 verified that a fresh sign-in after sign-out restored the same staging Player and its exact private Workbook page, including the note and fret-7 tablature after a full reload. Participant-target validation remains open. [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md) · [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
+**Staging Workbook recovery accepted.** M2 verified the original Player, Journey, and saved Objective clear after a fresh email sign-in. M3 verified that a fresh sign-in after sign-out restored the same staging Player and its exact private Workbook page, including the note and fret-7 tablature after a full reload. Participant-target validation remains open. [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md) · [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
 
 - [ ] On the exact participant target, confirm that the planned email configuration can deliver to an authorized synthetic mailbox representative of the cohort. Verify the same-host callback, same-Player recovery, and successful reopening of the saved Objective and Workbook after sign-out. Record results with account identifiers and email links omitted.
 
 ### G04 — Security and privacy
 
-**Partial evidence.** The protected owner Preview denied access without Vercel authentication. On its staging backend, a second synthetic guest could read its own page. Seven exact reads of the first Player’s records returned no rows, and three normal writes against those records were rejected. The owner’s saved fixture stayed unchanged. Participant-target, credential, privacy, deletion, and support evidence remain open. [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
+**Staging tenant isolation accepted.** The protected owner Preview denied access without Vercel authentication. On its staging backend, a second synthetic guest could read its own page. Seven exact reads of the first Player’s records returned no rows, and three normal writes against those records were rejected. The owner’s saved fixture stayed unchanged. Participant-target isolation and access, credential checks, privacy, deletion, and support evidence remain open. [M3 hosted check receipt](../../../su-int-001-evidence/m3/M3-HOSTED-WORKBOOK-AND-ISOLATION.md)
 
 - [ ] Verify denial of cross-tenant reads and writes for Objectives, Workbooks, and private records using two separately authorized synthetic Players on the participant target. Verify signed-out access controls and exercise the approved deletion and support process.
 - [ ] Run the repository credential checks for the exact candidate and inspect the built client and evidence for secret exposure. Record the check results.

@@ -45,6 +45,12 @@
     "m3_private_beta": {
       "checklist_status": "PREPARED",
       "checklist": "docs/tickets/SU-BETA-READINESS-001.md",
+      "staging_checks": {
+        "workbook_recovery": "ACCEPTED",
+        "tenant_isolation": "ACCEPTED",
+        "accepted_date": "2026-12-04",
+        "accepted_commit": "7468a945da77bb3b56705c52ec4b906c2d204f85"
+      },
       "release_authorized": false,
       "tester_invitations_authorized": false
     }
