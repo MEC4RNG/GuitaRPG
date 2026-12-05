@@ -8,7 +8,7 @@ The technical starting point is commit `7468a945da77bb3b56705c52ec4b906c2d204f85
 
 ### G01 — Consolidated candidate
 
-**Technical evidence verified for M2.** The integrated SHA, protected origin, staging project, and 27 of 27 staging migrations were verified. [Local validation receipt](../../../su-int-001-evidence/SU-INT-001.md) · [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md)
+**Participant proposal prepared for review.** The integrated SHA, protected owner origin, staging project, and 27 of 27 staging migrations were verified in M2. The participant build, deployment, and database ref remain open. [G01 and G07 proposal](SU-BETA-READINESS-001-PREVIEW.md#g01--candidate-and-staging-database) · [Local validation receipt](../../../su-int-001-evidence/SU-INT-001.md) · [M2 receipt](../../../su-int-001-evidence/m2/SU-INT-001-M2.md)
 
 - [ ] Pin the exact separately designated participant SHA, HTTPS origin, environment, staging database and effective feature flags. Attach the matching checks and the prior verified deployment or access withdrawal procedure. Recheck the affected gates for any candidate or environment change.
 
@@ -47,7 +47,7 @@ The technical starting point is commit `7468a945da77bb3b56705c52ec4b906c2d204f85
 
 ### G07 — Publication scope
 
-**Open.** The M2 owner Preview uses the Vercel Preview gates and contains a draft Codex review surface. A local Atlas-only run separately demonstrated Learning Paths with Codex drafts disabled. [Gate evidence](../../../su-int-001-evidence/learning-codex-validation.md)
+**Participant scope prepared for review.** The M2 owner Preview exposes draft Codex. The proposed participant Preview requires a server-side content gate, a protected deployment with named access, and owner approval of the feature list and rollback plan. [G01 and G07 proposal](SU-BETA-READINESS-001-PREVIEW.md#g07--proposed-feature-scope) · [Gate evidence](../../../su-int-001-evidence/learning-codex-validation.md)
 
 - [ ] Designate an access-controlled participant target and approve the actual feature list. Verify entry with an authorized participant-role test account and denial for a visitor without deployment access. Confirm only accepted baseline functionality is exposed, including direct links and contextual references. Exclude the unpublished V2 Codex lessons, additional draft paths, Practice Routines work, achievements, RPG redesign and Composer from this cohort.
 - [ ] Record known issues, named support and access owners, and the approved rollback and incident triggers. Verify how an authorized operator would withdraw participant access or return to a prior verified release. Keep shared beta and production outside this operation.
