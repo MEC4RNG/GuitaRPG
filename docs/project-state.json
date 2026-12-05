@@ -27,10 +27,15 @@
     "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
   "active_ticket": {
-    "id": "SU-LP-004",
-    "title": "Guided Learning Experience Redesign",
+    "id": "SU-INT-001",
+    "title": "Stable Learning/Codex Integration",
     "status": "IN_PROGRESS",
-    "branch": "codex/su-lp-004-guided-learning"
+    "branch": "codex/su-int-001-learning-foundation"
+  },
+  "integration_reviews": {
+    "guided_learning": { "id": "SU-LP-004", "owner_acceptance": "PENDING" },
+    "codex_remediation": { "id": "SU-CODEX-VAL-002", "owner_acceptance": "PENDING" },
+    "m2_hosted_preview_authorized": false
   },
   "next_ticket": {
     "id": "SU-TRN-001",
@@ -63,6 +68,7 @@
   },
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
+    "docs/tickets/SU-INT-001.md",
     "docs/tickets/SU-LP-004.md",
     "docs/tickets/SU-EDU-003.md",
     "docs/architecture/QST-001-canonical-quest-contract.md",
@@ -72,5 +78,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_LP_004_IN_PROGRESS"
+  "execution_status": "SU_INT_001_IN_PROGRESS"
 }

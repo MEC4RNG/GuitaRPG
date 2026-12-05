@@ -102,6 +102,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
           "JRN-004",
           "SU-EDU-003",
           "SU-LP-004",
+          "SU-INT-001",
         ].includes(state.active_ticket.id),
     ).toBe(true);
     expect(read("docs/tickets/P5-GATE-001.md")).toContain("**Status:** COMPLETE / PASS");
@@ -237,6 +238,29 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
         expect(read("docs/tickets/JRN-004.md")).toMatch(
           /\*\*Status:\*\* (?:IN PROGRESS|AWAITING USER INTERACTIVE REVIEW)/,
         );
+        return;
+      }
+      if (state.active_ticket.id === "SU-INT-001") {
+        expect(state.phase).toEqual({ id: 6, name: "Hardening & Launch", status: "IN_PROGRESS" });
+        expect(state.active_ticket).toMatchObject({
+          status: "IN_PROGRESS",
+          branch: "codex/su-int-001-learning-foundation",
+        });
+        expect(state.last_terminal_ticket.id).toBe("SU-EDU-003");
+        expect(state.next_ticket).toMatchObject({ id: "SU-TRN-001", authorized_to_start: true });
+        expect(state.execution_status).toBe("SU_INT_001_IN_PROGRESS");
+        expect(state).toMatchObject({
+          integration_reviews: {
+            guided_learning: { id: "SU-LP-004", owner_acceptance: "PENDING" },
+            codex_remediation: { id: "SU-CODEX-VAL-002", owner_acceptance: "PENDING" },
+            m2_hosted_preview_authorized: false,
+          },
+          protected_closeout: {
+            id: "JRN-004",
+            status: "AWAITING_USER_INTERACTIVE_REVIEW",
+            next_ticket: { id: "JRN-005", authorized_to_start: false },
+          },
+        });
         return;
       }
       if (state.active_ticket.id === "SU-LP-004") {
