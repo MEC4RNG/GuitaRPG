@@ -5,6 +5,7 @@ import { useCallback } from "react";
 
 import { FIRST_NOTES, LEARNING_PATHS, type LearningPath } from "@/lib/learning-paths/catalog";
 import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { getLearningPreparation } from "@/lib/learning-paths/preparation";
 import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { summarizeLearningPathProgress } from "@/lib/learning-paths/progress";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/lib/learning-paths/repository";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { usePlayerProgression, type PlayerProgressionState } from "./use-player-progression";
+import { LearningPreparationContent } from "./learning-preparation";
 
 type PathSkills = Record<string, { name: string; href: string }>;
 type PathMapProgress = { playerId: string; steps: LearningPathProgress };
@@ -127,6 +129,7 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
   const summary = progress && summarizeLearningPathProgress(path, progress);
   const cleared = summary?.completedStepSlugs.length;
   const firstNotes = path.slug === FIRST_NOTES.slug;
+  const preparation = getLearningPreparation(path.slug);
   const startedStep =
     path.slug === "triad-navigator" && progress
       ? path.steps.find((step) => progress[step.slug] && !progress[step.slug].cleared)
@@ -155,6 +158,11 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
         <Link className="learning-path-jump" href={GET_READY_HREF}>
           Get Ready to Play
         </Link>
+        {preparation && (
+          <a className="learning-path-jump" href="#before-you-begin">
+            Before You Begin
+          </a>
+        )}
       </header>
       <section aria-labelledby="guided-route-title">
         <div className="learning-path-heading">
@@ -245,6 +253,12 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
           />
         </div>
       </section>
+      {preparation && (
+        <section className="sa-panel" id="before-you-begin" aria-labelledby="preparation-title">
+          <h2 id="preparation-title">Before You Begin</h2>
+          <LearningPreparationContent preparation={preparation} />
+        </section>
+      )}
       <aside className="learning-path-elsewhere" aria-label="Other ways to practice">
         <div>
           <h2>Melody references</h2>

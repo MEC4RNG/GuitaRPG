@@ -57,6 +57,7 @@ test("Get Ready to Play is a public and keyboard-accessible guitar reference", a
     "Tune Your Guitar",
     "Prepare Your Hands",
     "Read Guitar Tablature",
+    "Use a Metronome",
   ]);
   await expect(guide.getByRole("link", { name: "Play Your First Melody" })).toHaveAttribute(
     "href",
@@ -81,6 +82,14 @@ test("Get Ready to Play is a public and keyboard-accessible guitar reference", a
     "src",
     "/audio/first-notes/melody.mp3",
   );
+  const comfort = guide.getByRole("region", { name: "Get Comfortable", exact: true });
+  await expect(comfort.getByRole("heading", { name: "Develop good habits early" })).toBeVisible();
+  await expect(comfort.getByRole("listitem")).toHaveCount(5);
+  const metronomeTopic = topics.getByRole("link", { name: "Use a Metronome" });
+  await metronomeTopic.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/learn\/get-ready-to-play#use-a-metronome$/);
+  await expect(guide.getByRole("heading", { name: "Find a comfortable pulse" })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectAccessible(page, "Get Ready to Play");
 });

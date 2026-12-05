@@ -27,10 +27,10 @@
     "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
   "active_ticket": {
-    "id": "SU-INT-001",
-    "title": "Stable Learning/Codex Integration",
+    "id": "SU-LP-005",
+    "title": "Learning Workspace Refinement and Interactive Musical Playback",
     "status": "IN_PROGRESS",
-    "branch": "codex/su-int-001-learning-foundation"
+    "branch": "codex/su-lp-005-interactive-learning"
   },
   "integration_reviews": {
     "guided_learning": { "id": "SU-LP-004", "owner_acceptance": "PENDING" },
@@ -87,6 +87,7 @@
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
     "docs/tickets/SU-INT-001.md",
+    "docs/tickets/SU-LP-005.md",
     "docs/tickets/SU-LP-004.md",
     "docs/tickets/SU-EDU-003.md",
     "docs/architecture/QST-001-canonical-quest-contract.md",
@@ -96,5 +97,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_INT_001_M2_STAGING_ACCEPTED"
+  "execution_status": "SU_LP_005_IN_PROGRESS"
 }

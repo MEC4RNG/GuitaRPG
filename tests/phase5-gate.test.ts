@@ -163,7 +163,7 @@ describe("P5-GATE-001 durable Phase 5 invariants", () => {
         );
         return;
       }
-      if (["SU-INT-001", "SU-LP-004"].includes(state.active_ticket.id)) {
+      if (["SU-INT-001", "SU-LP-004", "SU-LP-005"].includes(state.active_ticket.id)) {
         expect(state.phase).toEqual({ id: 6, name: "Hardening & Launch", status: "IN_PROGRESS" });
         expect(state.phase_gate).toEqual({ id: "P5-GATE-001", status: "PASS" });
         expect(state.last_terminal_ticket.id).toBe("SU-EDU-003");
@@ -171,7 +171,7 @@ describe("P5-GATE-001 durable Phase 5 invariants", () => {
         expect(state.execution_status).toBe(
           state.active_ticket.id === "SU-INT-001"
             ? "SU_INT_001_M2_STAGING_ACCEPTED"
-            : "SU_LP_004_IN_PROGRESS",
+            : `${state.active_ticket.id.replaceAll("-", "_")}_IN_PROGRESS`,
         );
         return;
       }

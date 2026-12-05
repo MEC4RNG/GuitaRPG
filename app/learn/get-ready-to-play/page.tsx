@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DisplayTab } from "@/components/workbook-display-tab";
-import { getReadyTopics, type GetReadyTopic } from "@/lib/learning-paths/get-ready";
+import {
+  getReadyInstructions,
+  getReadyTopics,
+  type GetReadyTopic,
+} from "@/lib/learning-paths/get-ready";
 import { learningPathHref } from "@/lib/learning-paths/href";
 import { canAccessStudioAtlasPreview } from "@/lib/ux/studio-atlas-preview";
 import { tuningSnapshot } from "@/lib/workbook/document-v1";
@@ -34,6 +38,22 @@ function Topic({ topic, children }: { topic: GetReadyTopic; children: React.Reac
       {children}
     </section>
   );
+}
+
+function Instructions({ topic }: { topic: keyof typeof getReadyInstructions }) {
+  return getReadyInstructions[topic].map((instruction) => (
+    <div key={instruction.title} className="get-ready-instruction">
+      <h3>{instruction.title}</h3>
+      <p>{instruction.summary}</p>
+      {"steps" in instruction && (
+        <ol>
+          {instruction.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  ));
 }
 
 export default function GetReadyToPlay() {
@@ -95,19 +115,7 @@ export default function GetReadyToPlay() {
           </Topic>
 
           <Topic topic="get-comfortable">
-            <ol>
-              <li>
-                Sit on a stable chair with both feet supported. Rest the guitar body on a leg.
-              </li>
-              <li>
-                Keep the guitar close to your body and angle the neck so you can reach the frets
-                without twisting or leaning. Let your lap and torso support the guitar.
-              </li>
-              <li>
-                Let your shoulders drop. Keep your forearms and wrists easy and leave your
-                fretting-hand grip light. Adjust your position if you start to tense up.
-              </li>
-            </ol>
+            <Instructions topic="get-comfortable" />
           </Topic>
 
           <Topic topic="tune-your-guitar">
@@ -146,25 +154,7 @@ export default function GetReadyToPlay() {
           </Topic>
 
           <Topic topic="prepare-your-hands">
-            <ol>
-              <li>
-                Hold a pick lightly between your thumb and the side of your index finger. Leave a
-                little of the tip showing so it can pass across the string easily.
-              </li>
-              <li>
-                Try plucking with your fingers instead. Use the thumb on a thicker string or the
-                index finger on the thinnest string.
-              </li>
-              <li>
-                To fret a note, put your fingertip just behind the metal fret on the headstock side.
-                Let your thumb rest lightly behind the neck and use only enough pressure to make the
-                note ring.
-              </li>
-              <li>
-                Pluck and listen. If the note buzzes or sounds muted, move your fingertip closer to
-                the fret or adjust its angle, then try again.
-              </li>
-            </ol>
+            <Instructions topic="prepare-your-hands" />
             <Link className="text-link" href="/codex/skills/finger_placement">
               Finger Placement in the Codex
             </Link>
@@ -198,6 +188,10 @@ export default function GetReadyToPlay() {
                 aria-label={firstMelodyRecording.label}
               />
             </div>
+          </Topic>
+
+          <Topic topic="use-a-metronome">
+            <Instructions topic="use-a-metronome" />
           </Topic>
         </div>
       </div>

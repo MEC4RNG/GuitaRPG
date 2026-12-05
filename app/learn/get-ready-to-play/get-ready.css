@@ -53,13 +53,20 @@
   border-color: var(--sa-brand);
 }
 
-.get-ready-topic > ol {
+.get-ready-instruction {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.get-ready-topic > ol,
+.get-ready-instruction ol {
   margin: 0;
   padding-inline-start: 1.45rem;
   list-style: decimal;
 }
 
-.get-ready-topic > ol li + li {
+.get-ready-topic > ol li + li,
+.get-ready-instruction ol li + li {
   margin-block-start: 0.45rem;
 }
 
