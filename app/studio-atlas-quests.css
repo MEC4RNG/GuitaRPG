@@ -220,12 +220,8 @@
 }
 .atlas-quest-discovery .quest-codex-link,
 .atlas-quest-discovery .text-link,
-.atlas-quest-library .text-link,
-.atlas-quest-library .text-button {
+.atlas-quest-library .text-link {
   color: var(--sa-brand);
-}
-.atlas-quest-library .text-button {
-  min-height: var(--sa-touch);
 }
 .atlas-quest-library .quest-library-section {
   min-width: 0;
@@ -363,7 +359,7 @@
   margin-top: auto;
   padding-bottom: 0.85rem;
 }
-.atlas-quest-library .quest-library-actions .action-button {
+.atlas-quest-library .quest-library-actions .action-button:not(:disabled) {
   min-height: var(--sa-touch);
   padding-inline: 0.7rem;
   border-color: var(--sa-paper-accent);
@@ -378,10 +374,6 @@
 .atlas-quest-library .quest-library-actions .action-button:not(:disabled):hover {
   background: #59441f;
   color: white;
-}
-.atlas-quest-library .quest-library-actions .text-button {
-  color: var(--sa-paper-accent);
-  font-size: 0.85rem;
 }
 .atlas-quest-library .quest-library-card :focus-visible {
   outline-color: var(--sa-paper-accent);

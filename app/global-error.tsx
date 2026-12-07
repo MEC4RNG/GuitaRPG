@@ -15,10 +15,12 @@ export default function GlobalError({
           <h1 id="global-error-title">Sound Uncharted needs another try.</h1>
           <p>No technical details or private Player data are shown here.</p>
           <div className="error-fallback__actions">
-            <button type="button" onClick={reset}>
+            <button className="action-button action-button--primary" type="button" onClick={reset}>
               Retry
             </button>
-            <Link href="/">Return Home</Link>
+            <Link className="action-button action-button--secondary" href="/">
+              Return Home
+            </Link>
           </div>
         </main>
       </body>

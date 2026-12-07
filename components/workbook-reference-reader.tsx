@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
+import { useContextualBack } from "./use-contextual-back";
 import { WorkbookDisplay } from "./workbook-display";
 import styles from "./workbook-reference-reader.module.css";
 
@@ -42,6 +43,7 @@ export function WorkbookReferenceReader({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const dismiss = useContextualBack(onClose);
   useEffect(() => {
     const element = dialog.current;
     const opener = returnFocus?.current ?? document.activeElement;
@@ -75,7 +77,7 @@ export function WorkbookReferenceReader({
       }}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        dismiss();
       }}
     >
       <header>
@@ -83,7 +85,7 @@ export function WorkbookReferenceReader({
           <p>{workbookTitle}</p>
           <h2 id={titleId}>{pageTitle}</h2>
         </div>
-        <button type="button" className="action-button action-button--secondary" onClick={onClose}>
+        <button type="button" className="action-button action-button--secondary" onClick={dismiss}>
           Close reference reader
         </button>
       </header>

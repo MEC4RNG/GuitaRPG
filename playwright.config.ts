@@ -5,6 +5,7 @@ const externalBaseURL = process.env.E2E_BASE_URL;
 const baseURL = externalBaseURL ?? `http://127.0.0.1:${port}`;
 const musicalPlayerSpec = "**/interactive-musical-player.spec.ts";
 const adaptiveWorkspaceSpec = "**/adaptive-workspace.spec.ts";
+const contextualLearningSpec = "**/contextual-learning-references.spec.ts";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -26,6 +27,7 @@ export default defineConfig({
       testMatch: [
         musicalPlayerSpec,
         adaptiveWorkspaceSpec,
+        contextualLearningSpec,
         "**/workshop-flow.spec.ts",
         "**/core-loop.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
@@ -43,6 +45,7 @@ export default defineConfig({
       testMatch: [
         musicalPlayerSpec,
         adaptiveWorkspaceSpec,
+        contextualLearningSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -56,6 +59,7 @@ export default defineConfig({
       testMatch: [
         musicalPlayerSpec,
         adaptiveWorkspaceSpec,
+        contextualLearningSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -93,6 +97,7 @@ export default defineConfig({
       testMatch: [
         musicalPlayerSpec,
         adaptiveWorkspaceSpec,
+        contextualLearningSpec,
         "**/advanced-arpeggio-builder.spec.ts",
         "**/workshop-flow.spec.ts",
         "**/codex-workbook-activities.spec.ts",

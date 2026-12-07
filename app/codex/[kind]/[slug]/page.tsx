@@ -107,7 +107,7 @@ export default async function CodexDetailPage({ params }: DetailProps) {
                     : `Referenced by · ${relationship.type}`}
                 </strong>
                 {relationship.entity.href ? (
-                  <Link href={relationship.entity.href}>
+                  <Link className="inline-link" href={relationship.entity.href}>
                     {relationship.entity.name} <span>({relationship.entity.kind})</span>
                   </Link>
                 ) : (

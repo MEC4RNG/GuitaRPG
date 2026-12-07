@@ -6,10 +6,12 @@ import { CodexSkillArtwork } from "./codex-skill-artwork";
 import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
 import { useEffect, useMemo, useState } from "react";
 import type { CodexV2Entry as Entry, CodexV2Term, LearningLevel } from "@/lib/codex/v2/content";
-import { canonicalCodexHref, canonicalCodexName } from "@/lib/codex/v2/content";
+import { canonicalCodexName } from "@/lib/codex/v2/content";
 import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
+import { resolveCodexReference } from "@/lib/quest/codex-references";
 import type { CodexQuestContext } from "@/lib/workbook/context";
 import { CodexV2Entry } from "./codex-v2-entry";
+import { CodexReferenceLink } from "./quest-codex-reference";
 
 export function CodexV2Library({
   entries,
@@ -347,16 +349,21 @@ export function CodexV2Library({
                   <p>{selectedTerm.definition}</p>
                   <p>{selectedTerm.detail}</p>
                   {selectedTerm.related ? (
-                    <Link
-                      href={canonicalCodexHref(
+                    <CodexReferenceLink
+                      reference={resolveCodexReference(
                         selectedTerm.related.kind,
-                        selectedTerm.related.slug,
+                        {
+                          slug: selectedTerm.related.slug,
+                          name: canonicalCodexName(
+                            selectedTerm.related.kind,
+                            selectedTerm.related.slug,
+                          ),
+                        },
+                        "learning_support",
                       )}
-                      target="_blank"
-                      rel="noopener noreferrer"
                     >
-                      Related Codex reference ↗
-                    </Link>
+                      Related Codex reference
+                    </CodexReferenceLink>
                   ) : null}
                 </>
               ) : (

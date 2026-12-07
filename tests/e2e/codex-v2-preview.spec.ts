@@ -25,7 +25,7 @@ test("CODEX-V2-A isolated preview keeps navigation and dictionary in place", asy
   const define = page.getByRole("button", { name: "Define Tonic" });
   await define.click();
   await expect(page.getByRole("dialog", { name: "Tonic" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Related Codex entry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Related Codex entry" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(define).toBeFocused();
@@ -1092,10 +1092,11 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
     "href",
     `/prototype/codex-v2?skill=scale_degree_recognition&quest=${questId}&module=scale_degree_recognition`,
   );
-  const [codex] = await Promise.all([page.context().waitForEvent("page"), fullLink.click()]);
-  await expect(codex.getByRole("heading", { name: "Scale-Degree Recognition" })).toBeVisible();
-  await codex.getByRole("button", { name: "Lessons", exact: true }).click();
-  const lesson = codex.locator(".cv2-modules .cv2-module").first();
+  await fullLink.click();
+  await expect(page.getByRole("heading", { name: "Scale-Degree Recognition" })).toBeVisible();
+  expect(page.context().pages()).toHaveLength(1);
+  await page.getByRole("button", { name: "Lessons", exact: true }).click();
+  const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();
   const action = lesson.getByRole("link", { name: /Open in Workshop/ });
   await expect(action).toHaveAttribute(
@@ -1103,18 +1104,16 @@ test("Quest Codex lesson opens in new tabs and links the exact Explore ingredien
     `/workshop?codex_module=sdr.aural.f1&skill=scale_degree_recognition&quest=${questId}`,
   );
   await action.click();
-  await codex.getByRole("button", { name: "Explore this lesson in this Quest" }).click();
+  await page.getByRole("button", { name: "Explore this lesson in this Quest" }).click();
   await expect(
-    codex.getByRole("heading", { name: "Hear the tonal home", exact: true }),
+    page.getByRole("heading", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();
-  await codex.getByRole("button", { name: "Save lesson to Workbook", exact: true }).click();
-  await expect(codex.getByRole("textbox", { name: "Workbook page document" })).toContainText(
+  await page.getByRole("button", { name: "Save lesson to Workbook", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Workbook page document" })).toContainText(
     "Find home",
   );
-  await codex.close();
-  await page.bringToFront();
-  await page.getByRole("button", { name: "Close Codex Peek" }).last().click();
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.goto(`/quest/${questId}`);
+  await page.locator(".mec-stage", { hasText: "Map" }).click();
   await page.getByRole("button", { name: /Open Scale.Degree Recognition in Explore/ }).click();
   const ingredient = await exploreComponents(page);
   await expectExplorePageCount(page, 1);

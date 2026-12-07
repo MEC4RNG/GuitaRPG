@@ -1,8 +1,3 @@
-.toggle {
-  margin-inline-start: auto;
-}
-
-.pathNavigation,
 .objectiveLesson,
 .objectivePractice {
   display: grid;
@@ -12,36 +7,85 @@
 }
 
 .pathNavigation {
-  padding: 0.75rem;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 0 0.75rem;
+}
+
+.workspaceReturn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+}
+
+.pathProgress {
+  min-width: 0;
+  justify-self: end;
+}
+
+.pathProgress[open] {
+  width: min(100%, 52rem);
+}
+
+.pathProgress summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  align-content: center;
+  gap: 0 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.55rem;
+  color: var(--surface-text);
+  font-size: 0.9rem;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-sm);
   background: var(--surface-panel);
 }
 
-.pathHeading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1rem;
-  align-items: center;
-  justify-content: space-between;
+.pathProgress summary::-webkit-details-marker {
+  display: none;
 }
 
-.pathHeading :global(.text-link) {
-  margin-top: 0;
+.pathProgress summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.1rem 0.2rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+
+.pathProgress[open] summary::after {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+
+.pathProgress summary span + span {
+  color: var(--surface-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.pathProgress summary:hover {
+  border-color: var(--surface-accent);
 }
 
 .pathSteps {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.4rem;
   min-width: 0;
   margin: 0;
-  padding: 0.15rem 0.15rem 0.45rem;
-  overflow-x: auto;
+  padding: 0.45rem 0 0;
   list-style: none;
-}
-
-.pathSteps li {
-  flex: 1 0 9.5rem;
 }
 
 .pathSteps li > * {
@@ -51,6 +95,11 @@
   padding: 0.35rem 0.55rem;
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.pathSteps a:hover {
+  border-color: var(--surface-accent);
 }
 
 .pathSteps [aria-current] {
@@ -60,10 +109,6 @@
 
 .pathSteps small {
   text-transform: capitalize;
-}
-
-.pathNavigation {
-  gap: 0.25rem;
 }
 
 .primaryReference {
@@ -406,28 +451,13 @@
 .readingHeader h2 {
   margin-block: 0.3rem 0;
 }
-.shortcuts.shortcuts {
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 0.4rem;
-  margin-block: -0.5rem;
+.workspaceTools {
+  display: flex;
+  justify-content: end;
 }
-.shortJumpLabel {
-  display: none;
-}
-.shortcuts.shortcuts > * {
+.workspaceTools > button {
   min-height: 2.75rem;
-  margin-block: 0;
-}
-.shortcuts.shortcuts > a,
-.shortcuts.shortcuts > button {
   font-size: 0.85rem;
-}
-.shortcuts.shortcuts > button {
-  border-color: transparent;
-  background: transparent;
-  padding: 0 0.4rem;
-  color: var(--surface-accent);
 }
 
 .workspace.workspace > :global(.journey-canvas),
@@ -511,26 +541,14 @@
 }
 @container atlas-journey (max-width: 35rem) {
   .pathNavigation {
-    padding-block: 0.3rem;
-    font-size: 0.9rem;
+    gap: 0 0.4rem;
   }
-  .pathSteps li {
-    flex-basis: 8.5rem;
+  .pathProgress summary {
+    padding-block: 0.15rem;
+    justify-content: start;
   }
   .pathSteps li > * {
     padding-block: 0.25rem;
     line-height: 1.25;
-  }
-  .shortcuts.shortcuts {
-    flex-wrap: wrap;
-  }
-  .shortJumpLabel {
-    display: inline;
-  }
-  .fullJumpLabel {
-    display: none;
-  }
-  .toggle {
-    margin-inline-start: 0;
   }
 }

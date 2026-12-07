@@ -1,0 +1,46 @@
+.title {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.title > button {
+  min-height: var(--touch-target-min);
+  text-align: start;
+}
+
+.expandedLayer.expandedLayer {
+  background: rgb(0 0 0 / 55%);
+  pointer-events: auto;
+}
+
+.expandedLayer.expandedLayer > button {
+  pointer-events: auto;
+}
+
+.expanded.expanded {
+  inset: 50% auto auto 50%;
+  width: min(85vw, 68rem);
+  height: min(86dvh, 54rem);
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+}
+
+.popover.popover {
+  right: auto;
+  bottom: auto;
+  width: min(26rem, calc(100vw - 1.5rem));
+  height: auto;
+  max-height: min(65dvh, 23rem);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 47.99rem) {
+  .expanded.expanded {
+    width: calc(100vw - 1rem);
+    height: calc(100dvh - 1rem);
+  }
+}

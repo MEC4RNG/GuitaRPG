@@ -43,3 +43,43 @@
   min-height: 2.75rem;
   margin-block: 0;
 }
+.guide {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.guide > :global(.get-ready-instruction),
+.guide :global(.get-ready-instruction-copy) {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.guide ol {
+  padding-inline-start: 1.35rem;
+}
+
+.guide ol li + li {
+  margin-block-start: 0.35rem;
+}
+
+.guide :global(.get-ready-tuning) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr));
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.guide :global(.get-ready-tuning) li {
+  display: grid;
+  justify-items: center;
+  padding: 0.35rem 0.2rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+}
+
+.guide :global(.get-ready-tuning) strong {
+  color: var(--surface-accent);
+}

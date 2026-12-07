@@ -27,9 +27,28 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+:where(button:not(:disabled, [aria-disabled="true"]), summary, select:not(:disabled)) {
+  cursor: pointer;
+}
+
 :focus-visible {
-  outline: 2px solid var(--hud-blue);
+  outline: 2px solid var(--interaction-focus, var(--hud-blue));
   outline-offset: 3px;
+}
+
+:where(a).inline-link,
+:where(a).text-link,
+:where(a).codex-detail-link,
+:where(a).codex-back,
+:where(.cv2-connections, .cv2-term-detail) a {
+  color: var(--interaction-link, var(--hud-teal));
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+:where(a):is(.inline-link, .text-link, .codex-detail-link, .codex-back):is(:hover, :focus-visible) {
+  text-decoration-thickness: 0.14em;
 }
 
 .skip-link {
@@ -58,6 +77,9 @@ a {
   --surface-text: var(--hud-text);
   --surface-muted: var(--hud-muted);
   --surface-accent: var(--hud-teal);
+  --interaction-link: color-mix(in srgb, var(--surface-accent) 78%, var(--surface-text));
+  --interaction-focus: color-mix(in srgb, var(--hud-blue) 75%, var(--surface-text));
+  --interaction-border: color-mix(in srgb, var(--surface-border) 58%, var(--surface-text));
   min-height: 100vh;
   background:
     radial-gradient(circle at 78% -10%, rgb(46 196 182 / 8%), transparent 31rem), var(--surface-bg);
@@ -520,33 +542,59 @@ a {
 }
 
 .action-button {
+  --action-fill: transparent;
+  --action-ink: var(--surface-text, var(--hud-text));
+  --action-line: var(--interaction-border, var(--hud-muted));
   display: inline-flex;
   min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  max-width: 100%;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--surface-border);
+  border: 1px solid var(--action-line);
   border-radius: var(--radius-sm);
-  padding: 0 var(--space-5);
+  padding: var(--space-2) var(--space-5);
+  background: var(--action-fill);
+  color: var(--action-ink);
   font-size: 0.88rem;
   font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
   transition:
-    transform var(--motion-fast) ease,
     background var(--motion-fast) ease,
     border-color var(--motion-fast) ease;
 }
 
-.action-button:hover {
-  transform: translateY(-1px);
+.action-button:where(:not(:disabled, [aria-disabled="true"])):hover {
+  border-color: var(--action-ink);
+  background: color-mix(in srgb, var(--action-fill) 87%, var(--action-ink));
+}
+
+.action-button[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--interaction-link);
+  box-shadow: inset 0 -2px var(--interaction-link);
+}
+
+.action-button:where(:not(:disabled, [aria-disabled="true"])):active {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.action-button:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--surface-border, var(--hud-border));
+  border-style: dashed;
+  background: var(--surface-panel, var(--hud-surface));
+  color: var(--surface-muted, var(--hud-muted));
+  cursor: not-allowed;
 }
 
 .action-button--primary {
-  border-color: rgb(46 196 182 / 55%);
-  background: var(--hud-teal);
-  color: #07110f;
+  --action-fill: var(--hud-teal);
+  --action-ink: #07110f;
+  --action-line: var(--hud-teal);
 }
 
 .action-button--secondary {
-  background: var(--surface-raised);
+  --action-fill: var(--surface-raised, var(--hud-raised));
 }
 
 .hero__signal {
@@ -627,9 +675,35 @@ a {
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-4);
-  color: var(--surface-accent);
   font-size: 0.86rem;
   font-weight: 700;
+}
+
+:where(button).text-link {
+  min-width: var(--touch-target-min);
+  border: 1px solid var(--interaction-border, var(--hud-muted));
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-2);
+  color: var(--interaction-link, var(--hud-teal));
+}
+
+:where(button).text-link:where(:not(:disabled, [aria-disabled="true"])):is(
+    :hover,
+    :active,
+    [aria-current="page"]
+  ) {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+:where(button).text-link:where(:not(:disabled, [aria-disabled="true"])):active {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+:where(button).text-link:is(:disabled, [aria-disabled="true"]) {
+  border-style: dashed;
+  color: var(--surface-muted, var(--hud-muted));
+  cursor: not-allowed;
 }
 
 .status-chip {
@@ -2101,15 +2175,6 @@ a {
   gap: var(--space-1);
 }
 
-.text-button {
-  min-height: var(--touch-target-min);
-  border: 0;
-  background: transparent;
-  color: var(--color-accent);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 @media (max-width: 36rem) {
   .quest-session-list li {
     grid-template-columns: 1fr;
@@ -2758,7 +2823,38 @@ a {
 
 .training-ranked__item summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--space-1);
+  padding-inline-end: var(--space-2);
+  list-style: none;
+}
+
+.training-ranked__item summary::-webkit-details-marker {
+  display: none;
+}
+
+.training-ranked__item summary > * {
+  grid-column: 1;
+}
+
+.training-ranked__item summary::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid var(--interaction-link);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.training-ranked__item[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.training-ranked__item summary:hover > strong {
+  color: var(--interaction-link);
 }
 
 .training-components {
@@ -3067,6 +3163,13 @@ a {
   justify-self: start;
 }
 
+:where(.skill-explainer, .progression-empty) > .inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  justify-self: start;
+}
+
 .skill-explainer {
   display: grid;
   gap: var(--space-2);
@@ -3351,9 +3454,10 @@ a {
 
 .codex-detail-link,
 .codex-back {
+  display: inline-flex;
   min-height: var(--touch-target-min);
-  align-content: center;
-  color: var(--surface-accent);
+  width: fit-content;
+  align-items: center;
 }
 
 .codex-article {
@@ -3534,10 +3638,6 @@ a {
   .codex-peek {
     scroll-behavior: auto;
   }
-
-  .action-button:hover {
-    transform: none;
-  }
 }
 
 .error-fallback {
@@ -3624,8 +3724,8 @@ a {
 }
 
 .action-button--danger {
-  border-color: var(--semantic-danger);
-  color: var(--semantic-danger);
+  --action-line: var(--semantic-danger);
+  --action-ink: var(--semantic-danger);
 }
 
 .account-recovery {

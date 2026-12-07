@@ -10,6 +10,8 @@ import {
   type WorkbookContextLinkRow,
   type WorkbookRow,
 } from "@/lib/workbook/repository";
+import { useContextualNavigationGuard } from "./codex-peek";
+import { CodexReferenceLink } from "./quest-codex-reference";
 
 type ActivityContext = NonNullable<Awaited<ReturnType<typeof readOwnedQuestWorkbookContext>>>;
 
@@ -30,6 +32,7 @@ export function WorkbookAssociations({
   onRemoveLink?: (workbookId: string) => void;
   disabled?: boolean;
 }) {
+  useContextualNavigationGuard(disabled);
   const [snapshot, setSnapshot] = useState<{
     key: string;
     links: WorkbookContextLinkRow[];
@@ -156,10 +159,12 @@ export function WorkbookAssociations({
                   <li key={id}>
                     <Link
                       href={current.activities[id]?.href ?? `/quest/${id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      aria-disabled={disabled}
+                      onClick={(event) => {
+                        if (disabled) event.preventDefault();
+                      }}
                     >
-                      {current.activities[id]?.title ?? "Linked activity"} ↗
+                      {current.activities[id]?.title ?? "Linked activity"}
                     </Link>
                     <small>
                       {[
@@ -187,9 +192,15 @@ export function WorkbookAssociations({
                     return (
                       <li key={slug}>
                         {entry ? (
-                          <Link href={entry.href} target="_blank" rel="noopener noreferrer">
-                            {entry.name} ↗
-                          </Link>
+                          <CodexReferenceLink
+                            reference={{
+                              kind: entry.kind,
+                              slug: entry.slug,
+                              name: entry.name,
+                              href: entry.href,
+                              role: "learning_support",
+                            }}
+                          />
                         ) : (
                           slug.replaceAll("_", " ")
                         )}

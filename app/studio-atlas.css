@@ -1,6 +1,7 @@
 @import "./studio-atlas-tokens.css";
 
 .studio-atlas {
+  --interaction-link: var(--sa-discovery);
   display: grid;
   min-width: 0;
   gap: 2rem;
@@ -293,6 +294,7 @@
   align-items: center;
   justify-content: center;
   min-height: var(--sa-touch);
+  min-width: var(--sa-touch);
   max-width: 100%;
   padding: 0.5rem 1rem;
   border: 1px solid var(--sa-border-control);
@@ -322,8 +324,13 @@
   color: var(--sa-text);
 }
 .sa-button--secondary:not(:disabled):hover,
-.sa-button--quiet:not(:disabled):hover {
+.sa-button--quiet:not(:disabled):hover,
+.sa-reading-toggle:not(:disabled):hover {
   border-color: var(--sa-brand);
+}
+.sa-button:where(:not(:disabled, [aria-disabled="true"])):active,
+.sa-reading-toggle:where(:not(:disabled, [aria-disabled="true"])):active {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .sa-button:disabled {
   background: var(--sa-panel);
@@ -513,6 +520,7 @@
   font: 400 1.65rem/1.25 var(--sa-font-display);
 }
 .sa-reading--paper {
+  --interaction-link: var(--sa-paper-accent);
   background: var(--sa-paper);
   color: var(--sa-paper-text);
 }

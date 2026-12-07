@@ -1,14 +1,9 @@
-import Link from "next/link";
-
 import type { LearningPath, LearningPathStep } from "@/lib/learning-paths/catalog";
 import { firstNotesLessons } from "@/lib/learning-paths/first-notes-lessons";
-import {
-  firstMelodyReadyTopic,
-  getReadyTopicHref,
-  getReadyTopics,
-} from "@/lib/learning-paths/get-ready";
+import { firstMelodyReadyTopic } from "@/lib/learning-paths/get-ready";
 import type { QuestJourneyStage } from "@/lib/quest/journey-runtime";
 import styles from "./guided-quest-workspace.module.css";
+import { LearningPreparationTopic } from "./learning-preparation";
 
 const labels = {
   MAP: { key: "map", heading: "What you’re learning" },
@@ -40,11 +35,7 @@ export function GuidedQuestActivity({
       <h2 id="guided-stage-activity">{lesson?.title ?? heading}</h2>
       {lesson && <p>{lesson.intro}</p>}
       <p>{guide.activities[key]}</p>
-      {readiness && (
-        <Link className="text-link" href={getReadyTopicHref(readiness)}>
-          {getReadyTopics[readiness]}
-        </Link>
-      )}
+      {readiness && <LearningPreparationTopic topic={readiness} />}
       {stage === "EXPLORE" && (
         <p>
           <strong>Try again:</strong> {guide.reinforcement.instruction}

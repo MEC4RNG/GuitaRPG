@@ -1,6 +1,9 @@
 import fs from "node:fs";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { CodexReferenceLink } from "@/components/quest-codex-reference";
 
 const read = (path: string) => fs.readFileSync(path, "utf8");
 
@@ -13,10 +16,26 @@ describe("CODEX-002 surface contract", () => {
     expect(shell.indexOf("<div className={`app-shell")).toBeLessThan(
       shell.indexOf("<CodexPeekProvider>"),
     );
-    expect(reference).toContain("reference.href ? (");
     expect(reference).toContain("<button");
-    expect(reference).toContain("reference.name");
-    expect(reference).not.toContain("href={reference.href}");
+    expect(reference).toContain("peek.togglePeek(reference, event.currentTarget)");
+    const skill = {
+      kind: "SKILL" as const,
+      slug: "finger_placement",
+      name: "Finger Placement",
+      role: "Primary Skill",
+    };
+    expect(
+      renderToStaticMarkup(
+        createElement(CodexReferenceLink, { reference: { ...skill, href: null } }),
+      ),
+    ).toBe("Finger Placement");
+    expect(
+      renderToStaticMarkup(
+        createElement(CodexReferenceLink, {
+          reference: { ...skill, href: "/codex/skills/finger_placement" },
+        }),
+      ),
+    ).toBe('<a class="inline-link" href="/codex/skills/finger_placement">Finger Placement</a>');
   });
 
   it("keeps the inspector inside shell token scope with an opaque Codex surface", () => {
@@ -31,14 +50,17 @@ describe("CODEX-002 surface contract", () => {
 
   it("implements bounded responsive focus and navigation behavior", () => {
     const peek = read("components/codex-peek.tsx");
+    const navigation = read("components/use-contextual-reference.ts");
 
     expect(peek).toContain('role="dialog"');
-    expect(peek).toContain("aria-modal={mobile || undefined}");
+    expect(peek).toContain("aria-modal={modal || undefined}");
     expect(peek).toContain('event.key === "Escape"');
     expect(peek).toContain('setAttribute("inert", "")');
-    expect(peek).toContain("trigger.focus()");
-    expect(peek).toContain('target="_blank"');
-    expect(peek).toContain('rel="noopener noreferrer"');
+    expect(navigation).toContain("focus({ preventScroll: true })");
+    expect(navigation).toContain('addEventListener("popstate", onPop)');
+    expect(navigation).toContain("{ ...window.history.state, [historyKey]: id }");
+    expect(peek).toContain("navigateFull(fullHref)");
+    expect(peek).not.toContain('target="_blank"');
   });
 
   it("exposes references throughout Map, Explore, and Craft without persistence code", () => {

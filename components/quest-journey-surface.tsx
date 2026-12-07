@@ -17,9 +17,7 @@ import {
 import type { WorkbookNoteTarget } from "./workbook-editor-prototype";
 import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
-import { LearningPreparationContent } from "@/components/learning-preparation";
 import { LearningSupportContent } from "@/components/learning-support";
-import { getLearningPreparation } from "@/lib/learning-paths/preparation";
 import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 import guidedStyles from "./guided-quest-workspace.module.css";
 import { GuidedQuestActivity } from "@/components/guided-quest-activity";
@@ -33,7 +31,8 @@ import { getObjectiveCompletionStage, resolvePathQuest } from "@/lib/learning-pa
 import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { canOpenLearningObjective } from "@/lib/learning-paths/repository";
 import { questCriterionLabel } from "@/lib/quest/criterion-presentation";
-import { useCodexPeek } from "@/components/codex-peek";
+import { useCodexPeek, useContextualNavigationGuard } from "@/components/codex-peek";
+import { ContextualResourceButton } from "@/components/contextual-resource-button";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -159,7 +158,8 @@ export function QuestJourneySurface({
       ),
     [mapCodexLearning],
   );
-  const { activeReference, learningSlot, completePeek } = useCodexPeek();
+  const { activeReference, contextualOpen, dismissContextual, learningSlot, completePeek } =
+    useCodexPeek();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +178,6 @@ export function QuestJourneySurface({
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [preferences, setPreferences] = useState(emptyWorkspacePreferences);
   const preferenceStage = currentStage ? preferences.stages[currentStage] : undefined;
-  const [preparationStage, setPreparationStage] = useState<QuestJourneyStage | null>(null);
   const [roomForReference, setRoomForReference] = useState(false);
   const referenceOpen = preferenceStage?.panelOpen ?? roomForReference;
   const observeReferenceWidth = useCallback((shell: HTMLElement | null) => {
@@ -196,9 +195,9 @@ export function QuestJourneySurface({
     position: ReferenceOpeningPosition;
   } | null>(null);
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
-  const preparationTrigger = useRef<HTMLButtonElement>(null);
-  const preparationPanel = useRef<HTMLElement>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
   const referenceTrigger = useRef<HTMLButtonElement>(null);
+  const referenceOpenerPosition = useRef<ScrollToOptions>(null);
   const expandReferenceTrigger = useRef<HTMLButtonElement>(null);
   const loadedOwner = useRef<string | null>(null);
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
@@ -254,6 +253,8 @@ export function QuestJourneySurface({
   }, [compactPageOpen, openExplorePage]);
 
   const [editorPending, setEditorPending] = useState(false);
+  const navigationBlocked = pending || editorPending || practiceBusy;
+  useContextualNavigationGuard(navigationBlocked);
   const [noteTarget, setNoteTarget] = useState<{
     stage: QuestJourneyStage;
     page: WorkbookNoteTarget;
@@ -562,7 +563,7 @@ export function QuestJourneySurface({
         );
       }
       setDetail((current) => (current ? { ...current, journey: updated } : current));
-      setPreparationStage(null);
+      referenceOpenerPosition.current = null;
       return true;
     } catch {
       setError("The Journey stage could not be updated. Your previous stage is unchanged.");
@@ -618,17 +619,16 @@ export function QuestJourneySurface({
     onSelectRecording: setSelectedRecordingId,
   };
   const notesPanel = atlas && journey.currentStage !== "MAP";
-  const preparation = atlas && guided && getLearningPreparation(guided.path.slug, guided.step.slug);
-  const workspaceReferenceOpen =
-    (referenceOpen || preparationStage === journey.currentStage) && !activeReference;
-  const showingPreparation = Boolean(
-    workspaceReferenceOpen && preparationStage === journey.currentStage && preparation,
-  );
-  const showingReferences = workspaceReferenceOpen && !showingPreparation;
+  const showingReferences = referenceOpen && !contextualOpen;
   function closeReference() {
     stopMusicalPlayback();
+    setExpandedReference(null);
     rememberStage(journey.currentStage, { panelOpen: false });
     referenceTrigger.current?.focus({ preventScroll: true });
+    const position = referenceOpenerPosition.current;
+    referenceOpenerPosition.current = null;
+    if (position) requestAnimationFrame(() => window.scrollTo(position));
+    else if (!roomForReference) referenceTrigger.current?.scrollIntoView({ block: "nearest" });
   }
   function toggleReferences() {
     if (showingReferences) {
@@ -636,33 +636,19 @@ export function QuestJourneySurface({
       return;
     }
     stopMusicalPlayback();
-    if (activeReference) completePeek(activeReference);
-    setPreparationStage(null);
+    dismissContextual({ restoreFocus: false });
     rememberStage(journey.currentStage, { panelOpen: true });
-  }
-  function closePreparation() {
-    stopMusicalPlayback();
-    setPreparationStage(null);
-    preparationTrigger.current?.focus({ preventScroll: true });
-  }
-  function openPreparation() {
-    if (showingPreparation) {
-      closePreparation();
-      return;
+    if (!roomForReference) {
+      referenceOpenerPosition.current = referenceOpeningPosition().viewport;
+      requestAnimationFrame(() => {
+        inspectorRef.current?.focus({ preventScroll: true });
+        inspectorRef.current?.scrollIntoView({ block: "start" });
+      });
     }
-    stopMusicalPlayback();
-    if (activeReference) completePeek(activeReference);
-    setPreparationStage(journey.currentStage);
-    requestAnimationFrame(() => {
-      const panel = preparationPanel.current;
-      panel?.focus({ preventScroll: true });
-      if (panel && !roomForReference) panel.scrollIntoView({ block: "start" });
-    });
   }
   const references = questCodexReferences(quest);
   const constraints = questConstraintText(quest);
   const archived = journey.lifecycleStatus === "ARCHIVED";
-  const navigationBlocked = pending || editorPending || practiceBusy;
   const objectiveIndex = guided?.path.steps.findIndex((step) => step.slug === guided.step.slug);
   const previousStep =
     guided && objectiveIndex !== undefined ? guided.path.steps[objectiveIndex - 1] : undefined;
@@ -689,11 +675,11 @@ export function QuestJourneySurface({
             Next Objective
           </Link>
         )}
-      <Link href={learningPathHref(guided.path.slug)} prefetch={false}>
-        {finishedPath && !archived ? "Finish Learning Path" : "View Learning Path"}
-      </Link>
       {finishedPath && !archived && !navigationBlocked && (
         <>
+          <Link href={learningPathHref(guided.path.slug)} prefetch={false}>
+            Finish Learning Path
+          </Link>
           <a href="#objective-practice">Revisit Objective</a>
           <Link href="/training">Continue in Training</Link>
         </>
@@ -774,6 +760,9 @@ export function QuestJourneySurface({
       ? topics.find((topic) => topic.moduleKey === activeReference.slug)
       : undefined;
   const peekLearning = atlas && peekTopic ? mapCodexLearning[peekTopic.slug] : undefined;
+  const focusedCodex = learningFocus?.moduleKey
+    ? topics.find((topic) => topic.moduleKey === learningFocus.moduleKey)?.codex
+    : undefined;
   const focusedLesson = learningFocus?.moduleKey
     ? mapCodexLearning[learningFocus.moduleKey]?.modules.find(
         (item) => item.id === learningFocus.lessonId,
@@ -1146,6 +1135,7 @@ export function QuestJourneySurface({
       !(journey.currentStage === "EXPLORE" && page.id === openExplorePage?.pageId),
   );
   const referencePage = referencePages.find((page) => page.id === sharedReference?.id);
+  const referenceLink = stageLinks.find((link) => link.page_id === referencePage?.id);
   const referenceView =
     journey.currentStage === "MAP" && preferences.referencePageId && !sharedReference
       ? "support"
@@ -1164,7 +1154,6 @@ export function QuestJourneySurface({
 
   function selectWorkspaceView(view: WorkspaceView) {
     stopMusicalPlayback();
-    setPreparationStage(null);
     setExpandedReference(null);
     if (view === "reference" && preferences.referencePageId && !sharedReference)
       setPreferences((previous) => ({ ...previous, referencePageId: null }));
@@ -1172,8 +1161,7 @@ export function QuestJourneySurface({
   }
   function selectReferencePage(page: WorkbookPageRow, focus = true) {
     stopMusicalPlayback();
-    if (activeReference) completePeek(activeReference);
-    setPreparationStage(null);
+    dismissContextual({ restoreFocus: false });
     setExpandedReference(null);
     setPreferences((previous) => ({ ...previous, referencePageId: page.id }));
     rememberStage(journey.currentStage, { view: "reference", panelOpen: true });
@@ -1289,416 +1277,380 @@ export function QuestJourneySurface({
       </details>
     ) : null;
 
-  const inspector =
-    showingPreparation && preparation ? (
-      <aside
-        id="atlas-quest-inspector"
-        ref={preparationPanel}
-        tabIndex={-1}
-        className={`panel journey-practice ${guidedStyles.panel}`}
-        aria-labelledby="journey-practice-title"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") closePreparation();
-        }}
-      >
-        <div className={guidedStyles.readingHeader}>
-          <h2 id="journey-practice-title">Before You Begin</h2>
-          <button type="button" className="text-link" onClick={closePreparation}>
-            Close preparation
-          </button>
-        </div>
-        <LearningPreparationContent preparation={preparation} />
-      </aside>
-    ) : (
-      <aside
-        id={atlas ? "atlas-quest-inspector" : undefined}
-        tabIndex={atlas ? -1 : undefined}
-        className={`panel journey-practice${atlas ? ` ${guidedStyles.panel}` : ""}`}
-        hidden={atlas && !showingReferences}
-        aria-labelledby="journey-practice-title"
-        onKeyDown={(event) => {
-          if (atlas && event.key === "Escape") closeReference();
-        }}
-      >
-        {atlas && (
-          <button type="button" className="text-link" onClick={closeReference}>
-            Close references
-          </button>
-        )}
-        {atlas ? (
-          <>
-            <h2 id="journey-practice-title">
-              {notesPanel ? "Notes and references" : "Learning Support"}
-            </h2>
-            <div className={guidedStyles.switcher} role="group" aria-label="Panel contents">
-              <button
-                type="button"
-                aria-pressed={referenceView === "support"}
-                onClick={() => selectWorkspaceView("support")}
-              >
-                Learning Support
-              </button>
-              <button
-                type="button"
-                aria-pressed={referenceView === "reference"}
-                onClick={() => selectWorkspaceView("reference")}
-              >
-                Reference
-              </button>
-              {notesPanel && (
-                <button
-                  type="button"
-                  aria-pressed={referenceView === "notes"}
-                  onClick={() => selectWorkspaceView("notes")}
-                >
-                  Notes
-                </button>
-              )}
-            </div>
-            {showingReferences && referenceView === "support" && (
-              <LearningSupportContent
-                path={guided?.path}
-                step={guided?.step}
-                references={[
-                  ...references.secondarySkills,
-                  ...references.requiredTechniques,
-                  ...references.concepts,
-                ].map(withLearning)}
-              />
-            )}
+  const inspector = (
+    <aside
+      id={atlas ? "atlas-quest-inspector" : undefined}
+      ref={atlas ? inspectorRef : undefined}
+      tabIndex={atlas ? -1 : undefined}
+      className={`panel journey-practice${atlas ? ` ${guidedStyles.panel}` : ""}`}
+      hidden={atlas && !showingReferences}
+      aria-labelledby="journey-practice-title"
+      onKeyDown={(event) => {
+        if (atlas && event.key === "Escape") closeReference();
+      }}
+    >
+      {atlas && (
+        <button type="button" className="text-link" onClick={closeReference}>
+          Close references
+        </button>
+      )}
+      {atlas ? (
+        <>
+          <h2 id="journey-practice-title">
+            {notesPanel ? "Notes and references" : "Learning Support"}
+          </h2>
+          <div className={guidedStyles.switcher} role="group" aria-label="Panel contents">
+            <button
+              type="button"
+              aria-pressed={referenceView === "support"}
+              onClick={() => selectWorkspaceView("support")}
+            >
+              Learning Support
+            </button>
+            <button
+              type="button"
+              aria-pressed={referenceView === "reference"}
+              onClick={() => selectWorkspaceView("reference")}
+            >
+              Reference
+            </button>
             {notesPanel && (
-              <div hidden={referenceView !== "notes"}>
-                <GuidedQuestNotes
-                  key={`${journey.playerId}:${questId}`}
-                  playerId={journey.playerId}
-                  questId={questId}
-                  stage={journey.currentStage === "CRAFT" ? "CRAFT" : "EXPLORE"}
-                  archived={archived}
-                  objective={Boolean(guided)}
-                  pages={workbookPages}
-                  links={workbookLinks}
-                  currentPage={currentNoteTarget}
-                  editorPending={editorPending}
-                  onSaved={(page, link) => {
-                    acceptEmbeddedPage(page);
-                    acceptEmbeddedLink(link);
-                  }}
-                />
-              </div>
+              <button
+                type="button"
+                aria-pressed={referenceView === "notes"}
+                onClick={() => selectWorkspaceView("notes")}
+              >
+                Notes
+              </button>
             )}
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">
-              {journey.currentStage === "CRAFT"
-                ? "QUEST TOOLKIT"
-                : journey.currentStage === "MAP"
-                  ? "QUEST WORKBOOKS"
-                  : "EXPLORE"}
-            </p>
-            <h2 id="journey-practice-title">
-              {journey.currentStage === "CRAFT"
-                ? guided
-                  ? "Objective ingredients"
-                  : "Quest ingredients"
-                : journey.currentStage === "MAP"
-                  ? "Linked pages"
-                  : "Practice workspaces"}
-            </h2>
-          </>
-        )}
-        {atlas &&
-          showingReferences &&
-          referenceView === "reference" &&
-          referencePages.length > 0 && (
-            <label className={guidedStyles.referenceSelector}>
-              Workbook reference
-              <select
-                value={referencePage?.id ?? ""}
-                onChange={(event) => {
-                  const page = referencePages.find((item) => item.id === event.target.value);
-                  if (page) selectReferencePage(page, false);
-                  else {
-                    stopMusicalPlayback();
-                    setPreferences((previous) => ({ ...previous, referencePageId: null }));
-                  }
+          </div>
+          {referenceView === "support" && (
+            <LearningSupportContent
+              contextualPreparation
+              path={guided?.path}
+              step={guided?.step}
+              references={[
+                ...references.secondarySkills,
+                ...references.requiredTechniques,
+                ...references.concepts,
+              ].map(withLearning)}
+            />
+          )}
+          {notesPanel && (
+            <div hidden={referenceView !== "notes"}>
+              <GuidedQuestNotes
+                key={`${journey.playerId}:${questId}`}
+                playerId={journey.playerId}
+                questId={questId}
+                stage={journey.currentStage === "CRAFT" ? "CRAFT" : "EXPLORE"}
+                archived={archived}
+                objective={Boolean(guided)}
+                pages={workbookPages}
+                links={workbookLinks}
+                currentPage={currentNoteTarget}
+                editorPending={editorPending}
+                onSaved={(page, link) => {
+                  acceptEmbeddedPage(page);
+                  acceptEmbeddedLink(link);
+                }}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="eyebrow">
+            {journey.currentStage === "CRAFT"
+              ? "QUEST TOOLKIT"
+              : journey.currentStage === "MAP"
+                ? "QUEST WORKBOOKS"
+                : "EXPLORE"}
+          </p>
+          <h2 id="journey-practice-title">
+            {journey.currentStage === "CRAFT"
+              ? guided
+                ? "Objective ingredients"
+                : "Quest ingredients"
+              : journey.currentStage === "MAP"
+                ? "Linked pages"
+                : "Practice workspaces"}
+          </h2>
+        </>
+      )}
+      {atlas && showingReferences && referenceView === "reference" && referencePages.length > 0 && (
+        <label className={guidedStyles.referenceSelector}>
+          Workbook reference
+          <select
+            value={referencePage?.id ?? ""}
+            onChange={(event) => {
+              const page = referencePages.find((item) => item.id === event.target.value);
+              if (page) selectReferencePage(page, false);
+              else {
+                stopMusicalPlayback();
+                dismissContextual({ restoreFocus: false });
+                setPreferences((previous) => ({ ...previous, referencePageId: null }));
+              }
+            }}
+          >
+            <option value="">
+              {guidedReference ? "Original musical example" : "Choose a linked page"}
+            </option>
+            {referencePages.map((page) => (
+              <option key={page.id} value={page.id}>
+                {workbooks.find((book) => book.id === page.workbook_id)?.title ?? "Workbook"} ·{" "}
+                {page.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {atlas && showingReferences && referenceView === "reference" && referencePage && (
+        <section
+          className={guidedStyles.pageReference}
+          id="quest-page-reference"
+          tabIndex={-1}
+          aria-label="Explore page reference"
+        >
+          <header>
+            <small>{workbooks.find((book) => book.id === referencePage.workbook_id)?.title}</small>
+            <h3>{referencePage.title}</h3>
+            <div className={guidedStyles.referenceActions}>
+              <button
+                ref={expandReferenceTrigger}
+                type="button"
+                className="text-link"
+                onClick={(event) => {
+                  stopMusicalPlayback();
+                  setExpandedReference({
+                    id: referencePage.id,
+                    position: referenceOpeningPosition(event.currentTarget.closest("aside")),
+                  });
                 }}
               >
-                <option value="">
-                  {guidedReference ? "Original musical example" : "Choose a linked page"}
-                </option>
-                {referencePages.map((page) => (
-                  <option key={page.id} value={page.id}>
-                    {workbooks.find((book) => book.id === page.workbook_id)?.title ?? "Workbook"} ·{" "}
-                    {page.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Expand reference
+              </button>
+              <Link
+                className="inline-link"
+                href={
+                  referenceLink
+                    ? workbookContextHref(
+                        questId,
+                        journey.currentStage,
+                        referenceLink.relationship,
+                        {
+                          pageId: referencePage.id,
+                        },
+                      )
+                    : `/workbooks?page=${referencePage.id}`
+                }
+              >
+                Open Full Workbook editor
+              </Link>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  selectWorkspaceView("support");
+                  document.getElementById("atlas-quest-inspector")?.focus({ preventScroll: true });
+                }}
+              >
+                Close page reference
+              </button>
+            </div>
+          </header>
+          {!readerPage && (
+            <WorkbookDisplay
+              key={referencePage.id}
+              document={referencePage.document}
+              pageId={referencePage.id}
+            />
           )}
-        {atlas && showingReferences && referenceView === "reference" && referencePage && (
-          <section
-            className={guidedStyles.pageReference}
-            id="quest-page-reference"
-            tabIndex={-1}
-            aria-label="Explore page reference"
-          >
-            <header>
-              <small>
-                {workbooks.find((book) => book.id === referencePage.workbook_id)?.title}
-              </small>
-              <h3>{referencePage.title}</h3>
-              <div className={guidedStyles.referenceActions}>
-                <button
-                  ref={expandReferenceTrigger}
-                  type="button"
-                  className="text-link"
-                  onClick={(event) => {
-                    stopMusicalPlayback();
-                    setExpandedReference({
-                      id: referencePage.id,
-                      position: referenceOpeningPosition(event.currentTarget.closest("aside")),
-                    });
-                  }}
-                >
-                  Expand reference
-                </button>
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => {
-                    selectWorkspaceView("support");
-                    document
-                      .getElementById("atlas-quest-inspector")
-                      ?.focus({ preventScroll: true });
-                  }}
-                >
-                  Close page reference
-                </button>
-              </div>
-            </header>
-            {!readerPage && (
-              <WorkbookDisplay
-                key={referencePage.id}
-                document={referencePage.document}
-                pageId={referencePage.id}
-              />
-            )}
+        </section>
+      )}
+      {readerPage && (
+        <WorkbookReferenceReader
+          key={readerPage.id}
+          pageTitle={readerPage.title}
+          pageId={readerPage.id}
+          document={readerPage.document}
+          workbookTitle={
+            workbooks.find((book) => book.id === readerPage.workbook_id)?.title ?? "Workbook"
+          }
+          returnFocus={expandReferenceTrigger}
+          openingPosition={expandedReference?.position}
+          onClose={() => setExpandedReference(null)}
+        />
+      )}
+      {atlas && referenceView === "reference" && !referencePage && guidedReference && (
+        <GuidedQuestReference {...guidedReference} placement="panel" />
+      )}
+      {atlas &&
+        showingReferences &&
+        !guidedReference &&
+        !referencePage &&
+        referenceView === "reference" &&
+        railTopic && (
+          <section className={guidedStyles.componentReference}>
+            <h3>{railTopic.name}</h3>
+            <p>{railTopic.codex?.definition ?? railTopic.questDetails[0]}</p>
           </section>
         )}
-        {readerPage && (
-          <WorkbookReferenceReader
-            key={readerPage.id}
-            pageTitle={readerPage.title}
-            pageId={readerPage.id}
-            document={readerPage.document}
-            workbookTitle={
-              workbooks.find((book) => book.id === readerPage.workbook_id)?.title ?? "Workbook"
-            }
-            returnFocus={expandReferenceTrigger}
-            openingPosition={expandedReference?.position}
-            onClose={() => setExpandedReference(null)}
-          />
-        )}
-        {atlas &&
-          showingReferences &&
-          referenceView === "reference" &&
-          !referencePage &&
-          guidedReference && <GuidedQuestReference {...guidedReference} placement="panel" />}
-        {atlas &&
-          showingReferences &&
-          !guidedReference &&
-          !referencePage &&
-          referenceView === "reference" &&
-          railTopic && (
-            <section className={guidedStyles.componentReference}>
-              <h3>{railTopic.name}</h3>
-              <p>{railTopic.codex?.definition ?? railTopic.questDetails[0]}</p>
-            </section>
-          )}
-        {journey.currentStage === "MAP" && (!atlas || referenceView === "support") ? (
-          <>
-            {atlas && <h3>Linked pages</h3>}
-            {stageLinks.length ? (
-              <ul className="journey-list">
-                {stageLinks.map((link) => {
-                  const page = (atlas ? linkedPages : workbookPages).find(
-                    (item) => item.id === link.page_id,
-                  );
-                  const owner = page
-                    ? workbooks.find((item) => item.id === page.workbook_id)
-                    : null;
-                  return page ? (
-                    <li key={link.id}>
+      {journey.currentStage === "MAP" && (!atlas || referenceView === "support") ? (
+        <>
+          {atlas && <h3>Linked pages</h3>}
+          {stageLinks.length ? (
+            <ul className="journey-list">
+              {stageLinks.map((link) => {
+                const page = (atlas ? linkedPages : workbookPages).find(
+                  (item) => item.id === link.page_id,
+                );
+                const owner = page ? workbooks.find((item) => item.id === page.workbook_id) : null;
+                return page ? (
+                  <li key={link.id}>
+                    {atlas ? (
+                      <button
+                        className="text-link"
+                        type="button"
+                        onClick={() => selectReferencePage(page)}
+                      >
+                        Preview {owner?.title ?? "Workbook"} · {page.title}
+                      </button>
+                    ) : (
                       <Link
+                        className="inline-link"
                         href={workbookContextHref(questId, "MAP", link.relationship, {
                           pageId: page.id,
                         })}
                       >
                         {owner?.title ?? "Workbook"} · {page.title}
                       </Link>
-                    </li>
-                  ) : null;
-                })}
-              </ul>
-            ) : (
-              <p>No Map-linked pages yet.</p>
-            )}
-            <Link
-              className="action-button action-button--secondary"
-              href={workbookContextHref(questId, "MAP", "REFERENCE")}
-            >
-              Open or link a Workbook
-            </Link>
-          </>
-        ) : null}
-        {!notesPanel && journey.currentStage === "EXPLORE" ? (
-          <p>
-            Select a module page to edit it here. Select any challenge item above to return to its
-            Map detail.
-          </p>
-        ) : null}
-        {!guided &&
-        journey.currentStage === "CRAFT" &&
-        (!notesPanel || referenceView === "reference") ? (
-          <details className="quest-toolkit" open={!notesPanel}>
-            <summary>Creative guidance</summary>
-            {atlas ? <p className="atlas-toolkit-objective">{quest.objective.summary}</p> : null}
-            <dl className="journey-detail-list">
+                    )}
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          ) : (
+            <p>No Map-linked pages yet.</p>
+          )}
+          <Link
+            className="action-button action-button--secondary"
+            href={workbookContextHref(questId, "MAP", "REFERENCE")}
+          >
+            Open or link a Workbook
+          </Link>
+        </>
+      ) : null}
+      {!notesPanel && journey.currentStage === "EXPLORE" ? (
+        <p>
+          Select a module page to edit it here. Select any challenge item above to return to its Map
+          detail.
+        </p>
+      ) : null}
+      {!guided &&
+      journey.currentStage === "CRAFT" &&
+      (!notesPanel || referenceView === "reference") ? (
+        <details className="quest-toolkit" open={!notesPanel}>
+          <summary>Creative guidance</summary>
+          {atlas ? <p className="atlas-toolkit-objective">{quest.objective.summary}</p> : null}
+          <dl className="journey-detail-list">
+            <div>
+              <dt>Primary</dt>
+              <dd>
+                <CodexReferenceLink reference={withLearning(references.primarySkill)} />
+              </dd>
+            </div>
+            {references.secondarySkills.length ? (
               <div>
-                <dt>Primary</dt>
+                <dt>Supporting</dt>
                 <dd>
-                  <CodexReferenceLink reference={withLearning(references.primarySkill)} />
+                  <CodexReferenceList references={references.secondarySkills.map(withLearning)} />
                 </dd>
               </div>
-              {references.secondarySkills.length ? (
-                <div>
-                  <dt>Supporting</dt>
-                  <dd>
-                    <CodexReferenceList references={references.secondarySkills.map(withLearning)} />
-                  </dd>
-                </div>
-              ) : null}
-              {references.requiredTechniques.length ? (
-                <div>
-                  <dt>Techniques</dt>
-                  <dd>
-                    <CodexReferenceList
-                      references={references.requiredTechniques.map(withLearning)}
-                    />
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-            {constraints.length ? (
-              <ul className="journey-list">
-                {constraints.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
             ) : null}
-            {atlas ? (
-              <p className="atlas-lesson-note">
-                Choose a creative direction that fits your objective. These are optional ideas, not
-                required milestones.
-              </p>
+            {references.requiredTechniques.length ? (
+              <div>
+                <dt>Techniques</dt>
+                <dd>
+                  <CodexReferenceList
+                    references={references.requiredTechniques.map(withLearning)}
+                  />
+                </dd>
+              </div>
             ) : null}
-            <div className="craft-prompts" aria-label="Creative prompt ideas">
-              {["Riff", "Progression", "Melody", "Groove", "Étude", "Freeform idea"].map(
-                (label) => (
-                  <span key={label}>{label}</span>
-                ),
-              )}
-            </div>
-          </details>
-        ) : null}
-        {atlas &&
-        journey.currentStage === "CRAFT" &&
-        (!notesPanel || referenceView === "reference") ? (
-          <details className="atlas-toolkit-reference">
-            <summary>Musical reference tools</summary>
+          </dl>
+          {constraints.length ? (
+            <ul className="journey-list">
+              {constraints.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : null}
+          {atlas ? (
             <p className="atlas-lesson-note">
-              Select an ingredient to view its available interactive reference.
+              Choose a creative direction that fits your objective. These are optional ideas, not
+              required milestones.
             </p>
-            <label>
-              Toolkit ingredient
-              <select
-                value={toolkitTopic?.key ?? ""}
-                disabled={editorPending || pending}
-                onChange={(event) => rememberStage("CRAFT", { skillKey: event.target.value })}
-              >
-                {topics.map((topic) => (
-                  <option key={topic.key} value={topic.key}>
-                    {topic.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {toolkitTopic && toolkitCodex?.blocks.length ? (
-              <Link
-                className="text-link"
-                href={codexQuestPreviewHref(questId, toolkitTopic.slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open interactive reference in Codex ↗
-              </Link>
-            ) : (
-              <p>No separate interactive reference is available for this ingredient.</p>
-            )}
-          </details>
-        ) : null}
-        {journey.currentStage === "CRAFT" && (!notesPanel || referenceView === "reference") ? (
-          <div className="quest-toolkit__practice">
-            <strong className="journey-duration">
-              {quest.execution.estimated_minutes} minutes
-            </strong>
-            <p>Start Practice from the shared Quest header.</p>
+          ) : null}
+          <div className="craft-prompts" aria-label="Creative prompt ideas">
+            {["Riff", "Progression", "Melody", "Groove", "Étude", "Freeform idea"].map((label) => (
+              <span key={label}>{label}</span>
+            ))}
           </div>
-        ) : null}
-        {atlas ? (
-          <a className="text-link atlas-inspector-return" href="#atlas-quest-canvas">
-            Return to workspace ↑
-          </a>
-        ) : null}
-      </aside>
-    );
-
-  function questDestinations(compact: boolean) {
-    return (
-      <nav
-        className={compact ? "journey-links--compact" : "sa-actions journey-links--full"}
-        aria-label={guided ? "Objective destinations" : "Quest destinations"}
-      >
-        {!guided && (
-          <Link className="text-link journey-back" href="/quests">
-            {compact ? "Saved Quests" : "← Saved Quests"}
-          </Link>
-        )}
-        {atlas && (
-          <Link
-            className="text-link"
-            href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
-            aria-label={
-              fromWorkshop
-                ? "Open standalone Workshop"
-                : guided
-                  ? "Open Objective in Workshop"
-                  : "Open Quest in Workshop"
-            }
-          >
-            {compact
-              ? "Workshop"
-              : fromWorkshop
-                ? "Open standalone Workshop"
-                : guided
-                  ? "Open Objective in Workshop"
-                  : "Open Quest in Workshop"}
-          </Link>
-        )}
-      </nav>
-    );
-  }
+        </details>
+      ) : null}
+      {atlas &&
+      journey.currentStage === "CRAFT" &&
+      (!notesPanel || referenceView === "reference") ? (
+        <details className="atlas-toolkit-reference">
+          <summary>Musical reference tools</summary>
+          <p className="atlas-lesson-note">
+            Select an ingredient to view its available interactive reference.
+          </p>
+          <label>
+            Toolkit ingredient
+            <select
+              value={toolkitTopic?.key ?? ""}
+              disabled={editorPending || pending}
+              onChange={(event) => rememberStage("CRAFT", { skillKey: event.target.value })}
+            >
+              {topics.map((topic) => (
+                <option key={topic.key} value={topic.key}>
+                  {topic.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {toolkitTopic && toolkitCodex?.blocks.length ? (
+            <ContextualResourceButton
+              resource={{
+                id: `quest-toolkit:${toolkitTopic.slug}`,
+                title: toolkitTopic.name,
+                category: "Interactive reference",
+                body: <CodexV2Reference blocks={toolkitCodex.blocks} />,
+                fullHref: codexQuestPreviewHref(questId, toolkitTopic.slug),
+                presentation: "expanded",
+              }}
+            >
+              Preview interactive reference
+            </ContextualResourceButton>
+          ) : (
+            <p>No separate interactive reference is available for this ingredient.</p>
+          )}
+        </details>
+      ) : null}
+      {journey.currentStage === "CRAFT" && (!notesPanel || referenceView === "reference") ? (
+        <div className="quest-toolkit__practice">
+          <strong className="journey-duration">{quest.execution.estimated_minutes} minutes</strong>
+          <p>Start Practice from the shared Quest header.</p>
+        </div>
+      ) : null}
+      {atlas ? (
+        <a className="text-link atlas-inspector-return" href="#atlas-quest-canvas">
+          Return to workspace ↑
+        </a>
+      ) : null}
+    </aside>
+  );
 
   const practiceActivity = (
     <section
@@ -1973,12 +1925,7 @@ export function QuestJourneySurface({
           detail.recentSessions.some(
             (session) => session.status !== "ENDED" && href === `/session/${session.id}`,
           );
-        if (
-          href &&
-          link?.getAttribute("target") !== "_blank" &&
-          !href.startsWith("#") &&
-          !sameActiveSession
-        ) {
+        if (href && !href.startsWith("#") && !sameActiveSession) {
           event.preventDefault();
           setError(
             editorPending
@@ -2020,13 +1967,19 @@ export function QuestJourneySurface({
             learningSlot,
           )
         : null}
-      {questDestinations(false)}
+      {!atlas && !guided && (
+        <nav aria-label="Quest destinations">
+          <Link className="inline-link journey-back" href="/quests">
+            ← Saved Quests
+          </Link>
+        </nav>
+      )}
       <header className="journey-header">
         {!atlas && questOverview}
         <div className="journey-header__intro">
           <h1 id="quest-journey-title">{guided?.step.title ?? quest.identity.title}</h1>
           {!atlas && <p>{guided?.step.goal ?? quest.objective.summary}</p>}
-          {atlas && <AtlasQuestIdentity quest={quest} journeyHeader />}
+          {atlas && !guided && <AtlasQuestIdentity quest={quest} journeyHeader />}
         </div>
         {!atlas && (
           <div className="journey-header__topics" aria-label="Quest challenge items">
@@ -2066,7 +2019,7 @@ export function QuestJourneySurface({
             {!atlas && <small>This Quest can span multiple practice Sessions.</small>}
           </div>
         )}
-        {atlas && questOverview}
+        {atlas && !guided && questOverview}
       </header>
       {error ? (
         <p className="session-notice" role="alert">
@@ -2135,7 +2088,13 @@ export function QuestJourneySurface({
           blocked={navigationBlocked || archived}
         />
       )}
-      {atlas && questDestinations(true)}
+      {atlas && !guided && (
+        <nav className={guidedStyles.workspaceReturn} aria-label="Quest destinations">
+          <Link className="inline-link journey-back" href={fromWorkshop ? "/workshop" : "/quests"}>
+            <span aria-hidden="true">←</span> {fromWorkshop ? "Workshop" : "Saved Quests"}
+          </Link>
+        </nav>
+      )}
 
       {incomingLesson && !incomingDismissed && journey.currentStage !== "EXPLORE" ? (
         <section className="panel" aria-label="Lesson from Codex">
@@ -2157,52 +2116,9 @@ export function QuestJourneySurface({
           </button>
         </section>
       ) : null}
-      {atlas ? (
-        <div
-          className={`atlas-workspace-jumps ${guidedStyles.shortcuts}`}
-          aria-label={guided ? "Objective workspace shortcuts" : "Quest workspace shortcuts"}
-        >
-          <a href="#atlas-quest-canvas" className="text-link" aria-label="Go to current workspace">
-            <span className={guidedStyles.fullJumpLabel}>Go to current workspace</span>
-            <span className={guidedStyles.shortJumpLabel}>Workspace</span>
-          </a>
-          <button
-            ref={referenceTrigger}
-            type="button"
-            className={`action-button action-button--secondary ${guidedStyles.toggle}`}
-            aria-expanded={showingReferences}
-            aria-controls="atlas-quest-inspector"
-            onClick={toggleReferences}
-          >
-            {notesPanel
-              ? showingReferences
-                ? "Hide notes and references"
-                : "Show notes and references"
-              : showingReferences
-                ? guided
-                  ? "Hide Learning Support"
-                  : "Hide Quest references"
-                : guided
-                  ? "Show Learning Support"
-                  : "Show Quest references"}
-          </button>
-          {preparation && (
-            <button
-              ref={preparationTrigger}
-              type="button"
-              className={`action-button action-button--secondary ${guidedStyles.toggle}`}
-              aria-expanded={showingPreparation}
-              aria-controls="atlas-quest-inspector"
-              onClick={openPreparation}
-            >
-              Before You Begin
-            </button>
-          )}
-        </div>
-      ) : null}
       <div
         className={`journey-layout${atlas ? ` ${guidedStyles.workspace}` : ""}`}
-        data-reference-open={atlas ? workspaceReferenceOpen : undefined}
+        data-reference-open={atlas ? showingReferences : undefined}
         data-learning-map={learningMap || undefined}
       >
         <section
@@ -2213,6 +2129,30 @@ export function QuestJourneySurface({
           className="panel journey-canvas"
           aria-label={guided ? "Objective workspace" : "Quest workspace"}
         >
+          {atlas && (
+            <div className={guidedStyles.workspaceTools}>
+              <button
+                ref={referenceTrigger}
+                type="button"
+                className="action-button action-button--secondary"
+                aria-expanded={showingReferences}
+                aria-controls="atlas-quest-inspector"
+                onClick={toggleReferences}
+              >
+                {notesPanel
+                  ? showingReferences
+                    ? "Hide notes and references"
+                    : "Show notes and references"
+                  : showingReferences
+                    ? guided
+                      ? "Hide Learning Support"
+                      : "Hide Quest references"
+                    : guided
+                      ? "Show Learning Support"
+                      : "Show Quest references"}
+              </button>
+            </div>
+          )}
           {guided?.step.guide && !(journey.currentStage === "EXPLORE" && openExplorePage) && (
             <GuidedQuestActivity
               path={guided.path}
@@ -2372,19 +2312,6 @@ export function QuestJourneySurface({
                       >
                         Open {selectedTopic.name} in Explore →
                       </button>
-                      {selectedTopic.codex ? (
-                        <Link
-                          href={
-                            (selectedTopic.kind === "SKILL" && fullCodexHref(selectedTopic.slug)) ||
-                            selectedTopic.codex.href
-                          }
-                          className="text-link"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Read in Codex ↗
-                        </Link>
-                      ) : null}
                     </div>
                   </div>
                 </section>
@@ -2475,16 +2402,11 @@ export function QuestJourneySurface({
                       Work with this ingredient here or link an existing Page. Entering Explore does
                       not create a Workbook.
                     </p>
-                    {learningFocus.moduleKey && mapCodexLearning[learningFocus.moduleKey] ? (
-                      <Link
-                        className="text-link"
-                        href={codexQuestPreviewHref(questId, learningFocus.moduleKey)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open this Skill in the Codex preview ↗
-                      </Link>
-                    ) : null}
+                    {focusedCodex && (
+                      <CodexReferenceLink
+                        reference={withLearning({ ...focusedCodex, role: "Skill reference" })}
+                      />
+                    )}
                   </div>
                 ) : null}
                 {atlas && openExplorePage ? (
@@ -2739,11 +2661,17 @@ export function QuestJourneySurface({
             objective={
               <>
                 <p>{guided?.step.goal ?? quest.objective.summary}</p>
+                {guided && questOverview}
                 <p>
                   {humanizeQuestValue(quest.purpose.reason)} · {quest.execution.estimated_minutes}{" "}
                   min
                 </p>
                 {guided && <p>{guided.step.connection}</p>}
+                {!fromWorkshop && (
+                  <Link className="inline-link" href={`/workshop?quest=${questId}`}>
+                    Open {guided ? "Objective" : "Quest"} in Workshop
+                  </Link>
+                )}
               </>
             }
             skills={workspaceSkills}

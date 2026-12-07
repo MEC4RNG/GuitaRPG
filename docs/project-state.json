@@ -27,10 +27,10 @@
     "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
   "active_ticket": {
-    "id": "SU-LP-006",
-    "title": "Adaptive Learning Workspace and Workbook Refinement",
+    "id": "SU-LP-007",
+    "title": "Contextual Navigation and Interaction Consistency",
     "status": "IN_PROGRESS",
-    "branch": "codex/su-lp-006-adaptive-workspace"
+    "branch": "codex/su-lp-007-contextual-navigation"
   },
   "integration_reviews": {
     "guided_learning": { "id": "SU-LP-004", "owner_acceptance": "PENDING" },
@@ -38,6 +38,11 @@
     "learning_workspace_baseline": {
       "id": "SU-LP-005",
       "owner_reviewed_commit": "844b73b2fbe686764334e0e0c6cd891205437de0"
+    },
+    "adaptive_workspace_baseline": {
+      "id": "SU-LP-006",
+      "pinned_commit": "08f0a7df4f4608349e8667ff8d52f69cba38bd61",
+      "preview_url": "https://guitarpg-git-codex-su-lp-006-ada-1adc7a-pauls-projects-c365bf51.vercel.app/learn/paths"
     },
     "m2_hosted_preview_authorized": true,
     "m2_staging_verification": {
@@ -91,6 +96,7 @@
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
     "docs/tickets/SU-INT-001.md",
+    "docs/tickets/SU-LP-007.md",
     "docs/tickets/SU-LP-006.md",
     "docs/tickets/SU-LP-005.md",
     "docs/tickets/SU-LP-004.md",
@@ -102,5 +108,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_LP_006_IN_PROGRESS"
+  "execution_status": "SU_LP_007_IN_PROGRESS"
 }

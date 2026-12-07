@@ -49,65 +49,58 @@ export function ObjectivePathNavigation({
   progress: LearningPathProgress | null;
   blocked: boolean;
 }) {
-  const strip = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const track = strip.current;
-    const item = track?.querySelector('[aria-current="step"]');
-    if (!track || !item) return;
-    const visible = track.getBoundingClientRect();
-    const current = item.getBoundingClientRect();
-    if (current.right > visible.right) track.scrollLeft += current.right - visible.right + 4;
-  }, [step.slug]);
-
   const current = path.steps.findIndex((item) => item.slug === step.slug);
   const completed = path.steps.filter((item) => progress?.[item.slug]?.cleared).length;
   const available = (item: LearningPathStep) => canOpenLearningObjective(item, progress ?? {});
 
   return (
     <nav className={styles.pathNavigation} aria-label="Learning Path Objectives">
-      <div className={styles.pathHeading}>
-        <Link
-          className="text-link"
-          href={learningPathHref(path.slug, step.slug)}
-          aria-label={`${path.title} path overview`}
-        >
-          {path.title}
-        </Link>
-        <span aria-live="polite">
-          {progress
-            ? `${completed} of ${path.steps.length} complete`
-            : `Objective ${current + 1} of ${path.steps.length}`}
-        </span>
-      </div>
-      <ol className={styles.pathSteps} ref={strip}>
-        {path.steps.map((item, index) => {
-          const status = progress?.[item.slug]?.cleared
-            ? "Complete"
-            : index === current
-              ? "Current"
-              : !available(item)
-                ? "Locked"
-                : progress?.[item.slug]
-                  ? "Started"
-                  : "Available";
-          return (
-            <li key={item.slug}>
-              {blocked || index === current || status === "Locked" ? (
-                <span
-                  aria-current={index === current ? "step" : undefined}
-                  aria-disabled={blocked || undefined}
-                >
-                  {item.title} <small>{status}</small>
-                </span>
-              ) : (
-                <Link href={learningObjectiveHref(path.slug, item.slug)} prefetch={false}>
-                  {item.title} <small>{status}</small>
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <Link
+        className={`inline-link ${styles.workspaceReturn}`}
+        href={learningPathHref(path.slug, step.slug)}
+        aria-label={`${path.title} path overview`}
+      >
+        <span aria-hidden="true">←</span> Path overview
+      </Link>
+      <details className={styles.pathProgress}>
+        <summary>
+          <span>Objectives</span>
+          <span aria-live="polite">
+            {progress
+              ? `${completed} of ${path.steps.length} complete`
+              : `Objective ${current + 1} of ${path.steps.length}`}
+          </span>
+        </summary>
+        <ol className={styles.pathSteps}>
+          {path.steps.map((item, index) => {
+            const status = progress?.[item.slug]?.cleared
+              ? "Complete"
+              : index === current
+                ? "Current"
+                : !available(item)
+                  ? "Locked"
+                  : progress?.[item.slug]
+                    ? "Started"
+                    : "Available";
+            return (
+              <li key={item.slug}>
+                {blocked || index === current || status === "Locked" ? (
+                  <span
+                    aria-current={index === current ? "step" : undefined}
+                    aria-disabled={blocked || undefined}
+                  >
+                    {item.title} <small>{status}</small>
+                  </span>
+                ) : (
+                  <Link href={learningObjectiveHref(path.slug, item.slug)} prefetch={false}>
+                    {item.title} <small>{status}</small>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </details>
     </nav>
   );
 }

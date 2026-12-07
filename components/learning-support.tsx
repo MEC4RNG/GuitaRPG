@@ -10,6 +10,8 @@ import {
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
 import Link from "next/link";
 
+import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
+import { ContextualResourceButton } from "./contextual-resource-button";
 import { LearningPreparationContent } from "./learning-preparation";
 import styles from "./learning-support.module.css";
 import { CodexReferenceLink } from "./quest-codex-reference";
@@ -57,10 +59,12 @@ function ResourceList({
 export function LearningSupportContent({
   evidence,
   preparationAnchor,
+  contextualPreparation = false,
   ...input
 }: LearningSupportInput & {
   evidence?: LearningSkillEvidence;
   preparationAnchor?: string;
+  contextualPreparation?: boolean;
 }) {
   const { level, preparation, requiredObjectives, recommended, foundations, related } =
     getLearningSupport(input);
@@ -69,8 +73,29 @@ export function LearningSupportContent({
   const sections = {
     preparation: preparation && (
       <section className={styles.section} aria-labelledby={preparationTitle} id={preparationAnchor}>
-        <h3 id={preparationTitle}>Before You Begin</h3>
-        <LearningPreparationContent preparation={preparation} />
+        <h3 id={preparationTitle}>
+          {contextualPreparation ? (
+            <ContextualResourceButton
+              resource={{
+                id: `learning-preparation:${path?.slug ?? "general"}`,
+                title: "Before You Begin",
+                category: "Learning support",
+                presentation: "expanded",
+                fullHref: GET_READY_HREF,
+                body: <LearningPreparationContent preparation={preparation} />,
+              }}
+            >
+              Before You Begin
+            </ContextualResourceButton>
+          ) : (
+            "Before You Begin"
+          )}
+        </h3>
+        {contextualPreparation ? (
+          <p>{preparation.introduction}</p>
+        ) : (
+          <LearningPreparationContent preparation={preparation} />
+        )}
       </section>
     ),
     required: path && requiredObjectives.length > 0 && (

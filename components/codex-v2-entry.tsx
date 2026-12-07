@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { CodexSkillArtwork } from "./codex-skill-artwork";
 import { codexSkillArtPanel } from "@/lib/ux/codex-artwork";
-import { useRouter } from "next/navigation";
 import { CodexV2Reference } from "./codex-v2-reference";
 import { codexWorkshopHref, type CodexQuestContext } from "@/lib/workbook/context";
 import { CodexV2ChordVoicings } from "./codex-v2-chord-voicings";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useState } from "react";
+import { resolveCodexReference } from "@/lib/quest/codex-references";
+import { ContextualResourceButton } from "./contextual-resource-button";
+import { CodexReferenceLink } from "./quest-codex-reference";
 import {
-  canonicalCodexHref,
   canonicalCodexName,
   type CodexV2Entry as Entry,
   type CodexV2Inline,
@@ -40,89 +41,6 @@ const connectionName: Record<string, string> = {
   DEVELOPS_TOWARD: "Develops toward",
 };
 
-function DefinitionDialog({
-  term,
-  onClose,
-  onReadFull,
-}: {
-  term: CodexV2Term;
-  onClose: () => void;
-  onReadFull: (term: CodexV2Term) => void;
-}) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
-  function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const controls = panelRef.current?.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-    );
-    if (!controls?.length) return;
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-  return (
-    <div
-      className="cv2-definition-backdrop"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) onClose();
-      }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cv2-definition-heading"
-        className="cv2-definition-dialog"
-        onKeyDown={trapFocus}
-      >
-        <header>
-          <span className="cv2-eyebrow">Music Dictionary</span>
-          <button ref={closeRef} type="button" aria-label="Close definition" onClick={onClose}>
-            ×
-          </button>
-        </header>
-        <h2 id="cv2-definition-heading">{term.term}</h2>
-        <p>{term.definition}</p>
-        <p>{term.detail}</p>
-        <div className="cv2-definition-actions">
-          <button type="button" onClick={() => onReadFull(term)}>
-            Read full dictionary entry
-          </button>
-          {term.related ? (
-            <Link
-              href={canonicalCodexHref(term.related.kind, term.related.slug)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Related Codex entry ↗
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function CodexV2Entry({
   entry,
   terms,
@@ -142,12 +60,9 @@ export function CodexV2Entry({
   workshopAvailable?: boolean;
   questContext?: CodexQuestContext | null;
 }) {
-  const router = useRouter();
   const [section, setSection] = useState<Section>("overview");
   const [level, setLevel] = useState<LearningLevel>("foundational");
   const [application, setApplication] = useState("all");
-  const [openTerm, setOpenTerm] = useState<CodexV2Term | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const dictionary = useMemo(() => new Map(terms.map((term) => [term.id, term])), [terms]);
 
   const modules = entry.modules.filter(
@@ -187,31 +102,52 @@ export function CodexV2Entry({
     }
   }
 
-  function closeTerm() {
-    setOpenTerm(null);
-    const trigger = triggerRef.current;
-    requestAnimationFrame(() => {
-      if (trigger?.isConnected) trigger.focus();
-    });
-  }
   function richText(inline: CodexV2Inline[]) {
     return inline.map((part, index) => {
-      const glossaryTerm = part.term_id ? dictionary.get(part.term_id) : null;
-      return glossaryTerm ? (
-        <button
+      const term = part.term_id ? dictionary.get(part.term_id) : null;
+      if (!term) return <span key={index}>{part.text}</span>;
+      const related =
+        term.related &&
+        resolveCodexReference(
+          term.related.kind,
+          {
+            slug: term.related.slug,
+            name: canonicalCodexName(term.related.kind, term.related.slug),
+          },
+          "learning_support",
+        );
+      return (
+        <ContextualResourceButton
           key={index}
           className="cv2-glossary-term"
-          type="button"
-          aria-label={`Define ${glossaryTerm.term}`}
-          onClick={(event) => {
-            triggerRef.current = event.currentTarget;
-            setOpenTerm(glossaryTerm);
+          ariaLabel={"Define " + term.term}
+          resource={{
+            id: term.id,
+            title: term.term,
+            category: "Music Dictionary",
+            presentation: "popover",
+            fullHref: onReadDictionary ? undefined : "/codex/dictionary/" + term.slug,
+            fullAction: onReadDictionary
+              ? {
+                  label: "Read full dictionary entry",
+                  run: () => onReadDictionary(term),
+                }
+              : undefined,
+            body: (
+              <>
+                <p>{term.definition}</p>
+                <p>{term.detail}</p>
+                {related && (
+                  <CodexReferenceLink reference={related} ariaLabel="Related Codex entry">
+                    {related.name}
+                  </CodexReferenceLink>
+                )}
+              </>
+            ),
           }}
         >
           {part.text}
-        </button>
-      ) : (
-        <span key={index}>{part.text}</span>
+        </ContextualResourceButton>
       );
     });
   }
@@ -533,13 +469,16 @@ export function CodexV2Entry({
                       {connectionName[relationship.type]} ·{" "}
                       {relationship.scope.replaceAll("/", " / ")}
                     </span>
-                    <Link
-                      href={canonicalCodexHref(relationship.kind, relationship.slug)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {canonicalCodexName(relationship.kind, relationship.slug)} ↗
-                    </Link>
+                    <CodexReferenceLink
+                      reference={resolveCodexReference(
+                        relationship.kind,
+                        {
+                          slug: relationship.slug,
+                          name: canonicalCodexName(relationship.kind, relationship.slug),
+                        },
+                        "learning_support",
+                      )}
+                    />
                     <p>{relationship.why}</p>
                     {relationship.review_status !== "REVIEWED" ? (
                       <small>Proposed educational connection · not a prerequisite gate</small>
@@ -553,18 +492,6 @@ export function CodexV2Entry({
           </section>
         ) : null}
       </div>
-
-      {openTerm ? (
-        <DefinitionDialog
-          term={openTerm}
-          onClose={closeTerm}
-          onReadFull={(term) => {
-            closeTerm();
-            if (onReadDictionary) onReadDictionary(term);
-            else router.push(`/codex/dictionary/${term.slug}`);
-          }}
-        />
-      ) : null}
     </article>
   );
 }

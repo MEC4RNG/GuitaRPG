@@ -98,7 +98,9 @@ function SkillRow({ skill, browsing }: { skill: SkillView; browsing: boolean }) 
       {reference ? (
         <div className="skill-card-reference">
           <p>{reference.definition}</p>
-          <Link href={reference.href}>Read Codex reference →</Link>
+          <Link className="inline-link" href={reference.href}>
+            Read Codex reference →
+          </Link>
         </div>
       ) : null}
       {browsing ? (
@@ -190,7 +192,9 @@ export function SkillsProgressionSurface({ pathsAvailable = false }: { pathsAvai
           <Link className="action-button action-button--primary" href="/onboarding?next=/skills">
             {state.kind === "setup" ? "Continue Player setup" : "Start playing"}
           </Link>
-          <Link href="/profile">Access your Player</Link>
+          <Link className="inline-link" href="/profile">
+            Access your Player
+          </Link>
         </section>
       ) : null}
       {result && !result.readinessCurrent ? (

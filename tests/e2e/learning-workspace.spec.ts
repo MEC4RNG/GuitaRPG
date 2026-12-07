@@ -59,13 +59,18 @@ test("First Notes keeps a three-column workspace with independent disclosures an
   await expect(sessions).toBeHidden();
 
   const before = page.getByRole("button", { name: "Before You Begin", exact: true });
-  const preparation = page.getByRole("complementary", { name: "Before You Begin", exact: true });
-  await before.click();
-  await expect(preparation).toBeVisible();
+  const support = page.getByRole("complementary", { name: "Learning Support", exact: true });
+  const preparation = page.getByRole("dialog", { name: "Before You Begin", exact: true });
+  const recording = workspace.getByRole("region", { name: "Objective recording", exact: true });
+  await recording.getByRole("button", { name: "Synthesized example", exact: true }).click();
+  const bpm = recording.getByRole("spinbutton", { name: "Practice BPM", exact: true });
+  await bpm.fill("74");
+  await bpm.press("Enter");
+  await expect(support).toBeVisible();
   const [left, middle, right] = await Promise.all([
     rail.boundingBox(),
     workspace.boundingBox(),
-    preparation.boundingBox(),
+    support.boundingBox(),
   ]);
   if (!left || !middle || !right) throw new Error("The three workspace columns must be rendered");
   expect(left.x + left.width).toBeLessThanOrEqual(middle.x);
@@ -73,6 +78,10 @@ test("First Notes keeps a three-column workspace with independent disclosures an
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("workspace-three-columns.png") });
 
+  await before.click();
+  await expect(preparation).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(before).toBeFocused();
   await primary.click();
   const fingerReference = page.getByRole("dialog", { name: "Finger Placement", exact: true });
   const melodyReference = page.getByRole("dialog", { name: "Melody", exact: true });
@@ -86,9 +95,12 @@ test("First Notes keeps a three-column workspace with independent disclosures an
   await concept.press("Enter");
   await expect(melodyReference).toBeHidden();
   await expect(concept).toBeFocused();
-  await expect(preparation).toBeVisible();
-  await before.click();
   await expect(preparation).toBeHidden();
+  await expect(support).toBeVisible();
+  await expect(bpm).toHaveValue("74");
+  await expect(
+    recording.getByRole("button", { name: "Synthesized example", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 
   await page.setViewportSize({ width: 320, height: 700 });
   await expect(workspace.getByRole("heading", { name: "Play your first note" })).toBeVisible();

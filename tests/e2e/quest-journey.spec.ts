@@ -50,7 +50,7 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   ).toBe("rgb(214, 168, 75)");
   await expect(peek.getByRole("heading", { name: "Definition" })).toBeVisible();
   await expect(peek.getByRole("heading", { name: "In this Quest" })).toBeVisible();
-  await expect(peek.getByRole("link", { name: "Open Full Codex Entry" })).toHaveAttribute(
+  await expect(peek.getByRole("link", { name: "Open Full Codex Entry" })).not.toHaveAttribute(
     "target",
     "_blank",
   );

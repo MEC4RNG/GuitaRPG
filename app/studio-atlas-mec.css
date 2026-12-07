@@ -113,9 +113,6 @@
 .journey-shell--atlas > .sa-actions .text-link {
   margin: 0;
 }
-.journey-links--compact {
-  display: none;
-}
 .journey-shell--atlas .journey-header {
   gap: 0.65rem 1.25rem;
   padding: clamp(0.8rem, 1.5vw, 1.25rem);
@@ -172,24 +169,6 @@
   }
 }
 @container atlas-journey (width < 48rem) {
-  .journey-shell--atlas > .journey-links--full {
-    display: none;
-  }
-  .journey-links--compact {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    margin-block: -0.4rem;
-  }
-  .journey-links--compact .text-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-    color: var(--surface-accent);
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
   .journey-shell--atlas .journey-header {
     display: flex;
     flex-direction: column;
@@ -220,6 +199,22 @@
   .journey-shell--atlas .atlas-journey-domain .atlas-domain-art {
     width: 100%;
     mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 15%) 46%, rgb(0 0 0 / 40%));
+  }
+}
+@container atlas-journey (max-width: 35rem) {
+  .journey-shell--atlas > .atlas-stage-nav .atlas-stage-control {
+    grid-template: "caption" 1fr / minmax(0, 1fr);
+    min-height: 2.75rem;
+  }
+  .journey-shell--atlas > .atlas-stage-nav .atlas-stage-art {
+    display: none;
+  }
+  .journey-shell--atlas > .atlas-stage-nav .atlas-stage-caption {
+    align-content: center;
+    padding-block: 0.35rem;
+  }
+  .journey-shell--atlas > .atlas-stage-nav .atlas-stage-marker {
+    font-size: clamp(0.95rem, 4.7cqi, 1.15rem);
   }
 }
 @media (width < 48rem) {
@@ -586,12 +581,6 @@
 .journey-shell--atlas .journey-detail-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
-.atlas-workspace-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-}
-.atlas-workspace-jumps a,
 .atlas-inspector-return {
   display: inline-flex;
   align-items: center;

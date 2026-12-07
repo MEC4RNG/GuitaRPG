@@ -53,6 +53,59 @@ async function createPage(page: Page, title: string, fromPrompt = false) {
   await dialog.getByRole("button", { name: "Done", exact: true }).click();
 }
 
+test("320px workspace keeps scoped navigation compact through all three stages", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "small-phone", "Exercises the configured 320px viewport.");
+  await completeGuestOnboarding(page, "NEW_TO_GUITAR");
+  await page.goto(`${firstObjective}?stage=map`);
+  const { stages, workspace, information } = controls(page);
+  const title = page.getByRole("heading", { name: "Your First Clean Notes", level: 1 });
+  const path = page.getByRole("navigation", { name: "Learning Path Objectives", exact: true });
+  const pathReturn = path.getByRole("link", { name: "Play Your First Melody path overview" });
+
+  await expect(title).toBeVisible();
+  for (const stage of ["Map", "Explore", "Craft"] as const) {
+    await enterStage(page, stage);
+    const [headingBox, stagesBox, canvasBox] = await Promise.all([
+      title.boundingBox(),
+      stages.boundingBox(),
+      workspace.boundingBox(),
+    ]);
+    if (!headingBox || !stagesBox || !canvasBox) throw new Error("Workspace controls must render");
+    expect(headingBox.y).toBeLessThan(stagesBox.y);
+    expect(stagesBox.height).toBeGreaterThanOrEqual(44);
+    expect(stagesBox.height).toBeLessThanOrEqual(68);
+    expect(canvasBox.y - headingBox.y).toBeLessThanOrEqual(230);
+    await expect(pathReturn).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
+
+  const journeyUrl = page.url();
+  await expect(page.getByRole("link", { name: "Open Objective in Workshop" })).toBeHidden();
+  await information
+    .locator("summary")
+    .filter({ hasText: /^Objective$/ })
+    .click();
+  await expect(
+    information.getByRole("link", { name: "Open Objective in Workshop", exact: true }),
+  ).toHaveAttribute("href", /\/workshop\?quest=[0-9a-f-]{36}/);
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Navigation menu", exact: true });
+  for (const destination of ["Workshop", "Workbooks", "Codex", "Learning Paths", "Quest Library"]) {
+    await expect(menu.getByRole("link", { name: destination, exact: true })).toBeVisible();
+  }
+  await menu.getByRole("button", { name: "Close navigation menu", exact: true }).click();
+  await pathReturn.click();
+  await expect(page).toHaveURL(/\/learn\/paths\/first-notes/);
+  await page.goBack();
+  await expect(page).toHaveURL(journeyUrl);
+  await expect(stages.getByRole("button", { name: "Craft", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 test("workspace keeps the selected Workbook reference, stage views, and reader focus", async ({
   page,
 }, testInfo) => {
@@ -109,6 +162,12 @@ test("workspace keeps the selected Workbook reference, stage views, and reader f
   await expect
     .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - startScroll))
     .toBeLessThanOrEqual(2);
+  await expand.click();
+  await expect(modal).toBeVisible();
+  await page.goBack();
+  await expect(modal).toBeHidden();
+  await expect(expand).toBeFocused();
+  await expect(page).toHaveURL(journeyUrl);
 
   const selector = mapSupport.getByRole("combobox", { name: "Workbook reference", exact: true });
   await selector.selectOption({ label: `Your First Clean Notes · ${second}` });

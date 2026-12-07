@@ -1,31 +1,48 @@
-import { useCallback } from "react";
-import { codexPeekPanelId, useCodexPeek } from "@/components/codex-peek";
+import Link from "next/link";
+import { type ReactNode, useCallback } from "react";
+import { codexPeekPanelId, useOptionalCodexPeek } from "@/components/codex-peek";
 import type { QuestCodexReference } from "@/lib/quest/codex-references";
 
-export function CodexReferenceLink({ reference }: { reference: QuestCodexReference }) {
-  const { togglePeek, registerTrigger, isActiveReference } = useCodexPeek();
+export function CodexReferenceLink({
+  reference,
+  children,
+  ariaLabel,
+}: {
+  reference: QuestCodexReference;
+  children?: ReactNode;
+  ariaLabel?: string;
+}) {
+  const peek = useOptionalCodexPeek();
+  const registerTrigger = peek?.registerTrigger;
   const register = useCallback(
     (trigger: HTMLButtonElement | null) => {
-      if (trigger) return registerTrigger(trigger, reference);
+      if (trigger) return registerTrigger?.(trigger, reference);
     },
     [reference, registerTrigger],
   );
-  const expanded = isActiveReference(reference);
-  const name = reference.href ? (
-    <button
-      ref={register}
-      className="quest-codex-link"
-      type="button"
-      aria-label={`Open Codex Peek for ${reference.name}`}
-      aria-expanded={expanded}
-      aria-controls={expanded ? codexPeekPanelId : undefined}
-      onClick={(event) => togglePeek(reference, event.currentTarget)}
-    >
-      {reference.name}
-    </button>
-  ) : (
-    reference.name
-  );
+  const expanded = peek?.isActiveReference(reference) ?? false;
+  let name = children ?? reference.name;
+  if (reference.href && !peek) {
+    name = (
+      <Link className="inline-link" href={reference.fullHref ?? reference.href}>
+        {name}
+      </Link>
+    );
+  } else if (reference.href && peek) {
+    name = (
+      <button
+        ref={register}
+        className="quest-codex-link"
+        type="button"
+        aria-label={ariaLabel ?? `Open Codex Peek for ${reference.name}`}
+        aria-expanded={expanded}
+        aria-controls={expanded ? codexPeekPanelId : undefined}
+        onClick={(event) => peek.togglePeek(reference, event.currentTarget)}
+      >
+        {name}
+      </button>
+    );
+  }
   return (
     <>
       {name}

@@ -35,6 +35,14 @@ test("footer stage changes preserve the Journey and Next Objective opens its own
     footer.getByRole("link", { name: "Practice Objective", exact: true }),
   ).toHaveAttribute("href", "#objective-practice");
   await expect(progress.getByText("0 of 4 complete", { exact: true })).toBeVisible();
+  const objectives = progress.locator("details");
+  await expect(objectives).not.toHaveAttribute("open", "");
+  await objectives.locator("summary").click();
+  await expect(progress.getByRole("link", { name: /Find a Steady Pulse/ })).toHaveAttribute(
+    "href",
+    secondBookmark,
+  );
+  await objectives.locator("summary").click();
   await footer.getByRole("button", { name: "Explore this Objective", exact: true }).click();
   await expect(stages.getByRole("button", { name: "Explore", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -91,7 +99,9 @@ test("active inline practice keeps stage, path and lifecycle actions from leavin
     footer.getByRole("link", { name: "Practice Objective", exact: true }),
   ).toBeDisabled();
   await expect(footer.getByRole("link", { name: "Next Objective", exact: true })).toHaveCount(0);
+  await progress.locator("summary").click();
   await expect(progress.getByRole("link", { name: /Find a Steady Pulse/ })).toHaveCount(0);
+  await expect(progress.getByText("Find a Steady Pulse", { exact: false })).toBeVisible();
 
   await page
     .locator("summary")

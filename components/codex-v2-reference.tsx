@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { getCodexEntry, type CodexRouteKind } from "@/lib/codex/catalog-v1";
 import {
   referenceScaleDegrees,
   referenceTriadVoicings,
@@ -13,6 +13,33 @@ import type { CodexV2ReferenceBlock } from "@/lib/codex/v2/content";
 import { CodexV2Fretboard } from "./codex-v2-fretboard";
 import { CodexV2ChordVoicings } from "./codex-v2-chord-voicings";
 import { CodexV2ArpeggioSequencer } from "./codex-v2-arpeggio-sequencer";
+import { CodexReferenceLink } from "./quest-codex-reference";
+
+function RelatedReference({
+  kind,
+  slug,
+  label,
+}: {
+  kind: CodexRouteKind;
+  slug: string;
+  label: string;
+}) {
+  const entry = getCodexEntry(kind, slug);
+  if (!entry) return label;
+  return (
+    <CodexReferenceLink
+      reference={{
+        kind: entry.kind,
+        slug: entry.slug,
+        name: entry.name,
+        href: entry.href,
+        role: "learning_support",
+      }}
+    >
+      {label}
+    </CodexReferenceLink>
+  );
+}
 
 type AudioContextRef = { current: AudioContext | null };
 
@@ -89,14 +116,8 @@ export function ScaleDegreesReference({
       <CodexActivitySave activity={{ kind: "scale_degrees", state: { degree: selected } }} />
       <p className="cv2-related-reference">
         What am I looking at? Start with the{" "}
-        <Link href="/codex/concepts/major_scale" target="_blank" rel="noopener noreferrer">
-          Major Scale ↗
-        </Link>{" "}
-        or{" "}
-        <Link href="/codex/contexts/tonal_center" target="_blank" rel="noopener noreferrer">
-          Tonal Center ↗
-        </Link>
-        .
+        <RelatedReference kind="concepts" slug="major_scale" label="Major Scale" /> or{" "}
+        <RelatedReference kind="contexts" slug="tonal_center" label="Tonal Center" />.
       </p>
     </div>
   );
@@ -226,14 +247,8 @@ export function TriadFretboardReference({
       <CodexActivitySave activity={{ kind: "triad_reference", state: { voicing: selection } }} />
       <p className="cv2-related-reference">
         Why does order matter? Read about{" "}
-        <Link href="/codex/concepts/chord_inversion" target="_blank" rel="noopener noreferrer">
-          Chord Inversions ↗
-        </Link>{" "}
-        and{" "}
-        <Link href="/codex/concepts/chord_voicing" target="_blank" rel="noopener noreferrer">
-          Chord Voicings ↗
-        </Link>
-        .
+        <RelatedReference kind="concepts" slug="chord_inversion" label="Chord Inversions" /> and{" "}
+        <RelatedReference kind="concepts" slug="chord_voicing" label="Chord Voicings" />.
       </p>
       {includeFullTriad ? (
         <details
@@ -428,18 +443,12 @@ export function RhythmGridReference({ initialActivity }: { initialActivity?: Ref
       />
       <p className="cv2-related-reference">
         What am I counting? Read{" "}
-        <Link
-          href="/codex/concepts/eighth_note_subdivision"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Eighth-Note Subdivision ↗
-        </Link>{" "}
-        or{" "}
-        <Link href="/codex/concepts/triplet_feel" target="_blank" rel="noopener noreferrer">
-          Triplet Feel ↗
-        </Link>
-        .
+        <RelatedReference
+          kind="concepts"
+          slug="eighth_note_subdivision"
+          label="Eighth-Note Subdivision"
+        />{" "}
+        or <RelatedReference kind="concepts" slug="triplet_feel" label="Triplet Feel" />.
       </p>
     </div>
   );

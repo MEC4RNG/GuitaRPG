@@ -41,8 +41,12 @@ export function CharacterProgressionSurface() {
           <Link className="action-button action-button--primary" href="/onboarding?next=/character">
             {state.kind === "setup" ? "Continue Player setup" : "Start playing"}
           </Link>
-          <Link href="/skills">Browse musical Skills →</Link>
-          <Link href="/profile">Access your Player</Link>
+          <Link className="inline-link" href="/skills">
+            Browse musical Skills →
+          </Link>
+          <Link className="inline-link" href="/profile">
+            Access your Player
+          </Link>
         </Panel>
       ) : null}
       {state.kind === "loading" ? (

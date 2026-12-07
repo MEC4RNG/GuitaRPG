@@ -73,7 +73,9 @@ export function CodexSurface({ entries }: { entries: CodexEntry[] }) {
                   ) : null}
                 </div>
                 <h2>
-                  <Link href={entry.href}>{entry.name}</Link>
+                  <Link className="inline-link" href={entry.href}>
+                    {entry.name}
+                  </Link>
                 </h2>
                 <p>{entry.definition}</p>
                 <Link className="codex-detail-link" href={entry.href}>

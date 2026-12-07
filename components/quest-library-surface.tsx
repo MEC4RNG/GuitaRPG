@@ -136,7 +136,7 @@ function QuestCard({
               {item.sessionCount ? "Practice Again" : "Start Practice"}
             </button>
             <button
-              className="text-button"
+              className="action-button"
               disabled={busy}
               onClick={onArchive}
               type="button"

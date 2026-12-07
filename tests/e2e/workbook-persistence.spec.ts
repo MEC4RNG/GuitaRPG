@@ -78,6 +78,22 @@ test("Explore appends to the selected Workbook through autosave and preserves no
     await expect(status).toHaveText("Saving");
     await expect(add).toBeDisabled();
     await expect(display).toBeDisabled();
+    const information = page.getByRole("complementary", { name: "Workspace information" });
+    const reference = information.getByRole("button", {
+      name: "Open Codex Peek for Finger Placement",
+    });
+    await reference.click();
+    const peek = page.getByRole("dialog", { name: "Finger Placement", exact: true });
+    await expect(peek.getByRole("status")).toHaveText(
+      "Finish your current save or practice to open the full page.",
+    );
+    await expect(peek.getByRole("link", { name: "Open Full Codex Entry" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(peek).toBeHidden();
+    await expect(reference).toBeFocused();
+    await expect(status).toHaveText("Saving");
+    await expect(body).toContainText("My original workbook content.");
+    await expect(draft).toHaveValue("Let the two outer notes ring.");
   } finally {
     finishEdit();
   }

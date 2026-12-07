@@ -1,8 +1,31 @@
-import Link from "next/link";
-
 import { getReadyTopicHref, getReadyTopics } from "@/lib/learning-paths/get-ready";
 import type { LearningPreparation } from "@/lib/learning-paths/preparation";
+import { ContextualResourceButton } from "./contextual-resource-button";
+import { GetReadyTopicContent } from "./get-ready-topic-content";
 import styles from "./learning-preparation.module.css";
+
+export function LearningPreparationTopic({ topic }: { topic: keyof typeof getReadyTopics }) {
+  const label = getReadyTopics[topic];
+  const expanded = topic === "read-guitar-tablature" || topic === "get-comfortable";
+  return (
+    <ContextualResourceButton
+      resource={{
+        id: `get-ready:${topic}`,
+        title: label,
+        category: "Get Ready to Play",
+        presentation: expanded ? "expanded" : "peek",
+        fullHref: getReadyTopicHref(topic),
+        body: (
+          <div className={styles.guide}>
+            <GetReadyTopicContent topic={topic} />
+          </div>
+        ),
+      }}
+    >
+      {label}
+    </ContextualResourceButton>
+  );
+}
 
 export function LearningPreparationContent({ preparation }: { preparation: LearningPreparation }) {
   const topics = Array.from(new Set([...preparation.focusTopics, ...preparation.topics]));
@@ -20,17 +43,13 @@ export function LearningPreparationContent({ preparation }: { preparation: Learn
               ))}
             </ol>
           ) : null}
-          <Link className="text-link" href={getReadyTopicHref(section.topic)}>
-            {getReadyTopics[section.topic]}
-          </Link>
+          <LearningPreparationTopic topic={section.topic} />
         </details>
       ))}
       <ul aria-label="Get Ready to Play resources">
         {topics.map((topic) => (
           <li key={topic}>
-            <Link className="text-link" href={getReadyTopicHref(topic)}>
-              {getReadyTopics[topic]}
-            </Link>
+            <LearningPreparationTopic topic={topic} />
           </li>
         ))}
       </ul>
