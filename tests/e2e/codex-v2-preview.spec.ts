@@ -1088,12 +1088,13 @@ test("Quest Codex lesson opens in the same tab and links the exact Explore ingre
   await mapLink.click();
   const peek = page.getByRole("dialog");
   const fullLink = peek.getByRole("link", { name: "Open Full Codex Entry" });
-  await expect(fullLink).toHaveAttribute(
-    "href",
-    `/prototype/codex-v2?skill=scale_degree_recognition&quest=${questId}&module=scale_degree_recognition`,
-  );
+  const fullHref = `/prototype/codex-v2?skill=scale_degree_recognition&quest=${questId}&module=scale_degree_recognition`;
+  await expect(fullLink).toHaveAttribute("href", fullHref);
   await fullLink.click();
-  await expect(page.getByRole("heading", { name: "Scale-Degree Recognition" })).toBeVisible();
+  await expect(page).toHaveURL(new URL(fullHref, page.url()).href);
+  await expect(
+    page.getByRole("heading", { name: "Scale-Degree Recognition", exact: true }),
+  ).toBeVisible();
   expect(page.context().pages()).toHaveLength(1);
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();

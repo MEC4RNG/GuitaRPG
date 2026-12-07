@@ -2090,8 +2090,8 @@ export function QuestJourneySurface({
       )}
       {atlas && !guided && (
         <nav className={guidedStyles.workspaceReturn} aria-label="Quest destinations">
-          <Link className="inline-link journey-back" href={fromWorkshop ? "/workshop" : "/quests"}>
-            <span aria-hidden="true">←</span> {fromWorkshop ? "Workshop" : "Saved Quests"}
+          <Link className="inline-link journey-back" href="/quests">
+            <span aria-hidden="true">←</span> Saved Quests
           </Link>
         </nav>
       )}
@@ -2667,11 +2667,16 @@ export function QuestJourneySurface({
                   min
                 </p>
                 {guided && <p>{guided.step.connection}</p>}
-                {!fromWorkshop && (
-                  <Link className="inline-link" href={`/workshop?quest=${questId}`}>
-                    Open {guided ? "Objective" : "Quest"} in Workshop
-                  </Link>
-                )}
+                <Link
+                  className="inline-link"
+                  href={fromWorkshop ? "/workshop" : `/workshop?quest=${questId}`}
+                >
+                  {fromWorkshop
+                    ? "Open standalone Workshop"
+                    : guided
+                      ? "Open Objective in Workshop"
+                      : "Open Quest in Workshop"}
+                </Link>
               </>
             }
             skills={workspaceSkills}

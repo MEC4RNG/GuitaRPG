@@ -179,7 +179,15 @@ test("draft, Save Quest, Start Quest, stages, and Practice share one durable Que
   await expect(page).toHaveURL(`/quest/${questId}`);
   await expect(mapRail).toBeVisible();
   await openMapReferences();
-  await expect(page.locator(".journey-practice li a").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Preview Quick Notes ·/ }).click();
+  const linkedPage = page.getByRole("region", { name: "Explore page reference" });
+  await expect(linkedPage.getByRole("article", { name: "Workbook page display" })).toBeVisible();
+  await expect(linkedPage.getByRole("link", { name: "Open Full Workbook editor" })).toHaveAttribute(
+    "href",
+    /\/workbooks\?quest=[0-9a-f-]+&stage=MAP&relationship=REFERENCE&page=[0-9a-f-]+/,
+  );
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  await linkedPage.getByRole("button", { name: "Close page reference" }).click();
   await openComponents();
   const anotherTopic = topics.nth(1);
   await anotherTopic.click();

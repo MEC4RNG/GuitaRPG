@@ -65,7 +65,13 @@ test("an Objective bookmark preserves the Journey across setup and stays out of 
   await expect(page).toHaveURL(objectiveJourney);
   await expect(practice.getByRole("region", { name: "Session lifecycle" })).toBeVisible();
   if (await showPages.isVisible()) await showPages.click();
-  await expect(page.getByRole("link", { name: /Quick Notes ·/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Preview Quick Notes ·/ }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Explore page reference" })
+      .getByRole("article", { name: "Workbook page display" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(objectiveJourney);
 });
 
 test("Saved and Active Quests remain actionable, archivable, and separate from History", async ({
