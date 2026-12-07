@@ -41,6 +41,9 @@ export function WorkbookReferenceReader({
       ref={dialog}
       className={styles.reader}
       aria-labelledby={titleId}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.stopPropagation();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
