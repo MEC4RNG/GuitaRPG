@@ -52,18 +52,17 @@ export function WorkbookReferenceReader({
     return () => {
       stopMusicalPlayback();
       if (element.open) element.close();
-      if (opener instanceof HTMLElement && opener.isConnected) {
+      if (!(opener instanceof HTMLElement)) return;
+      // Run after the inline document and the browser's history position are restored.
+      requestAnimationFrame(() => {
+        if (!opener.isConnected || document.querySelector("dialog[open]")) return;
         opener.focus({ preventScroll: true });
         if (openingPosition) {
-          // Wait for the inline document and page scrolling to be restored.
-          requestAnimationFrame(() => {
-            if (!opener.isConnected) return;
-            const container = openingPosition.container;
-            if (container?.element.isConnected) container.element.scrollTo(container.position);
-            window.scrollTo(openingPosition.viewport);
-          });
+          const container = openingPosition.container;
+          if (container?.element.isConnected) container.element.scrollTo(container.position);
+          window.scrollTo(openingPosition.viewport);
         }
-      }
+      });
     };
   }, [openingPosition, returnFocus]);
 

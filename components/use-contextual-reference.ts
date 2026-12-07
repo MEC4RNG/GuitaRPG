@@ -17,7 +17,8 @@ export type ContextualResource = {
 type Page =
   | { type: "codex"; reference: QuestCodexReference }
   | { type: "resource"; resource: ContextualResource };
-type Destination = { page: Page; scrollTop: number };
+type ReferenceOpener = { element: HTMLElement; key: string };
+type Destination = { page: Page; scrollTop: number; opener: ReferenceOpener };
 type RegisteredReference = { reference: QuestCodexReference; trigger: HTMLElement };
 type Visit = {
   id: string;
@@ -30,6 +31,7 @@ type Visit = {
   scrollX: number;
   scrollY: number;
   contentTop: number;
+  restoreOpener?: ReferenceOpener;
   anchor: DOMRect;
 };
 
@@ -91,6 +93,25 @@ export function useContextualReference() {
       else next.delete(token);
       return next;
     });
+  }, []);
+
+  const restoredControl = useCallback((opener?: ReferenceOpener) => {
+    const panel = panelRef.current;
+    if (!opener || !panel) return undefined;
+    const canRestore = (control: HTMLElement) =>
+      panel.contains(control) && visibleElement(control) && !control.matches(":disabled");
+    if (canRestore(opener.element)) return opener.element;
+    return (
+      [...resourceTriggers.current].find(
+        ([control, id]) => id === opener.key && canRestore(control),
+      )?.[0] ??
+      [...triggers.current].find(
+        ([control, reference]) => referenceKey(reference) === opener.key && canRestore(control),
+      )?.[0] ??
+      [...panel.querySelectorAll<HTMLElement>("[data-contextual-target]")].find(
+        (control) => control.dataset.contextualTarget === opener.key && canRestore(control),
+      )
+    );
   }, []);
 
   const clearVisit = useCallback((restoreFocus: boolean) => {
@@ -200,7 +221,11 @@ export function useContextualReference() {
       trail: isNested
         ? [
             ...previous.trail,
-            { page: previous.page, scrollTop: contentRef.current?.scrollTop ?? 0 },
+            {
+              page: previous.page,
+              scrollTop: contentRef.current?.scrollTop ?? 0,
+              opener: { element: trigger, key: pageKey(page) },
+            },
           ]
         : (previous?.trail ?? []),
       trigger: isNested ? previous.trigger : trigger,
@@ -231,6 +256,7 @@ export function useContextualReference() {
       page: previous.page,
       trail: shown.trail.slice(0, -1),
       contentTop: previous.scrollTop,
+      restoreOpener: previous.opener,
     };
     visitRef.current = next;
     setVisit(next);
@@ -247,6 +273,7 @@ export function useContextualReference() {
     panelRef,
     registerResourceTrigger,
     registerTrigger,
+    restoredControl,
     setNavigationBlocker,
     shown,
   };

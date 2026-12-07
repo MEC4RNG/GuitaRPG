@@ -55,6 +55,7 @@ test("short vocabulary, related Codex and panel Back share one contextual layer"
   await expect(page).toHaveURL(originalUrl);
   await center.getByRole("button", { name: "Back to Tonic" }).click();
   await expect(tonic).toBeVisible();
+  await expect(tonic.getByRole("button", { name: "Related Codex entry" })).toBeFocused();
   await page.screenshot({ path: testInfo.outputPath("contextual-vocabulary-desktop.png") });
   await tonic.getByRole("button", { name: "Close reference" }).click();
   await expect(tonic).toBeHidden();

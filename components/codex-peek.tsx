@@ -55,6 +55,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
     panelRef,
     registerResourceTrigger,
     registerTrigger,
+    restoredControl,
     setNavigationBlocker,
     shown,
   } = useContextualReference();
@@ -81,9 +82,9 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!shown) return;
-    closeRef.current?.focus({ preventScroll: true });
     if (contentRef.current) contentRef.current.scrollTop = shown.contentTop;
-  }, [contentRef, mobile, shown]);
+    (restoredControl(shown.restoreOpener) ?? closeRef.current)?.focus({ preventScroll: true });
+  }, [contentRef, mobile, restoredControl, shown]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -279,32 +280,33 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
                     <section>
                       <h3>Related information</h3>
                       <ul>
-                        {related.map(({ direction, type, entity }) => (
-                          <li key={[direction, type, entity.id].join("-")}>
-                            <button
-                              className="text-link"
-                              type="button"
-                              onClick={(event) =>
-                                activate(
-                                  {
-                                    type: "codex",
-                                    reference: resolveCodexReference(
-                                      entity.kind,
-                                      entity,
-                                      "learning_support",
-                                    ),
-                                  },
-                                  event.currentTarget,
-                                  true,
-                                )
-                              }
-                            >
-                              {entity.name}
-                            </button>
-                            {" · "}
-                            {type.replaceAll("_", " ").toLocaleLowerCase()}
-                          </li>
-                        ))}
+                        {related.map(({ direction, type, entity }) => {
+                          const relatedReference = resolveCodexReference(
+                            entity.kind,
+                            entity,
+                            "learning_support",
+                          );
+                          return (
+                            <li key={[direction, type, entity.id].join("-")}>
+                              <button
+                                className="text-link"
+                                type="button"
+                                data-contextual-target={referenceKey(relatedReference)}
+                                onClick={(event) =>
+                                  activate(
+                                    { type: "codex", reference: relatedReference },
+                                    event.currentTarget,
+                                    true,
+                                  )
+                                }
+                              >
+                                {entity.name}
+                              </button>
+                              {" · "}
+                              {type.replaceAll("_", " ").toLocaleLowerCase()}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </section>
                   )}

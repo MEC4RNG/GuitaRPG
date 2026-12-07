@@ -1058,7 +1058,7 @@ async function expectExplorePageCount(page: Page, count: number) {
   ).toHaveCount(count);
 }
 
-test("Quest Codex lesson opens in new tabs and links the exact Explore ingredient", async ({
+test("Quest Codex lesson opens in the same tab and links the exact Explore ingredient", async ({
   page,
 }) => {
   await completeGuestOnboarding(page);

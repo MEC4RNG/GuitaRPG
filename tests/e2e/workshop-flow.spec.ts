@@ -565,10 +565,16 @@ test("an introductory Objective records a real clear in Map and opens the next O
     page.getByRole("heading", { name: "Play your first note", exact: true }),
   ).toBeVisible();
   const workspace = page.getByRole("region", { name: "Objective workspace", exact: true });
-  await expect(workspace.getByRole("link", { name: "Prepare Your Hands" })).toHaveAttribute(
+  const preparation = workspace.getByRole("button", { name: "Prepare Your Hands", exact: true });
+  await preparation.click();
+  const hands = page.getByRole("dialog", { name: "Prepare Your Hands", exact: true });
+  await expect(hands.getByRole("link", { name: "Open Full Page" })).toHaveAttribute(
     "href",
     "/learn/get-ready-to-play#prepare-your-hands",
   );
+  await page.keyboard.press("Escape");
+  await expect(hands).toBeHidden();
+  await expect(preparation).toBeFocused();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("objective-map.png"), animations: "disabled" });
   await workspace
