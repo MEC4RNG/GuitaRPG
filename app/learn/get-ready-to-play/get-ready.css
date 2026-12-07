@@ -1,10 +1,15 @@
+.first-notes.get-ready {
+  width: 100%;
+  max-width: none;
+}
+
 .get-ready .first-notes-hero .sa-button {
   justify-self: start;
 }
 
 .get-ready-body {
   display: grid;
-  grid-template-columns: minmax(11rem, 0.65fr) minmax(0, 2fr);
+  grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr);
   align-items: start;
   gap: clamp(1rem, 2vw, 1.6rem);
 }
@@ -53,9 +58,32 @@
   border-color: var(--sa-brand);
 }
 
-.get-ready-instruction {
+.get-ready-instruction,
+.get-ready-instruction-copy,
+.get-ready-figures {
   display: grid;
+  align-items: start;
   gap: 0.45rem;
+}
+
+.get-ready-instruction {
+  scroll-margin-block-start: 5.5rem;
+}
+
+.get-ready-instruction-copy,
+.get-ready-topic > :is(p, dl, ol) {
+  max-width: 68ch;
+}
+
+.get-ready-figures {
+  gap: 1rem;
+}
+
+@media (min-width: 76rem) {
+  .get-ready-instruction:has(.get-ready-figures) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(1rem, 2vw, 1.7rem);
+  }
 }
 
 .get-ready-topic > ol,

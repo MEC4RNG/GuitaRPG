@@ -9,9 +9,12 @@ import { QuestComponentSave } from "./quest-component-save";
 import { useLearningObjectiveLocation } from "./learning-objective-location";
 import { componentExplorePages } from "@/lib/workbook/quest-component";
 import { WorkbookDisplay } from "./workbook-display";
+import { WorkbookReferenceReader } from "./workbook-reference-reader";
+import type { WorkbookNoteTarget } from "./workbook-editor-prototype";
 import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
 import { LearningPreparationContent } from "@/components/learning-preparation";
+import { LearningSupportContent } from "@/components/learning-support";
 import { getLearningPreparation } from "@/lib/learning-paths/preparation";
 import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 import guidedStyles from "./guided-quest-workspace.module.css";
@@ -25,7 +28,7 @@ import {
 import { getObjectiveCompletionStage, resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { canOpenLearningObjective } from "@/lib/learning-paths/repository";
-import { questCriterionLabel } from "@/lib/ux/quest-discovery";
+import { questCriterionLabel } from "@/lib/quest/criterion-presentation";
 import { useCodexPeek } from "@/components/codex-peek";
 import { CodexPeekLearning } from "@/components/codex-peek-learning";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -69,6 +72,14 @@ import {
   questConstraintText,
 } from "@/lib/quest/journey-presentation";
 import type { QuestJourneyAction, QuestJourneyStage } from "@/lib/quest/journey-runtime";
+import {
+  defaultWorkspaceView,
+  emptyWorkspacePreferences,
+  readWorkspacePreferences,
+  writeWorkspacePreferences,
+  type WorkspaceStagePreference,
+  type WorkspaceView,
+} from "@/lib/quest/workspace-preferences";
 import { readQuestJourneyDetail, type QuestLibraryClient } from "@/lib/quest/library-repository";
 import {
   sessionAction,
@@ -101,6 +112,7 @@ import {
 
 type Detail = SavedQuestSummary & { recentSessions: QuestSessionSummary[] };
 type JourneyClient = QuestLibraryClient & JourneyRpcClient & JourneyPracticeClient & WorkbookClient;
+type ExplorePage = { pageId: string; moduleKey: string | null; topic?: JourneyTopic };
 const client = () => createBrowserSupabaseClient() as unknown as JourneyClient;
 const stages = ["MAP", "EXPLORE", "CRAFT"] as const;
 const learningLevels = activityLevels;
@@ -160,12 +172,11 @@ export function QuestJourneySurface({
   const currentStage = detail?.journey.currentStage;
   useEffect(() => stopMusicalPlayback(), [currentStage]);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
-  const [toolkitTopicKey, setToolkitTopicKey] = useState<string | null>(null);
-  const [referenceChoice, setReferenceChoice] = useState<boolean | null>(null);
+  const [preferences, setPreferences] = useState(emptyWorkspacePreferences);
+  const preferenceStage = currentStage ? preferences.stages[currentStage] : undefined;
+  const [preparationStage, setPreparationStage] = useState<QuestJourneyStage | null>(null);
   const [roomForReference, setRoomForReference] = useState(false);
-  const referenceOpen =
-    referenceChoice ??
-    (!learningMap && (detail?.journey.currentStage === "MAP" || roomForReference));
+  const referenceOpen = preferenceStage?.panelOpen ?? roomForReference;
   const observeReferenceWidth = useCallback((shell: HTMLElement | null) => {
     if (!shell) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -176,14 +187,13 @@ export function QuestJourneySurface({
     observer.observe(shell);
     return () => observer.disconnect();
   }, []);
-  const [referencePageId, setReferencePageId] = useState<string | null>(null);
+  const [expandedReferenceId, setExpandedReferenceId] = useState<string | null>(null);
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
-  const [referenceView, setReferenceView] = useState<"reference" | "notes" | "preparation">(
-    "reference",
-  );
   const preparationTrigger = useRef<HTMLButtonElement>(null);
   const preparationPanel = useRef<HTMLElement>(null);
   const referenceTrigger = useRef<HTMLButtonElement>(null);
+  const expandReferenceTrigger = useRef<HTMLButtonElement>(null);
+  const loadedOwner = useRef<string | null>(null);
   const [mapLevel, setMapLevel] = useState<LearningLevel>("foundational");
   const [learningFocus, setLearningFocus] = useState<{
     title: string;
@@ -208,11 +218,22 @@ export function QuestJourneySurface({
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [incomingDismissed, setIncomingDismissed] = useState(false);
   const [moduleMessage, setModuleMessage] = useState("");
-  const [openExplorePage, setOpenExplorePage] = useState<{
-    pageId: string;
-    moduleKey: string | null;
-    topic?: JourneyTopic;
-  } | null>(null);
+  const [exploreSelection, setExploreSelection] = useState<ExplorePage | null>(null);
+  const openExplorePage =
+    exploreSelection &&
+    workbookLinks.some(
+      (link) =>
+        link.quest_id === questId &&
+        link.stage === "EXPLORE" &&
+        link.page_id === exploreSelection.pageId,
+    ) &&
+    workbookPages.some(
+      (page) =>
+        page.id === exploreSelection.pageId &&
+        workbooks.some((book) => book.id === page.workbook_id && !book.archived_at),
+    )
+      ? exploreSelection
+      : null;
   const [activeExplorePageId, setActiveExplorePageId] = useState<string | null>(null);
   const canvasRef = useRef<HTMLElement>(null);
   const compactPageOpen = atlas && detail?.journey.currentStage === "EXPLORE" && !!openExplorePage;
@@ -226,6 +247,10 @@ export function QuestJourneySurface({
   }, [compactPageOpen, openExplorePage]);
 
   const [editorPending, setEditorPending] = useState(false);
+  const [noteTarget, setNoteTarget] = useState<{
+    stage: QuestJourneyStage;
+    page: WorkbookNoteTarget;
+  }>();
   const [craftPageId, setCraftPageId] = useState<string | undefined>();
   const lessonReceipts = useRef(
     new Map<
@@ -261,9 +286,75 @@ export function QuestJourneySurface({
   );
   const mapCreateRequest = useRef<{ topicKey: string; requestId: string } | null>(null);
 
+  const playerId = detail?.questId === questId ? detail.journey.playerId : undefined;
+  useEffect(() => {
+    if (!playerId || !atlas) return;
+    try {
+      writeWorkspacePreferences(window.localStorage, playerId, questId, preferences);
+    } catch {
+      // Some browsers block access to localStorage itself.
+    }
+  }, [atlas, playerId, preferences, questId]);
+
+  const rememberStage = useCallback(
+    (stage: QuestJourneyStage, change: WorkspaceStagePreference) => {
+      setPreferences((previous) => {
+        const saved = previous.stages[stage];
+        if (
+          Object.entries(change).every(
+            ([key, value]) => saved?.[key as keyof WorkspaceStagePreference] === value,
+          )
+        )
+          return previous;
+        return { ...previous, stages: { ...previous.stages, [stage]: { ...saved, ...change } } };
+      });
+    },
+    [],
+  );
+  function setOpenExplorePage(selection: ExplorePage | null) {
+    setExploreSelection(selection);
+    if (atlas) rememberStage("EXPLORE", { pageId: selection?.pageId ?? null });
+  }
+  const onExploreNoteTarget = useCallback(
+    (page: WorkbookNoteTarget | null) => {
+      setNoteTarget((current) =>
+        page ? { stage: "EXPLORE", page } : current?.stage === "EXPLORE" ? undefined : current,
+      );
+      if (page?.pageId) rememberStage("EXPLORE", { pageId: page.pageId });
+    },
+    [rememberStage],
+  );
+  const onCraftNoteTarget = useCallback(
+    (page: WorkbookNoteTarget | null) => {
+      setNoteTarget((current) =>
+        page ? { stage: "CRAFT", page } : current?.stage === "CRAFT" ? undefined : current,
+      );
+      if (page?.pageId) rememberStage("CRAFT", { pageId: page.pageId });
+    },
+    [rememberStage],
+  );
+
   useEffect(() => {
     const api = client();
     let active = true;
+    let sessionPlayer: string | undefined;
+    const {
+      data: { subscription },
+    } = createBrowserSupabaseClient().auth.onAuthStateChange((event, session) => {
+      const nextPlayer = session?.user.id;
+      const previousPlayer = loadedOwner.current ?? sessionPlayer;
+      sessionPlayer = nextPlayer;
+      if (
+        event === "INITIAL_SESSION" ||
+        (event !== "SIGNED_OUT" && (!previousPlayer || nextPlayer === previousPlayer))
+      )
+        return;
+      active = false;
+      loadedOwner.current = null;
+      stopMusicalPlayback();
+      setDetail(null);
+      setError("Your Player session changed. Reopen this workspace as its owner.");
+    });
     void ensureQuestJourney(api, questId)
       .then(async () => {
         const [next, links, snapshot, savedOrder] = await Promise.all([
@@ -273,23 +364,77 @@ export function QuestJourneySurface({
           readExploreModuleOrder(api, questId),
         ]);
         if (!active) return null;
-        setWorkbookLinks(links);
-        setWorkbookPages(snapshot.pages);
-        setWorkbooks(snapshot.workbooks);
         setModuleOrder(savedOrder);
-        return next;
+        return { next, snapshot, links };
       })
-      .then((next) => {
-        if (!active) return;
+      .then((loaded) => {
+        if (!active || !loaded) return;
+        const { next, snapshot, links } = loaded;
         if (!next) throw new Error("Quest unavailable");
+        const loadedPlayer = next.journey.playerId;
+        if (sessionPlayer && sessionPlayer !== loadedPlayer) throw new Error("Player changed");
+        loadedOwner.current = loadedPlayer;
+        const ownedBooks = snapshot.workbooks.filter((book) => book.player_id === loadedPlayer);
+        const ownedBookIds = new Set(ownedBooks.map((book) => book.id));
+        const ownedPages = snapshot.pages.filter((page) => ownedBookIds.has(page.workbook_id));
+        setWorkbookLinks(links.filter((link) => link.player_id === loadedPlayer));
+        setWorkbookPages(ownedPages);
+        setWorkbooks(ownedBooks);
         if (atlas) {
           const topics = questJourneyTopics(next.quest);
+          let saved = emptyWorkspacePreferences();
+          try {
+            saved = readWorkspacePreferences(window.localStorage, loadedPlayer, questId);
+          } catch {
+            // Access to browser storage can be blocked by the browser.
+          }
+          const activeBooks = new Set(
+            ownedBooks.filter((book) => !book.archived_at).map((book) => book.id),
+          );
+          const available = ownedPages.filter((page) => activeBooks.has(page.workbook_id));
+          const explorePage = available.find((page) => page.id === saved.stages.EXPLORE?.pageId);
+          const exploreLink = links.find(
+            (link) => link.stage === "EXPLORE" && link.page_id === explorePage?.id,
+          );
+          const matchingTopics = explorePage
+            ? topics.filter((topic) =>
+                componentExplorePages(questId, topic, available, links).some(
+                  (page) => page.id === explorePage.id,
+                ),
+              )
+            : [];
+          const savedTopic =
+            matchingTopics.find((topic) => topic.key === saved.stages.EXPLORE?.skillKey) ??
+            matchingTopics[0];
+          setExploreSelection(
+            explorePage && exploreLink
+              ? { pageId: explorePage.id, moduleKey: exploreLink.module_key, topic: savedTopic }
+              : null,
+          );
+          const craftPage = available.find((page) => page.id === saved.stages.CRAFT?.pageId);
+          setCraftPageId(
+            links.some((link) => link.stage === "CRAFT" && link.page_id === craftPage?.id)
+              ? craftPage?.id
+              : undefined,
+          );
           const requestedTopic = initialSkill
             ? topics.find((item) => item.moduleKey === initialSkill)
             : undefined;
           const requestedLesson = initialSkill
             ? mapCodexLearning[initialSkill]?.modules.find((item) => item.id === initialLessonId)
             : undefined;
+          const loadedStage = next.journey.currentStage;
+          setPreferences(
+            requestedTopic
+              ? {
+                  ...saved,
+                  stages: {
+                    ...saved.stages,
+                    [loadedStage]: { ...saved.stages[loadedStage], skillKey: requestedTopic.key },
+                  },
+                }
+              : saved,
+          );
           if (initialSkill && !requestedTopic) {
             setModuleMessage(
               "This skill is outside the current Quest. You can explore it in the standalone Workshop.",
@@ -301,13 +446,19 @@ export function QuestJourneySurface({
                 level: requestedLesson?.level ?? ("foundational" as const),
                 lessonId: requestedLesson?.id ?? null,
               }
-            : readActivitySelection(
-                window.sessionStorage,
-                next.journey.playerId,
-                questId,
-                topics,
-                mapCodexLearning,
-              );
+            : (() => {
+                try {
+                  return readActivitySelection(
+                    window.sessionStorage,
+                    next.journey.playerId,
+                    questId,
+                    topics,
+                    mapCodexLearning,
+                  );
+                } catch {
+                  return null;
+                }
+              })();
           if (restored) {
             setSelectedTopicKey(restored.topicKey);
             setMapLevel(restored.level);
@@ -336,12 +487,15 @@ export function QuestJourneySurface({
       });
     return () => {
       active = false;
+      loadedOwner.current = null;
+      subscription.unsubscribe();
     };
   }, [questId, atlas, mapCodexLearning, initialLessonId, initialSkill]);
 
   // A Workbook may be created in another tab. Re-read only owner-scoped
   // library metadata and links when the Journey becomes active again.
   useEffect(() => {
+    if (!playerId) return;
     let disposed = false;
     let refreshing = false;
     async function refreshLinks() {
@@ -354,9 +508,11 @@ export function QuestJourneySurface({
           readWorkbookSnapshot(api),
         ]);
         if (!disposed && snapshot.authenticated) {
-          setWorkbookLinks(links);
-          setWorkbookPages(snapshot.pages);
-          setWorkbooks(snapshot.workbooks);
+          const ownedBooks = snapshot.workbooks.filter((book) => book.player_id === playerId);
+          const ownedIds = new Set(ownedBooks.map((book) => book.id));
+          setWorkbookLinks(links.filter((link) => link.player_id === playerId));
+          setWorkbookPages(snapshot.pages.filter((page) => ownedIds.has(page.workbook_id)));
+          setWorkbooks(ownedBooks);
         }
       } catch {
         // Preserve the last loaded snapshot if another-tab refresh fails.
@@ -372,7 +528,7 @@ export function QuestJourneySurface({
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [questId]);
+  }, [playerId, questId]);
 
   async function chooseStage(stage: QuestJourneyStage) {
     if (
@@ -387,11 +543,19 @@ export function QuestJourneySurface({
     setPending(true);
     setError(null);
     try {
-      setDetail({
-        ...detail,
-        journey: await setQuestJourneyStage(client(), detail.questId, stage),
-      });
-      setReferencePageId(null);
+      const updated = await setQuestJourneyStage(client(), detail.questId, stage);
+      if (loadedOwner.current !== updated.playerId) return false;
+      if (stage === "CRAFT") {
+        const preferredPage = preferences.stages.CRAFT?.pageId;
+        setCraftPageId(
+          preferredPage &&
+            workbookLinks.some((link) => link.stage === "CRAFT" && link.page_id === preferredPage)
+            ? preferredPage
+            : undefined,
+        );
+      }
+      setDetail((current) => (current ? { ...current, journey: updated } : current));
+      setPreparationStage(null);
       return true;
     } catch {
       setError("The Journey stage could not be updated. Your previous stage is unchanged.");
@@ -406,10 +570,9 @@ export function QuestJourneySurface({
     setPending(true);
     setError(null);
     try {
-      setDetail({
-        ...detail,
-        journey: await transitionQuestJourney(client(), detail.questId, action),
-      });
+      const updated = await transitionQuestJourney(client(), detail.questId, action);
+      if (loadedOwner.current === updated.playerId)
+        setDetail((current) => (current ? { ...current, journey: updated } : current));
     } catch {
       setError("The Journey could not be updated. Please retry.");
     } finally {
@@ -424,14 +587,15 @@ export function QuestJourneySurface({
     setError(null);
     try {
       const started = await startJourneyPractice(client(), detail.journey);
-      router.push(`/session/${started.session.id}`);
+      if (loadedOwner.current === detail.journey.playerId)
+        router.push(`/session/${started.session.id}`);
     } catch {
       setError("Your Quest is saved, but Practice could not start. Please retry.");
       setPending(false);
     }
   }
 
-  if (!detail)
+  if (!detail || detail.questId !== questId)
     return (
       <p className="session-notice" role={error ? "alert" : "status"}>
         {error ?? "Loading Quest…"}
@@ -448,14 +612,15 @@ export function QuestJourneySurface({
   };
   const notesPanel = atlas && journey.currentStage !== "MAP";
   const preparation = atlas && guided && getLearningPreparation(guided.path.slug, guided.step.slug);
-  const workspaceReferenceOpen = referenceOpen && !activeReference;
+  const workspaceReferenceOpen =
+    (referenceOpen || preparationStage === journey.currentStage) && !activeReference;
   const showingPreparation = Boolean(
-    workspaceReferenceOpen && referenceView === "preparation" && preparation,
+    workspaceReferenceOpen && preparationStage === journey.currentStage && preparation,
   );
   const showingReferences = workspaceReferenceOpen && !showingPreparation;
   function closeReference() {
     stopMusicalPlayback();
-    setReferenceChoice(false);
+    rememberStage(journey.currentStage, { panelOpen: false });
     referenceTrigger.current?.focus({ preventScroll: true });
   }
   function toggleReferences() {
@@ -465,13 +630,12 @@ export function QuestJourneySurface({
     }
     stopMusicalPlayback();
     if (activeReference) completePeek(activeReference);
-    if (referenceView === "preparation") setReferenceView("reference");
-    setReferenceChoice(true);
+    setPreparationStage(null);
+    rememberStage(journey.currentStage, { panelOpen: true });
   }
   function closePreparation() {
     stopMusicalPlayback();
-    setReferenceView("reference");
-    setReferenceChoice(false);
+    setPreparationStage(null);
     preparationTrigger.current?.focus({ preventScroll: true });
   }
   function openPreparation() {
@@ -481,8 +645,7 @@ export function QuestJourneySurface({
     }
     stopMusicalPlayback();
     if (activeReference) completePeek(activeReference);
-    setReferenceView("preparation");
-    setReferenceChoice(true);
+    setPreparationStage(journey.currentStage);
     requestAnimationFrame(() => {
       const panel = preparationPanel.current;
       panel?.focus({ preventScroll: true });
@@ -546,7 +709,7 @@ export function QuestJourneySurface({
           setProgressRevision((value) => value + 1);
           void readQuestJourneyDetail(client(), questId)
             .then((latest) => {
-              if (latest) setDetail(latest);
+              if (latest && loadedOwner.current === latest.journey.playerId) setDetail(latest);
             })
             .catch(() => {});
         }}
@@ -563,8 +726,16 @@ export function QuestJourneySurface({
         </button>
       </p>
     ));
-  const selectedTopic = topics.find((topic) => topic.key === selectedTopicKey) ?? topics[0];
-  const toolkitTopic = topics.find((topic) => topic.key === toolkitTopicKey) ?? selectedTopic;
+  const selectedTopic =
+    topics.find(
+      (topic) =>
+        topic.key ===
+        (journey.currentStage === "CRAFT"
+          ? (preferences.stages.EXPLORE?.skillKey ?? selectedTopicKey)
+          : (preferenceStage?.skillKey ?? selectedTopicKey)),
+    ) ?? topics[0];
+  const toolkitTopic =
+    topics.find((topic) => topic.key === preferences.stages.CRAFT?.skillKey) ?? selectedTopic;
   const toolkitCodex = toolkitTopic?.moduleKey
     ? mapCodexLearning[toolkitTopic.moduleKey]
     : undefined;
@@ -754,6 +925,7 @@ export function QuestJourneySurface({
     topicKey: string,
     level: LearningLevel,
     lesson?: MapCodexLearning["modules"][number],
+    stage = journey.currentStage,
   ) {
     if (pending || editorPending || archived) return;
     const topic = topics.find((item) => item.key === topicKey);
@@ -767,12 +939,17 @@ export function QuestJourneySurface({
     );
     if (atlas) {
       setModuleMessage("");
-      setOpenExplorePage(null);
-      rememberActivitySelection(window.sessionStorage, journey.playerId, questId, {
-        topicKey: topic.key,
-        level,
-        lessonId: lesson?.id ?? null,
-      });
+      rememberStage(stage, { skillKey: topic.key });
+      if (stage === "EXPLORE") setOpenExplorePage(null);
+      try {
+        rememberActivitySelection(window.sessionStorage, journey.playerId, questId, {
+          topicKey: topic.key,
+          level,
+          lessonId: lesson?.id ?? null,
+        });
+      } catch {
+        // The selected activity is still available in this workspace.
+      }
     }
     if (topic.moduleKey) setExpandedModules((current) => new Set(current).add(topic.moduleKey!));
   }
@@ -780,14 +957,14 @@ export function QuestJourneySurface({
   async function selectTopicAndMap(topicKey: string) {
     if (editorPending || pending) return;
     if (journey.currentStage !== "MAP" && !(await chooseStage("MAP"))) return;
-    selectActivity(topicKey, "foundational");
+    selectActivity(topicKey, "foundational", undefined, "MAP");
   }
 
   async function exploreSelectedTopic(lesson?: MapCodexLearning["modules"][number]) {
     if (!selectedTopic || archived || pending || editorPending) return;
     // Navigation only: the existing stage RPC remains the sole authority.
     if (!(await chooseStage("EXPLORE"))) return;
-    selectActivity(selectedTopic.key, mapLevel, lesson);
+    selectActivity(selectedTopic.key, mapLevel, lesson, "EXPLORE");
   }
 
   async function returnToActivity() {
@@ -903,7 +1080,7 @@ export function QuestJourneySurface({
     if (!lesson?.source || lesson.source.skillSlug !== peekTopic.moduleKey) return false;
     const reference = activeReference;
     if (journey.currentStage !== "EXPLORE" && !(await chooseStage("EXPLORE"))) return false;
-    selectActivity(peekTopic.key, lesson.level, lesson);
+    selectActivity(peekTopic.key, lesson.level, lesson, "EXPLORE");
     if (save && !(await saveLesson(lesson.source))) return false;
     completePeek(reference);
     return true;
@@ -924,6 +1101,7 @@ export function QuestJourneySurface({
       const nextJourney = await setQuestJourneyStage(api, questId, "CRAFT");
       setWorkbookLinks((current) => [...current.filter((item) => item.id !== link.id), link]);
       setCraftPageId(pageId);
+      if (atlas) rememberStage("CRAFT", { pageId });
       setDetail((current) => (current ? { ...current, journey: nextJourney } : current));
     } catch {
       setError("The page is safe in your Workbook. Retry to continue in Craft.");
@@ -935,6 +1113,12 @@ export function QuestJourneySurface({
   const availablePages = workbookPages.filter((page) =>
     workbooks.some((book) => book.id === page.workbook_id && !book.archived_at),
   );
+  const linkedIds = new Set(
+    workbookLinks
+      .filter((link) => link.quest_id === questId && link.player_id === journey.playerId)
+      .map((link) => link.page_id),
+  );
+  const linkedPages = availablePages.filter((page) => linkedIds.has(page.id));
   const pagesFor = (topic: (typeof topics)[number]) =>
     componentExplorePages(questId, topic, availablePages, workbookLinks);
   const linkedComponentIds = new Set(
@@ -947,12 +1131,51 @@ export function QuestJourneySurface({
       !link.module_key &&
       !linkedComponentIds.has(link.page_id),
   );
-  const referencePage = availablePages.find((page) => page.id === referencePageId);
+  const sharedReference = linkedPages.find((page) => page.id === preferences.referencePageId);
+  const currentNoteTarget = noteTarget?.stage === journey.currentStage ? noteTarget.page : null;
+  const referencePages = linkedPages.filter(
+    (page) =>
+      page.id !== currentNoteTarget?.pageId &&
+      !(journey.currentStage === "EXPLORE" && page.id === openExplorePage?.pageId),
+  );
+  const referencePage = referencePages.find((page) => page.id === sharedReference?.id);
+  const referenceView =
+    journey.currentStage === "MAP" && preferences.referencePageId && !sharedReference
+      ? "support"
+      : (preferenceStage?.view ?? defaultWorkspaceView(journey.currentStage));
+  const readerPage =
+    showingReferences && referenceView === "reference" && referencePage?.id === expandedReferenceId
+      ? referencePage
+      : undefined;
   const railTopics = [
     ...orderedModuleKeys.flatMap((key) => topics.filter((topic) => topic.moduleKey === key)),
     ...topics.filter((topic) => !topic.moduleKey),
   ];
   const railTopic = journey.currentStage === "CRAFT" ? toolkitTopic : selectedTopic;
+
+  function selectWorkspaceView(view: WorkspaceView) {
+    stopMusicalPlayback();
+    setPreparationStage(null);
+    setExpandedReferenceId(null);
+    if (view === "reference" && preferences.referencePageId && !sharedReference)
+      setPreferences((previous) => ({ ...previous, referencePageId: null }));
+    rememberStage(journey.currentStage, { view });
+  }
+  function selectReferencePage(page: WorkbookPageRow, focus = true) {
+    stopMusicalPlayback();
+    if (activeReference) completePeek(activeReference);
+    setPreparationStage(null);
+    setExpandedReferenceId(null);
+    setPreferences((previous) => ({ ...previous, referencePageId: page.id }));
+    rememberStage(journey.currentStage, { view: "reference", panelOpen: true });
+    if (!focus) return;
+    requestAnimationFrame(() => {
+      const reference = document.getElementById("quest-page-reference");
+      if (!reference) return;
+      reference.focus({ preventScroll: true });
+      if (!roomForReference) reference.scrollIntoView({ block: "start" });
+    });
+  }
 
   function openComponentPage(topic: (typeof topics)[number] | null, page: WorkbookPageRow) {
     if (journey.currentStage === "EXPLORE") {
@@ -967,22 +1190,21 @@ export function QuestJourneySurface({
       }
       return;
     }
-    setReferencePageId(page.id);
-    setReferenceView("reference");
-    setReferenceChoice(true);
-    requestAnimationFrame(() => {
-      const reference = document.getElementById("quest-page-reference");
-      if (!reference) return;
-      reference.focus({ preventScroll: true });
-      if (!roomForReference) reference.scrollIntoView({ block: "start" });
-    });
+    selectReferencePage(page);
   }
 
-  function componentSave(topic: (typeof topics)[number], mode: "add" | "bookmark") {
+  function componentSave(
+    topic: (typeof topics)[number],
+    mode: "add" | "bookmark",
+    triggerLabel?: string,
+    hideTrigger?: boolean,
+  ) {
     return (
       <QuestComponentSave
         key={topic.key}
         mode={mode}
+        triggerLabel={triggerLabel}
+        hideTrigger={hideTrigger}
         questId={questId}
         questTitle={quest.identity.title}
         playerId={journey.playerId}
@@ -1094,51 +1316,67 @@ export function QuestJourneySurface({
             Close references
           </button>
         )}
-        {notesPanel && journey.currentStage !== "MAP" ? (
+        {atlas ? (
           <>
-            <h2 id="journey-practice-title">Notes and references</h2>
+            <h2 id="journey-practice-title">
+              {notesPanel ? "Notes and references" : "Learning Support"}
+            </h2>
             <div className={guidedStyles.switcher} role="group" aria-label="Panel contents">
               <button
                 type="button"
-                aria-pressed={referenceView === "reference"}
-                onClick={() => setReferenceView("reference")}
+                aria-pressed={referenceView === "support"}
+                onClick={() => selectWorkspaceView("support")}
               >
-                Reference
+                Learning Support
               </button>
               <button
                 type="button"
-                aria-pressed={referenceView === "notes"}
-                onClick={() => setReferenceView("notes")}
+                aria-pressed={referenceView === "reference"}
+                onClick={() => selectWorkspaceView("reference")}
               >
-                Notes
+                Reference
               </button>
+              {notesPanel && (
+                <button
+                  type="button"
+                  aria-pressed={referenceView === "notes"}
+                  onClick={() => selectWorkspaceView("notes")}
+                >
+                  Notes
+                </button>
+              )}
             </div>
-            {showingReferences &&
-              referenceView === "reference" &&
-              !referencePage &&
-              guidedReference && <GuidedQuestReference {...guidedReference} placement="panel" />}
-            <div hidden={referenceView !== "notes"}>
-              <GuidedQuestNotes
-                key={`${journey.playerId}:${questId}`}
-                playerId={journey.playerId}
-                questId={questId}
-                stage={journey.currentStage}
-                archived={archived}
-                objective={Boolean(guided)}
-                pages={workbookPages}
-                links={workbookLinks}
-                onSaved={(page, link) => {
-                  setWorkbookPages((current) => [
-                    page,
-                    ...current.filter((item) => item.id !== page.id),
-                  ]);
-                  setWorkbookLinks((current) => [
-                    link,
-                    ...current.filter((item) => item.id !== link.id),
-                  ]);
-                }}
+            {showingReferences && referenceView === "support" && (
+              <LearningSupportContent
+                path={guided?.path}
+                step={guided?.step}
+                references={[
+                  ...references.secondarySkills,
+                  ...references.requiredTechniques,
+                  ...references.concepts,
+                ].map(withLearning)}
               />
-            </div>
+            )}
+            {notesPanel && (
+              <div hidden={referenceView !== "notes"}>
+                <GuidedQuestNotes
+                  key={`${journey.playerId}:${questId}`}
+                  playerId={journey.playerId}
+                  questId={questId}
+                  stage={journey.currentStage === "CRAFT" ? "CRAFT" : "EXPLORE"}
+                  archived={archived}
+                  objective={Boolean(guided)}
+                  pages={workbookPages}
+                  links={workbookLinks}
+                  currentPage={currentNoteTarget}
+                  editorPending={editorPending}
+                  onSaved={(page, link) => {
+                    acceptEmbeddedPage(page);
+                    acceptEmbeddedLink(link);
+                  }}
+                />
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -1160,6 +1398,35 @@ export function QuestJourneySurface({
             </h2>
           </>
         )}
+        {atlas &&
+          showingReferences &&
+          referenceView === "reference" &&
+          referencePages.length > 0 && (
+            <label className={guidedStyles.referenceSelector}>
+              Workbook reference
+              <select
+                value={referencePage?.id ?? ""}
+                onChange={(event) => {
+                  const page = referencePages.find((item) => item.id === event.target.value);
+                  if (page) selectReferencePage(page, false);
+                  else {
+                    stopMusicalPlayback();
+                    setPreferences((previous) => ({ ...previous, referencePageId: null }));
+                  }
+                }}
+              >
+                <option value="">
+                  {guidedReference ? "Original musical example" : "Choose a linked page"}
+                </option>
+                {referencePages.map((page) => (
+                  <option key={page.id} value={page.id}>
+                    {workbooks.find((book) => book.id === page.workbook_id)?.title ?? "Workbook"} ·{" "}
+                    {page.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         {atlas && showingReferences && referenceView === "reference" && referencePage && (
           <section
             className={guidedStyles.pageReference}
@@ -1172,25 +1439,61 @@ export function QuestJourneySurface({
                 {workbooks.find((book) => book.id === referencePage.workbook_id)?.title}
               </small>
               <h3>{referencePage.title}</h3>
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => {
-                  setReferencePageId(null);
-                  document.getElementById("atlas-quest-inspector")?.focus({ preventScroll: true });
-                }}
-              >
-                Close page reference
-              </button>
+              <div className={guidedStyles.referenceActions}>
+                <button
+                  ref={expandReferenceTrigger}
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    stopMusicalPlayback();
+                    setExpandedReferenceId(referencePage.id);
+                  }}
+                >
+                  Expand reference
+                </button>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    selectWorkspaceView("support");
+                    document
+                      .getElementById("atlas-quest-inspector")
+                      ?.focus({ preventScroll: true });
+                  }}
+                >
+                  Close page reference
+                </button>
+              </div>
             </header>
-            <WorkbookDisplay
-              key={referencePage.id}
-              document={referencePage.document}
-              pageId={referencePage.id}
-            />
+            {!readerPage && (
+              <WorkbookDisplay
+                key={referencePage.id}
+                document={referencePage.document}
+                pageId={referencePage.id}
+              />
+            )}
           </section>
         )}
-        {notesPanel &&
+        {readerPage && (
+          <WorkbookReferenceReader
+            key={readerPage.id}
+            pageTitle={readerPage.title}
+            pageId={readerPage.id}
+            document={readerPage.document}
+            workbookTitle={
+              workbooks.find((book) => book.id === readerPage.workbook_id)?.title ?? "Workbook"
+            }
+            returnFocus={expandReferenceTrigger}
+            onClose={() => setExpandedReferenceId(null)}
+          />
+        )}
+        {atlas &&
+          showingReferences &&
+          referenceView === "reference" &&
+          !referencePage &&
+          guidedReference && <GuidedQuestReference {...guidedReference} placement="panel" />}
+        {atlas &&
+          showingReferences &&
           !guidedReference &&
           !referencePage &&
           referenceView === "reference" &&
@@ -1200,12 +1503,15 @@ export function QuestJourneySurface({
               <p>{railTopic.codex?.definition ?? railTopic.questDetails[0]}</p>
             </section>
           )}
-        {journey.currentStage === "MAP" ? (
+        {journey.currentStage === "MAP" && (!atlas || referenceView === "support") ? (
           <>
+            {atlas && <h3>Linked pages</h3>}
             {stageLinks.length ? (
               <ul className="journey-list">
                 {stageLinks.map((link) => {
-                  const page = workbookPages.find((item) => item.id === link.page_id);
+                  const page = (atlas ? linkedPages : workbookPages).find(
+                    (item) => item.id === link.page_id,
+                  );
                   const owner = page
                     ? workbooks.find((item) => item.id === page.workbook_id)
                     : null;
@@ -1306,7 +1612,7 @@ export function QuestJourneySurface({
               <select
                 value={toolkitTopic?.key ?? ""}
                 disabled={editorPending || pending}
-                onChange={(event) => setToolkitTopicKey(event.target.value)}
+                onChange={(event) => rememberStage("CRAFT", { skillKey: event.target.value })}
               >
                 {topics.map((topic) => (
                   <option key={topic.key} value={topic.key}>
@@ -1434,12 +1740,54 @@ export function QuestJourneySurface({
       )}
     </section>
   );
+  const mapSkillPageIds =
+    learningMap && railTopic
+      ? new Set([
+          ...pagesFor(railTopic).map((page) => page.id),
+          ...stageLinks.map((link) => link.page_id),
+        ])
+      : new Set<string>();
+  const mapSkillPages = linkedPages.filter((page) => mapSkillPageIds.has(page.id));
+  const needsDiscoveryPage = railTopic && pagesFor(railTopic).length === 0;
   const workspaceSkills = (
     <>
       <aside className={guidedStyles.primaryReference} aria-label="Primary Skill">
         <span>Primary Skill</span>
         <CodexReferenceLink reference={withLearning(references.primarySkill)} />
       </aside>
+      {mapSkillPages.length > 0 && (
+        <ul className={guidedStyles.pageList} aria-label="Linked Workbook pages">
+          {mapSkillPages.map((page) => (
+            <li key={page.id}>
+              <button
+                type="button"
+                aria-current={
+                  referenceView === "reference" && referencePage?.id === page.id
+                    ? "page"
+                    : undefined
+                }
+                onClick={() => selectReferencePage(page)}
+              >
+                {page.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {atlas && journey.currentStage === "EXPLORE" && railTopic && !archived && (
+        <div className={needsDiscoveryPage ? guidedStyles.discoveryPrompt : undefined}>
+          {needsDiscoveryPage && (
+            <section aria-label="Start exploring">
+              <h3>Start exploring</h3>
+              <p>
+                Select the + button beside a Skill to create a Workbook page for your discoveries,
+                exercises and musical ideas.
+              </p>
+            </section>
+          )}
+          {componentSave(railTopic, "add", "Create Workbook Page", !needsDiscoveryPage)}
+        </div>
+      )}
       <dl className="journey-detail-list">
         {[
           { label: "Supporting Skills", entries: references.secondarySkills },
@@ -1463,15 +1811,20 @@ export function QuestJourneySurface({
           objective={Boolean(guided)}
           topics={railTopics}
           current={railTopic}
-          activePageId={compactPageOpen ? activeExplorePageId : null}
+          activePageId={
+            compactPageOpen
+              ? activeExplorePageId
+              : referenceView === "reference"
+                ? (referencePage?.id ?? null)
+                : null
+          }
           blocked={pending || (journey.currentStage !== "CRAFT" && editorPending)}
           readOnly={archived}
           pagesFor={pagesFor}
           renderAdd={(topic) => componentSave(topic, "add")}
           onSelect={(topic) => {
-            setReferencePageId(null);
-            if (journey.currentStage === "CRAFT") setToolkitTopicKey(topic.key);
-            else if (archived) setSelectedTopicKey(topic.key);
+            if (journey.currentStage === "CRAFT" || archived)
+              rememberStage(journey.currentStage, { skillKey: topic.key });
             else selectActivity(topic.key, "foundational");
           }}
           onOpenPage={openComponentPage}
@@ -1782,7 +2135,7 @@ export function QuestJourneySurface({
             disabled={pending || archived || editorPending}
             onClick={async () => {
               if (await chooseStage("EXPLORE")) {
-                selectActivity(selectedTopic.key, incomingLesson.level, incomingLesson);
+                selectActivity(selectedTopic.key, incomingLesson.level, incomingLesson, "EXPLORE");
                 setIncomingDismissed(true);
               }
             }}
@@ -1814,10 +2167,10 @@ export function QuestJourneySurface({
                 : "Show notes and references"
               : showingReferences
                 ? guided
-                  ? "Hide linked pages"
+                  ? "Hide Learning Support"
                   : "Hide Quest references"
                 : guided
-                  ? "Show linked pages"
+                  ? "Show Learning Support"
                   : "Show Quest references"}
           </button>
           {preparation && (
@@ -2131,6 +2484,10 @@ export function QuestJourneySurface({
                     onEmbeddedPageLinked={acceptEmbeddedLink}
                     onEmbeddedPageDeleted={removeEmbeddedPage}
                     onEmbeddedPendingChange={setEditorPending}
+                    onEmbeddedNoteTargetChange={onExploreNoteTarget}
+                    embeddedMode={preferences.stages.EXPLORE?.mode}
+                    onEmbeddedModeChange={(mode) => rememberStage("EXPLORE", { mode })}
+                    exploreReadOnly={archived}
                     onEmbeddedPageSaved={acceptEmbeddedPage}
                     onContinueInCraft={atlas && !archived ? continuePageInCraft : undefined}
                     onReturnToActivity={atlas ? returnToActivity : undefined}
@@ -2347,6 +2704,10 @@ export function QuestJourneySurface({
               embeddedCraft
               atlasCraft={atlas}
               craftReadOnly={atlas && archived}
+              embeddedInitialPageId={atlas ? craftPageId : undefined}
+              embeddedMode={atlas ? preferences.stages.CRAFT?.mode : undefined}
+              onEmbeddedModeChange={atlas ? (mode) => rememberStage("CRAFT", { mode }) : undefined}
+              onEmbeddedNoteTargetChange={atlas ? onCraftNoteTarget : undefined}
               onReturnToExplore={
                 atlas
                   ? async () => {

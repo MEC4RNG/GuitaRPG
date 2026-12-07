@@ -1,0 +1,41 @@
+.notes,
+.form,
+.recent {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+}
+
+.notes p,
+.notes h3 {
+  margin: 0;
+}
+
+.form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.destination {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.actions button {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.55rem;
+  text-align: start;
+}
+
+.recent li {
+  overflow-wrap: anywhere;
+}

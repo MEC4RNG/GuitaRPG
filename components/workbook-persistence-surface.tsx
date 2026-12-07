@@ -1,6 +1,6 @@
 "use client";
 
-import { findWorkbookSave } from "@/lib/workbook/save-page";
+import { findWorkbookSave, getWorkbookSaveClient } from "@/lib/workbook/save-page";
 import type { JourneyTopic } from "@/lib/quest/journey-topics";
 import {
   withComponentSource,
@@ -14,7 +14,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   WorkbookEditorPrototype,
+  type WorkbookDocumentMode,
   type WorkbookEditorPage,
+  type WorkbookNoteTarget,
+  type WorkbookSaveResult,
 } from "@/components/workbook-editor-prototype";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { WorkbookDisplay } from "./workbook-display";
@@ -44,6 +47,7 @@ import {
   readOwnedQuestWorkbookContext,
   readRevisions,
   readWorkbookSnapshot,
+  readWorkbookUser,
   reorderPages,
   restoreRevision,
   savePage,
@@ -72,6 +76,7 @@ export function WorkbookPersistenceSurface({
   embeddedCraft = false,
   atlasCraft = false,
   craftReadOnly = false,
+  exploreReadOnly = false,
   onReturnToExplore,
   embeddedExplore,
   compactExplore = false,
@@ -82,6 +87,10 @@ export function WorkbookPersistenceSurface({
   onEmbeddedPageSaved,
   onEmbeddedPageLinked,
   onEmbeddedPageDeleted,
+  embeddedMode,
+  embeddedInitialPageId,
+  onEmbeddedModeChange,
+  onEmbeddedNoteTargetChange,
   onContinueInCraft,
   onReturnToActivity,
 }: {
@@ -93,6 +102,7 @@ export function WorkbookPersistenceSurface({
   embeddedCraft?: boolean;
   atlasCraft?: boolean;
   craftReadOnly?: boolean;
+  exploreReadOnly?: boolean;
   onReturnToExplore?: () => Promise<void>;
   embeddedExplore?: { pageId: string; moduleKey: string | null; topic?: JourneyTopic };
   compactExplore?: boolean;
@@ -103,12 +113,17 @@ export function WorkbookPersistenceSurface({
   onEmbeddedPageLinked?: (link: WorkbookContextLinkRow) => void;
   onEmbeddedPageDeleted?: (id: string) => void;
   onEmbeddedPageSaved?: (page: WorkbookPageRow) => void;
+  embeddedMode?: WorkbookDocumentMode;
+  embeddedInitialPageId?: string | null;
+  onEmbeddedModeChange?: (mode: WorkbookDocumentMode) => void;
+  onEmbeddedNoteTargetChange?: (target: WorkbookNoteTarget | null) => void;
   onContinueInCraft?: (pageId: string) => Promise<void>;
   onReturnToActivity?: () => Promise<void>;
 }) {
   const router = useRouter();
   const clientRef = useRef<WorkbookClient | null>(null);
   const childReceipts = useRef(new Map<string, string>());
+  const initialEmbeddedPageId = useRef(embeddedInitialPageId);
   const getClient = useCallback(() => {
     clientRef.current ??= createBrowserSupabaseClient() as unknown as WorkbookClient;
     return clientRef.current;
@@ -239,7 +254,8 @@ export function WorkbookPersistenceSurface({
             .filter((page): page is WorkbookPageRow => Boolean(page))
         : [];
       const requestedPage = (embeddedCraft ? eligibleCraftPages : snapshot.pages).find(
-        (item) => item.id === (context?.pageId ?? standaloneTarget?.id),
+        (item) =>
+          item.id === (context?.pageId ?? standaloneTarget?.id ?? initialEmbeddedPageId.current),
       );
       if (standaloneTarget?.kind === "page" && !requestedPage) {
         setMessage("This page is unavailable in your Workbooks.");
@@ -293,6 +309,12 @@ export function WorkbookPersistenceSurface({
     selectedPages.find((page) => page.id === initialPageId) ??
     selectedPages[0];
   const showingDisplay = displayMode && !pendingEdits;
+  const documentMode = embeddedMode ?? (displayMode ? "display" : "edit");
+  function changeDocumentMode(mode: WorkbookDocumentMode) {
+    if (pendingEdits) return;
+    setDisplayMode(mode === "display");
+    onEmbeddedModeChange?.(mode);
+  }
   const query = librarySearch.trim().toLocaleLowerCase();
   const pageDetail = allPages && standaloneTarget?.kind === "page";
   const pagesIndex = allPages && !pageDetail;
@@ -353,6 +375,20 @@ export function WorkbookPersistenceSurface({
     },
     [onEmbeddedPageSaved],
   );
+  async function persistEmbeddedPage(
+    page: WorkbookEditorPage,
+    requestId: string,
+    ownerId: string,
+  ): Promise<WorkbookSaveResult> {
+    const api = await getWorkbookSaveClient();
+    if (!api || (await readWorkbookUser(api))?.id !== ownerId)
+      throw new Error("Your Player session changed. Reopen the Workbook to continue.");
+    const result = await savePage(api, { ...page, revision: page.revision ?? 1 }, requestId);
+    if (result.status === "conflict")
+      return { status: "conflict", revision: result.revision, serverPage: result.page };
+    upsertPage(result.page);
+    return { status: "accepted", revision: result.page.revision, page: result.page };
+  }
 
   const selectWorkbook = (workbookId: string, pageId: string | null = null) => {
     if (pendingEdits && (workbookId !== selectedId || pageId !== null)) {
@@ -662,7 +698,7 @@ export function WorkbookPersistenceSurface({
       });
       setContextLinks((current) => [...current.filter((item) => item.id !== link.id), link]);
       selectWorkbook(page.workbook_id, page.id);
-      setDisplayMode(false);
+      changeDocumentMode("edit");
       setMessage("Existing page linked to Craft. Your Explore material is unchanged.");
     } catch {
       setMessage("The page could not be linked to Craft. Your saved material is unchanged.");
@@ -733,7 +769,7 @@ export function WorkbookPersistenceSurface({
       });
       setContextLinks((current) => [...current.filter((item) => item.id !== link.id), link]);
       selectWorkbook(page.workbook_id, page.id);
-      setDisplayMode(false);
+      changeDocumentMode("edit");
       setCraftCreating(false);
       setCraftRetry(false);
       compositionReceipt.current = null;
@@ -901,6 +937,14 @@ export function WorkbookPersistenceSurface({
           initialPages={[page]}
           onActivePageChange={reportExploreSelection}
           onPendingChange={reportEmbeddedPending}
+          presentation={{
+            mode: documentMode,
+            label: "Explore mode",
+            onModeChange: changeDocumentMode,
+            readOnly: exploreReadOnly,
+            busy: transferring,
+          }}
+          onNoteTargetChange={onEmbeddedNoteTargetChange}
           onCreatePage={async (title, document) => {
             const scoped = embeddedExplore.topic
               ? withComponentSource(document, context.questId, embeddedExplore.topic)
@@ -920,17 +964,7 @@ export function WorkbookPersistenceSurface({
             onEmbeddedPageDeleted?.(pageId);
           }}
           onReorderPages={async () => undefined}
-          onSavePage={async (next, requestId) => {
-            const result = await savePage(
-              getClient(),
-              { ...next, revision: next.revision ?? 1 },
-              requestId,
-            );
-            if (result.status === "conflict")
-              return { status: "conflict", revision: result.revision, serverPage: result.page };
-            upsertPage(result.page);
-            return { status: "accepted", revision: result.revision };
-          }}
+          onSavePage={(next, requestId) => persistEmbeddedPage(next, requestId, ownerId)}
         />
       </section>
     );
@@ -1121,33 +1155,11 @@ export function WorkbookPersistenceSurface({
         )}
         {atlasCraft && currentCraftPage ? (
           <section className="atlas-craft-context" aria-label="Current Craft page">
-            <p className="eyebrow">QUEST / CRAFT / WORKBOOK</p>
-            <h3>
-              {selected?.title} · {currentCraftPage.title}
-            </h3>
             <p>
               {material.find((item) => item.page.id === currentCraftPage.id)?.explore
                 ? "Linked to Explore and Craft · same saved page"
                 : `Linked to this ${activityName}’s Craft stage`}
             </p>
-            <div className="workbook-mode-switch" role="group" aria-label="Craft mode">
-              <button
-                type="button"
-                aria-pressed={!showingDisplay && !craftReadOnly}
-                disabled={craftReadOnly || craftBusy}
-                onClick={() => setDisplayMode(false)}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                aria-pressed={showingDisplay || craftReadOnly}
-                disabled={pendingEdits || craftBusy}
-                onClick={() => setDisplayMode(true)}
-              >
-                Display
-              </button>
-            </div>
           </section>
         ) : null}
         {[...new Set(craftPages.map((page) => page.workbook_id))].length > 1 ? (
@@ -1182,31 +1194,8 @@ export function WorkbookPersistenceSurface({
             </button>
           </div>
         ) : null}
-        {atlasCraft && (showingDisplay || craftReadOnly) && currentCraftPage ? (
-          <section className="atlas-craft-reading" aria-label="Craft display mode">
-            {selectedCraftPages.length > 1 ? (
-              <label className="craft-workspace__selector">
-                Display page
-                <select
-                  value={currentCraftPage.id}
-                  disabled={craftBusy}
-                  onChange={(event) => selected && selectWorkbook(selected.id, event.target.value)}
-                >
-                  {selectedCraftPages.map((page) => (
-                    <option key={page.id} value={page.id}>
-                      {page.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <WorkbookDisplay document={currentCraftPage.document} pageId={currentCraftPage.id} />
-          </section>
-        ) : null}
         {selected &&
-        (atlasCraft
-          ? selectedCraftPages.length > 0 && !showingDisplay && !craftReadOnly
-          : selectedPages.length && craftPages.length) ? (
+        (atlasCraft ? selectedCraftPages.length > 0 : selectedPages.length && craftPages.length) ? (
           <div className="atlas-craft-editor" inert={atlasCraft && craftBusy}>
             <WorkbookEditorPrototype
               key={`${selected.id}-${initialPageId ?? "first"}`}
@@ -1218,6 +1207,14 @@ export function WorkbookPersistenceSurface({
               )}
               onActivePageChange={setActivePage}
               onPendingChange={reportEmbeddedPending}
+              presentation={{
+                mode: documentMode,
+                label: "Craft mode",
+                onModeChange: changeDocumentMode,
+                readOnly: craftReadOnly,
+                busy: craftBusy,
+              }}
+              onNoteTargetChange={onEmbeddedNoteTargetChange}
               onCreatePage={async (title, document) => {
                 const page = await createPage(getClient(), selected.id, title, document);
                 upsertPage(page);
@@ -1262,17 +1259,9 @@ export function WorkbookPersistenceSurface({
                   ),
                 );
               }}
-              onSavePage={async (page, requestId) => {
-                const result = await savePage(
-                  getClient(),
-                  { ...page, revision: page.revision ?? 1 },
-                  requestId,
-                );
-                if (result.status === "conflict")
-                  return { status: "conflict", revision: result.revision, serverPage: result.page };
-                upsertPage(result.page);
-                return { status: "accepted", revision: result.revision };
-              }}
+              onSavePage={(page, requestId) =>
+                persistEmbeddedPage(page, requestId, selected.player_id)
+              }
             />
           </div>
         ) : null}

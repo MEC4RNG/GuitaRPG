@@ -11,6 +11,7 @@ function check(metric: string, label: string): LearningPathStep["criteria"][numb
 
 export const FIRST_NOTES: LearningPath = {
   slug: "first-notes",
+  supportLevel: "beginner",
   version: 1,
   title: "Play Your First Melody",
   description:

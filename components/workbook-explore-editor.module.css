@@ -30,6 +30,49 @@
   min-width: 0;
   flex-wrap: wrap;
 }
+.saveAndMode {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.saveAndMode > :global(.workbook-status) {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.saveAndMode :global(.workbook-mode-switch) {
+  flex-wrap: nowrap;
+}
+.saveAndMode :global(.workbook-mode-switch) button {
+  min-height: 2rem;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.8125rem;
+}
+.sheet .saveAndMode :global(.workbook-mode-switch) {
+  border-color: var(--rule);
+}
+.sheet .saveAndMode :global(.workbook-mode-switch) button[aria-pressed="false"] {
+  background: transparent;
+  color: var(--ink);
+}
+.modeHint {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+}
+.reading {
+  min-width: 0;
+}
+.sheet .reading {
+  padding: 0 1rem 1rem;
+}
+.editorBody[hidden] {
+  display: none;
+}
 .trail,
 .book {
   display: flex;
@@ -125,9 +168,9 @@
   margin-top: 0.125rem;
   border-top: 1px solid #51635b;
 }
-.sheet .title {
+.title {
   margin: 0;
-  color: var(--ink);
+  color: var(--ink, var(--surface-text));
   font-family: var(--sa-font-display, var(--font-display, Georgia, serif));
   font-size: clamp(1.45rem, 4.2cqi, 2.15rem);
   line-height: 1.16;
@@ -160,7 +203,7 @@
   grid-area: 1 / 1;
   visibility: hidden;
 }
-.sheet .titleField textarea {
+.header .titleField textarea {
   grid-area: 1 / 1;
   width: 100%;
   min-width: 0;

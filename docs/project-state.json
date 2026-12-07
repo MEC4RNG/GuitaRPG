@@ -27,14 +27,18 @@
     "accepted_commit": "86023e9d11a72033d4fbb638dd3984b3c9d913a9"
   },
   "active_ticket": {
-    "id": "SU-LP-005",
-    "title": "Learning Workspace Refinement and Interactive Musical Playback",
+    "id": "SU-LP-006",
+    "title": "Adaptive Learning Workspace and Workbook Refinement",
     "status": "IN_PROGRESS",
-    "branch": "codex/su-lp-005-interactive-learning"
+    "branch": "codex/su-lp-006-adaptive-workspace"
   },
   "integration_reviews": {
     "guided_learning": { "id": "SU-LP-004", "owner_acceptance": "PENDING" },
     "codex_remediation": { "id": "SU-CODEX-VAL-002", "owner_acceptance": "PENDING" },
+    "learning_workspace_baseline": {
+      "id": "SU-LP-005",
+      "owner_reviewed_commit": "844b73b2fbe686764334e0e0c6cd891205437de0"
+    },
     "m2_hosted_preview_authorized": true,
     "m2_staging_verification": {
       "owner_acceptance": "ACCEPTED",
@@ -87,6 +91,7 @@
   "authority_files": [
     "docs/MASTER-BUILD-PLAN.md",
     "docs/tickets/SU-INT-001.md",
+    "docs/tickets/SU-LP-006.md",
     "docs/tickets/SU-LP-005.md",
     "docs/tickets/SU-LP-004.md",
     "docs/tickets/SU-EDU-003.md",
@@ -97,5 +102,5 @@
     "docs/tickets/DIF-002.md",
     "docs/tickets/DIF-003.md"
   ],
-  "execution_status": "SU_LP_005_IN_PROGRESS"
+  "execution_status": "SU_LP_006_IN_PROGRESS"
 }

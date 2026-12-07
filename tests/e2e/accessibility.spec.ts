@@ -484,13 +484,13 @@ test("F3B discovery, real Quest reveal, filtering and lifecycle actions work at 
   ).toBeVisible();
 });
 
-test("browsing keeps the desktop rail and a focused lesson uses the header menu", async ({
-  page,
-}) => {
+test("browsing keeps the desktop rail and Learning pages use the header menu", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto("/learn/paths");
+  await page.goto("/codex");
   const side = page.getByRole("complementary", { name: "Primary navigation" });
-  await expect(side.getByRole("link", { name: "Learning Paths" })).toBeVisible();
+  const codex = side.getByRole("link", { name: "Codex", exact: true });
+  await expect(codex).toBeVisible();
+  await expect(codex).toHaveAttribute("aria-current", "page");
   await page.goto("/learn/first-notes");
   await expect(side).toBeHidden();
   const links = page.getByRole("navigation", { name: "Application navigation" });
@@ -502,8 +502,13 @@ test("browsing keeps the desktop rail and a focused lesson uses the header menu"
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await links.getByRole("link", { name: "Learning Paths", exact: true }).click();
-  await expect(side).toBeVisible();
-  await expect(trigger).toBeHidden();
+  await expect(page).toHaveURL(/\/learn\/paths$/);
+  await expect(side).toBeHidden();
+  await expect(trigger).toBeVisible();
+  await expect(links.getByRole("link", { name: "Learning Paths", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("First notes lets a new guitarist hear and follow a phrase without starting a Session", async ({

@@ -5,6 +5,7 @@ import type { Criterion, Quest, QuestType } from "@/lib/quest/runtime";
 
 import { FIRST_NOTES } from "./first-notes";
 import { learningPathQuestSlug } from "./identity";
+import type { LearningSupportLevel } from "./support";
 
 export { FIRST_NOTES } from "./first-notes";
 
@@ -27,6 +28,7 @@ export type LearningPathStep = {
   concepts: string[];
   constraints: ConstraintRequest[];
   criteria: PathCriterion[];
+  supportLevel?: LearningSupportLevel;
   activityRequirements?: Record<QuestJourneyStage, LearningActivityRequirement>;
   prerequisiteSlugs?: readonly string[];
   guide?: {
@@ -49,6 +51,7 @@ export type LearningPath = {
   version: number;
   title: string;
   description: string;
+  supportLevel?: LearningSupportLevel;
   musicalContext: { tuning: string; tonal_center: string };
   steps: LearningPathStep[];
 };
@@ -65,6 +68,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
   slug: "triad-navigator",
   version: 1,
   title: "Triad Navigator",
+  supportLevel: "foundational",
   musicalContext: { tuning: "standard_tuning", tonal_center: "C" },
   description:
     "Turn three-note shapes into a four-bar guitar arrangement. Follow the notes from your first major and minor triads to a melody you can hear above the chords.",
@@ -126,6 +130,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
     },
     {
       slug: "connect-the-shapes",
+      supportLevel: "intermediate",
       title: "Keep two voices still",
       goal: "Connect C major to A minor in two places, moving only the note that changes.",
       connection:
@@ -149,6 +154,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
     },
     {
       slug: "play-one-four-five",
+      supportLevel: "intermediate",
       title: "Take three chords home",
       goal: "Play I–IV–V–I in C, one triad per bar, and hear the return to the home chord.",
       connection:
@@ -176,6 +182,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
     },
     {
       slug: "shape-an-accompaniment",
+      supportLevel: "intermediate",
       title: "Give the chords a picking pattern",
       goal: "Turn the four-bar progression into an accompaniment with a recognizable picking pattern and a variation.",
       connection:
@@ -203,6 +210,7 @@ export const TRIAD_NAVIGATOR: LearningPath = {
     },
     {
       slug: "arrange-four-bars",
+      supportLevel: "intermediate",
       title: "Make the top note sing",
       goal: "Arrange four bars of C–F–G–C with a melody that you can pick out above the harmony.",
       connection:

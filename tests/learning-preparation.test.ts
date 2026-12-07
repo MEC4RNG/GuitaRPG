@@ -22,9 +22,14 @@ describe("optional Learning Path preparation", () => {
         topic: "prepare-your-hands",
       })),
     ]);
-    expect(
-      getReadyInstructions["get-comfortable"].find((item) => "steps" in item)?.steps,
-    ).toHaveLength(5);
+    const strapExercise = preparation?.sections.find(
+      ({ id }) => id === "seated-and-standing-with-a-strap",
+    );
+    expect(strapExercise?.steps).toHaveLength(5);
+    expect(strapExercise?.steps).toContain("Stand up while wearing the strap.");
+    expect(preparation?.sections.find(({ id }) => id === "seated-without-a-strap")?.steps).toEqual(
+      expect.arrayContaining([expect.stringContaining("both feet on the floor")]),
+    );
   });
 
   it("keeps path preparation accessible while recommending a relevant topic for the Objective", () => {

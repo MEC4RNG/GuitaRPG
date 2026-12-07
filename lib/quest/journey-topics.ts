@@ -1,5 +1,7 @@
 import { CODEX_ENTRIES, type CodexEntry, type CodexKind } from "@/lib/codex/catalog-v1";
+import { resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { createId, type WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
+import { questCriterionLabel, questCriterionName } from "./criterion-presentation";
 import {
   humanizeQuestValue,
   questConstraintText,
@@ -93,17 +95,16 @@ export function questJourneyTopics(quest: Quest): JourneyTopic[] {
       moduleKey: null,
     });
   }
+  const guided = resolvePathQuest(quest);
   quest.objective.criteria.forEach((criterion, index) =>
     add({
       key: `CRITERION:${index}:${criterion.metric}`,
       kind: "CRITERION",
       slug: `${criterion.metric}-${index}`,
-      name: humanizeQuestValue(criterion.metric),
+      name: questCriterionName(criterion.metric),
       roles: ["Objective criterion"],
       codex: null,
-      questDetails: [
-        `${humanizeQuestValue(criterion.metric)} ${criterion.operator} ${criterion.value}${criterion.unit ? ` ${criterion.unit}` : ""}`,
-      ],
+      questDetails: [questCriterionLabel(criterion, guided?.step.criteria[index]?.label)],
       moduleKey: null,
     }),
   );

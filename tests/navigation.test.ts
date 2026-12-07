@@ -14,12 +14,14 @@ import {
 
 describe("UX-002 application navigation", () => {
   it("assigns the desktop rail to collections and header navigation to working pages", () => {
-    for (const path of ["/", "/quests", "/codex", "/learn/paths", "/skills", "/history"]) {
+    for (const path of ["/", "/quests", "/codex", "/skills", "/history"]) {
       expect(desktopNavigationLayout(path)).toBe("browse");
     }
     for (const path of [
       "/quest/id",
       "/codex/skills/triad",
+      "/learn/paths",
+      "/learn/paths/first-notes",
       "/learn/first-notes",
       "/workshop",
       "/workbooks/frere-jacques/listen",

@@ -29,6 +29,8 @@ type Props = {
   pages: WorkbookPageRow[];
   links: WorkbookContextLinkRow[];
   disabled?: boolean;
+  triggerLabel?: string;
+  hideTrigger?: boolean;
   onSaved: (workbook: WorkbookRow, page: WorkbookPageRow, link: WorkbookContextLinkRow) => void;
 };
 
@@ -84,7 +86,9 @@ function ComponentSaveDialog(props: Props & { storageKey: string }) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
-  const label = mode === "bookmark" ? "Save activity to Workbook" : `Add page to ${topic.name}`;
+  const label =
+    props.triggerLabel ??
+    (mode === "bookmark" ? "Save activity to Workbook" : `Add page to ${topic.name}`);
 
   function remember(value: Receipt | null) {
     setReceipt(value);
@@ -178,13 +182,16 @@ function ComponentSaveDialog(props: Props & { storageKey: string }) {
     <>
       <button
         type="button"
-        className={styles.trigger}
+        className={props.triggerLabel ? `text-link ${styles.discoveryTrigger}` : styles.trigger}
         aria-label={label}
         title={label}
         disabled={props.disabled}
+        hidden={props.hideTrigger}
         onClick={open}
       >
-        {mode === "bookmark" ? (
+        {props.triggerLabel ? (
+          props.triggerLabel
+        ) : mode === "bookmark" ? (
           <svg
             width="19"
             height="19"

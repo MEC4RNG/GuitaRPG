@@ -1,0 +1,68 @@
+.reader {
+  width: min(88vw, 82rem);
+  height: 88dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  color: var(--surface-text);
+  background: var(--surface-panel);
+  overflow: hidden;
+}
+
+.reader[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.reader::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+
+:global(body):has(.reader[open]) {
+  overflow: hidden;
+}
+
+.reader > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: clamp(0.65rem, 2vw, 1.25rem);
+  border-bottom: 1px solid var(--surface-border);
+  overflow-wrap: anywhere;
+}
+
+.reader > header :is(h2, p) {
+  margin: 0;
+}
+
+.reader > header p {
+  color: var(--surface-muted);
+}
+
+.reader > header button {
+  min-height: 2.75rem;
+}
+
+.content {
+  padding: clamp(0.55rem, 2vw, 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.content :global(.workbook-display) {
+  min-width: 0;
+  max-width: 65rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 45rem), (pointer: coarse) and (max-height: 32rem) {
+  .reader {
+    width: 100dvw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}

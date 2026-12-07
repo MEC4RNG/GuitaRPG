@@ -11,6 +11,7 @@ import {
   openLearningPathStep,
 } from "@/lib/learning-paths/repository";
 import type { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { ensureQuestJourney, setQuestJourneyStage } from "@/lib/quest/journey-repository";
 
 import { usePlayerProgression } from "./use-player-progression";
 
@@ -19,9 +20,11 @@ type OpeningResult = { questId: string } | { questId: null };
 export function LearningObjectiveOpening({
   path,
   step,
+  stage,
 }: {
   path: LearningPath;
   step: LearningPathStep;
+  stage?: "map" | "explore" | "craft";
 }) {
   const router = useRouter();
   const open = useCallback(
@@ -30,17 +33,38 @@ export function LearningObjectiveOpening({
       playerId: string,
     ): Promise<OpeningResult> => {
       try {
-        return { questId: await openLearningPathStep(client, playerId, path, step) };
+        const questId = await openLearningPathStep(client, playerId, path, step);
+        if (stage) {
+          const journey = await ensureQuestJourney(client, questId);
+          const requested = { map: "MAP", explore: "EXPLORE", craft: "CRAFT" } as const;
+          if (
+            journey.playerId === playerId &&
+            journey.lifecycleStatus !== "ARCHIVED" &&
+            journey.currentStage !== requested[stage]
+          ) {
+            const { data: active, error } = await client
+              .from("practice_sessions")
+              .select("id")
+              .eq("player_id", playerId)
+              .eq("quest_id", questId)
+              .in("status", ["ACTIVE", "PAUSED"])
+              .limit(1);
+            if (error) throw error;
+            if (!active?.length) await setQuestJourneyStage(client, questId, requested[stage]);
+          }
+        }
+        return { questId };
       } catch (error) {
         if (error instanceof LearningObjectivePrerequisiteError) return { questId: null };
         throw error;
       }
     },
-    [path, step],
+    [path, step, stage],
   );
   const { state, retry } = usePlayerProgression(open);
   const questId = state.kind === "player" ? state.value.questId : undefined;
-  const returnPath = encodeURIComponent(learningObjectiveHref(path.slug, step.slug));
+  const objectivePath = learningObjectiveHref(path.slug, step.slug);
+  const returnPath = encodeURIComponent(stage ? `${objectivePath}?stage=${stage}` : objectivePath);
   const prerequisites = path.steps.filter((item) => step.prerequisiteSlugs?.includes(item.slug));
 
   useEffect(() => {

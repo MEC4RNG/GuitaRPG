@@ -1,0 +1,20 @@
+.figure {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 34rem;
+  margin: 0;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--sa-radius);
+}
+
+.figure figcaption {
+  max-width: 65ch;
+  color: var(--sa-muted);
+  font-size: 0.9rem;
+}

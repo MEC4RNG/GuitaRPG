@@ -3,8 +3,9 @@ import {
   type PracticeSessionEvent,
   type SessionStatus,
 } from "@/lib/session/runtime";
-import { identifyQuestObjective } from "@/lib/learning-paths/catalog";
+import { identifyQuestObjective, resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { learningObjectiveHref } from "@/lib/learning-paths/href";
+import { questCriterionLabel } from "@/lib/quest/criterion-presentation";
 import type { Quest } from "@/lib/quest/runtime";
 
 export const HISTORY_PAGE_SIZE = 20;
@@ -69,7 +70,12 @@ export type HistoryAttempt = {
     objective: string;
     learningObjectiveHref?: string;
   };
-  result: (HistoryResult & { criteria: HistoryCriterion[]; evidence: HistoryEvidence[] }) | null;
+  result:
+    | (HistoryResult & {
+        criteria: (HistoryCriterion & { label: string })[];
+        evidence: HistoryEvidence[];
+      })
+    | null;
 };
 
 export function orderSessions(sessions: readonly HistorySession[]) {
@@ -137,6 +143,7 @@ export function buildHistoryAttempts(input: {
     );
     const snapshot = quest.resolved_snapshot;
     const guided = identifyQuestObjective(snapshot);
+    const authoredCriteria = result ? resolvePathQuest(snapshot)?.step.criteria : undefined;
     return [
       {
         sessionId: session.id,
@@ -161,9 +168,20 @@ export function buildHistoryAttempts(input: {
               ...result,
               criteria: input.criteria
                 .filter((criterion) => criterion.result_id === result.id)
-                .sort(
-                  (left, right) => left.quest_criterion_ordinal - right.quest_criterion_ordinal,
-                ),
+                .sort((left, right) => left.quest_criterion_ordinal - right.quest_criterion_ordinal)
+                .map((criterion) => ({
+                  ...criterion,
+                  label: questCriterionLabel(
+                    { ...criterion, value: criterion.target_value },
+                    authoredCriteria?.find(
+                      (item) =>
+                        item.metric === criterion.metric &&
+                        item.operator === criterion.operator &&
+                        item.value === criterion.target_value &&
+                        item.unit === criterion.unit,
+                    )?.label,
+                  ),
+                })),
               evidence: input.evidence.filter((item) => item.result_id === result.id),
             }
           : null,

@@ -53,7 +53,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
   const [reference, setReference] = useState<QuestCodexReference | null>(null);
   const [mobile, setMobile] = useState(false);
   const [learningSlot, setLearningSlot] = useState<HTMLDivElement | null>(null);
-  const [mobileReferences, setMobileReferences] = useState<PeekTrigger[]>([]);
+  const [panelReferences, setPanelReferences] = useState<PeekTrigger[]>([]);
   const activeReferenceRef = useRef<QuestCodexReference | null>(null);
   const triggers = useRef(new Map<HTMLButtonElement, QuestCodexReference>());
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -91,7 +91,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
     activeReferenceRef.current = null;
     triggerRef.current = null;
     setReference(null);
-    setMobileReferences([]);
+    setPanelReferences([]);
   }, []);
 
   useEffect(() => {
@@ -136,8 +136,8 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // The background is inert inside the mobile dialog. Mirror its visible
-    // reference buttons so the same choices remain available inside the sheet.
+    // Keep visible choices available inside the mobile sheet and when the desktop
+    // inspector covers its right-side Learning Support triggers.
     const visibleReferences = new Map<string, PeekTrigger>();
     for (const [button, item] of triggers.current) {
       if (button.isConnected && button.getClientRects().length) {
@@ -148,7 +148,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
       }
     }
     visibleReferences.set(key, { reference: next, trigger });
-    setMobileReferences([...visibleReferences.values()]);
+    setPanelReferences([...visibleReferences.values()]);
     activeReferenceRef.current = next;
     setReference(next);
   }
@@ -163,7 +163,7 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
     activeReferenceRef.current = null;
     triggerRef.current = null;
     setReference(null);
-    setMobileReferences([]);
+    setPanelReferences([]);
   }
 
   // The desktop inspector is nonmodal. Escape also works when focus moves back
@@ -246,9 +246,9 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
               </button>
             </header>
             <div className="codex-peek__content" ref={contentRef}>
-              {mobile ? (
+              {mobile || reference.role === "learning_support" ? (
                 <div className="codex-peek__references" role="group" aria-label="Codex references">
-                  {mobileReferences.map(({ reference: item, trigger }) => {
+                  {panelReferences.map(({ reference: item, trigger }) => {
                     const key = referenceKey(item);
                     const expanded = key === activeReferenceKey;
                     return (
@@ -281,7 +281,11 @@ export function CodexPeekProvider({ children }: { children: ReactNode }) {
               </section>
               <section>
                 <h3>
-                  {reference.role === "workshop_reference" ? "In this Workshop" : "In this Quest"}
+                  {reference.role === "workshop_reference"
+                    ? "In this Workshop"
+                    : reference.role === "learning_support"
+                      ? "Learning support"
+                      : "In this Quest"}
                 </h3>
                 <p>{codexQuestRelevance(reference.role)}</p>
                 {reference.parameter ? (

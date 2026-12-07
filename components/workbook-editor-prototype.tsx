@@ -12,7 +12,15 @@ import {
 import StarterKit from "@tiptap/starter-kit";
 import { closeHistory } from "@tiptap/pm/history";
 import { Plugin } from "@tiptap/pm/state";
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 import { WorkbookActivitySummary, WorkbookActivityLink } from "./workbook-activity";
 import { NavigationIcon } from "./navigation-icon";
@@ -23,7 +31,9 @@ import {
 } from "@/lib/workbook/lesson-template";
 import { readComponentSource } from "@/lib/workbook/quest-component";
 import { readReferenceRecording } from "@/lib/workbook/reference-recording";
+import { appendWorkbookPracticeNote, type WorkbookNoteIntent } from "@/lib/workbook/practice-note";
 import { WorkbookRecording } from "./workbook-recording";
+import { WorkbookDisplay } from "./workbook-display";
 import { readActivityBlock, workbookActivities } from "@/lib/workbook/codex-activity";
 import { WorkbookArpeggioLink, WorkbookArpeggioTab } from "./workbook-arpeggio";
 import { readArpeggioBlock, readWorkbookArpeggio } from "@/lib/workbook/arpeggio-phrase";
@@ -51,8 +61,17 @@ export type WorkbookEditorPage = {
 };
 
 export type WorkbookSaveResult =
-  | { status: "accepted"; revision: number }
+  | { status: "accepted"; revision: number; page?: WorkbookEditorPage }
   | { status: "conflict"; revision: number; serverPage?: WorkbookEditorPage };
+
+export type WorkbookDocumentMode = "edit" | "display";
+type WorkbookNoteAppendResult = "accepted" | "conflict" | "blocked";
+export type WorkbookNoteTarget = {
+  pageId: string;
+  title: string;
+  editable: boolean;
+  appendNote: (intent: WorkbookNoteIntent) => Promise<WorkbookNoteAppendResult>;
+};
 
 type WorkbookEditorPrototypeProps = {
   initialPages?: WorkbookEditorPage[];
@@ -71,6 +90,14 @@ type WorkbookEditorPrototypeProps = {
   onReorderPages?: (pageIds: string[]) => Promise<void>;
   onActivePageChange?: (page: WorkbookEditorPage) => void;
   onPendingChange?: (pending: boolean) => void;
+  presentation?: {
+    mode: WorkbookDocumentMode;
+    label: string;
+    onModeChange: (mode: WorkbookDocumentMode) => void;
+    readOnly?: boolean;
+    busy?: boolean;
+  };
+  onNoteTargetChange?: (target: WorkbookNoteTarget | null) => void;
 };
 const MAX_WORKBOOK_IMPORT_BYTES = 1024 * 1024;
 
@@ -1134,6 +1161,8 @@ export function WorkbookEditorPrototype({
   onReorderPages,
   onActivePageChange,
   onPendingChange,
+  presentation,
+  onNoteTargetChange,
 }: WorkbookEditorPrototypeProps = {}) {
   const initialPage = useMemo<WorkbookEditorPage>(
     () =>
@@ -1159,11 +1188,21 @@ export function WorkbookEditorPrototype({
     persistent ? "Saved" : "Temporary prototype · changes are not saved to your account",
   );
   const [dirtyPageIds, setDirtyPageIds] = useState<Set<string>>(new Set());
+  const dirtyPagesRef = useRef(new Set<string>());
+  const invalidDocumentRef = useRef(false);
+  const [invalidDocument, setInvalidDocument] = useState(false);
+  const noteOperation = useRef(false);
+  const [appendingNote, setAppendingNote] = useState(false);
+  const hasPending = dirtyPageIds.size > 0 || invalidDocument || appendingNote;
+  const readOnly = presentation?.readOnly ?? false;
+  const displaying = readOnly || (presentation?.mode === "display" && !hasPending);
   const [retryNonce, setRetryNonce] = useState(0);
   const savingRef = useRef(new Set<string>());
   const changeVersionRef = useRef(new Map<string, number>());
   const markDirty = (pageId: string) => {
+    if (noteOperation.current) return;
     changeVersionRef.current.set(pageId, (changeVersionRef.current.get(pageId) ?? 0) + 1);
+    dirtyPagesRef.current.add(pageId);
     setDirtyPageIds((current) => new Set(current).add(pageId));
     if (persistent) {
       setStatus("Unsaved changes");
@@ -1172,6 +1211,7 @@ export function WorkbookEditorPrototype({
   };
   const [jsonText, setJsonText] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const editorAreaRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef(pages);
   const activePage = pages.find((page) => page.id === activePageId) ?? pages[0];
   const lessonIntro = useMemo(
@@ -1249,6 +1289,8 @@ export function WorkbookEditorPrototype({
     onUpdate: ({ editor }) => {
       try {
         const document = editorJsonToWorkbook(editor.getJSON());
+        invalidDocumentRef.current = false;
+        setInvalidDocument(false);
         setPages((current) =>
           current.map((page) =>
             page.id === activePageIdRef.current ? { ...page, document } : page,
@@ -1257,6 +1299,8 @@ export function WorkbookEditorPrototype({
         markDirty(activePageIdRef.current);
         setStatus(persistent ? "Unsaved changes" : "Edited locally · export JSON to keep a copy");
       } catch (error) {
+        invalidDocumentRef.current = true;
+        setInvalidDocument(true);
         setStatus(
           error instanceof Error
             ? `${error.message} Undo the last change.`
@@ -1265,11 +1309,99 @@ export function WorkbookEditorPrototype({
       }
     },
   });
+  const appendHandler = useRef<WorkbookNoteTarget["appendNote"]>(async () => "blocked");
+  const appendNote = useCallback<WorkbookNoteTarget["appendNote"]>(
+    (intent) => appendHandler.current(intent),
+    [],
+  );
+  const canAppend = Boolean(persistent && onSavePage && !displaying && !presentation?.busy);
+  useEffect(() => {
+    editor?.setEditable(!displaying && !appendingNote, false);
+  }, [appendingNote, displaying, editor]);
+  useEffect(() => {
+    if (displaying)
+      editorAreaRef.current?.querySelectorAll("audio").forEach((player) => player.pause());
+  }, [displaying]);
+  useEffect(() => {
+    appendHandler.current = async (intent) => {
+      if (
+        !canAppend ||
+        !editor ||
+        editor.isDestroyed ||
+        !onSavePage ||
+        intent.pageId !== activePageIdRef.current ||
+        noteOperation.current ||
+        invalidDocumentRef.current ||
+        dirtyPagesRef.current.size ||
+        savingRef.current.size
+      )
+        return "blocked";
+      const storedPage = pagesRef.current.find((page) => page.id === intent.pageId);
+      if (!storedPage) return "blocked";
+      const { document } = storedPage;
+      const withNote = appendWorkbookPracticeNote(document, intent);
+      if (withNote === document) return "accepted";
+
+      noteOperation.current = true;
+      editor.setEditable(false, false);
+      setAppendingNote(true);
+      setStatus("Saving");
+      onPendingChange?.(true);
+      try {
+        const candidate = { ...storedPage, document: withNote };
+        const result = await onSavePage(candidate, intent.requestId);
+        if (editor.isDestroyed) return result.status;
+        const acceptedPage =
+          result.status === "accepted"
+            ? (result.page ?? { ...candidate, revision: result.revision })
+            : result.serverPage;
+        if (acceptedPage?.id === activePageIdRef.current) {
+          const { from, to } = editor.state.selection;
+          editor.commands.setContent(workbookToEditorJson(acceptedPage.document), {
+            emitUpdate: false,
+          });
+          editor.commands.setTextSelection({ from, to });
+          pagesRef.current = pagesRef.current.map((page) =>
+            page.id === acceptedPage.id ? acceptedPage : page,
+          );
+          setPages(pagesRef.current);
+        }
+        setStatus("Saved");
+        return result.status;
+      } catch (error) {
+        setStatus("Note save unconfirmed · retry in Notes");
+        throw error;
+      } finally {
+        noteOperation.current = false;
+        if (!editor.isDestroyed) setAppendingNote(false);
+      }
+    };
+    return () => {
+      appendHandler.current = async () => "blocked";
+    };
+  }, [canAppend, editor, onPendingChange, onSavePage]);
+  const notePageId = activePage?.id;
+  const notePageTitle = activePage?.title;
+  useEffect(() => {
+    if (!onNoteTargetChange) return;
+    onNoteTargetChange(
+      notePageId && editor
+        ? {
+            pageId: notePageId,
+            title: notePageTitle || "Untitled page",
+            editable: canAppend,
+            appendNote,
+          }
+        : null,
+    );
+    return () => onNoteTargetChange(null);
+  }, [appendNote, canAppend, editor, notePageId, notePageTitle, onNoteTargetChange]);
   useEffect(() => {
     if (!persistent || !onSavePage || !editor || dirtyPageIds.size === 0) return;
     const timeout = window.setTimeout(() => {
       for (const pageId of dirtyPageIds) {
         if (savingRef.current.has(pageId)) continue;
+        if (pageId === activePageIdRef.current && invalidDocumentRef.current) continue;
         if (!navigator.onLine) {
           setStatus("Offline / Pending · your edits remain in this tab");
           continue;
@@ -1298,6 +1430,7 @@ export function WorkbookEditorPrototype({
               ),
             );
             if ((changeVersionRef.current.get(pageId) ?? 0) === savingVersion) {
+              dirtyPagesRef.current.delete(pageId);
               setDirtyPageIds((current) => {
                 const next = new Set(current);
                 next.delete(pageId);
@@ -1317,17 +1450,17 @@ export function WorkbookEditorPrototype({
   useEffect(() => {
     if (!persistent) return;
     const warn = (event: BeforeUnloadEvent) => {
-      if (dirtyPageIds.size === 0) return;
+      if (!hasPending) return;
       event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirtyPageIds, persistent]);
+  }, [hasPending, persistent]);
   useEffect(() => {
     if (!persistent) return;
-    onPendingChange?.(dirtyPageIds.size > 0);
+    onPendingChange?.(hasPending);
     return () => onPendingChange?.(false);
-  }, [dirtyPageIds, onPendingChange, persistent]);
+  }, [hasPending, onPendingChange, persistent]);
   useEffect(() => {
     if (!persistent) return;
     const retry = () => setRetryNonce((value) => value + 1);
@@ -1390,6 +1523,7 @@ export function WorkbookEditorPrototype({
   }, [editor, lessonIntro, activePageId, detailsOpen, foldTitle]);
   if (!editor) return <p>Preparing the Workbook editor…</p>;
   const switchPage = (id: string) => {
+    if (noteOperation.current || (presentation && hasPending)) return;
     setPageActionsOpen(false);
     const current = editorJsonToWorkbook(editor.getJSON());
     setPages((items) => {
@@ -1565,6 +1699,7 @@ export function WorkbookEditorPrototype({
     }
   };
   function renamePage(title: string) {
+    if (noteOperation.current) return;
     setPages((items) =>
       items.map((page) => (page.id === activePageId ? { ...page, title } : page)),
     );
@@ -1572,13 +1707,47 @@ export function WorkbookEditorPrototype({
   }
   const saveStatus = (
     <p ref={statusRef} className="workbook-status" role="status" tabIndex={-1}>
-      {status}
+      {readOnly ? "Read only" : status}
       {persistent && (status.startsWith("Save failed") || status.startsWith("Offline")) ? (
         <button type="button" onClick={() => setRetryNonce((value) => value + 1)}>
           Retry pending save
         </button>
       ) : null}
     </p>
+  );
+  const saveAndMode = presentation ? (
+    <div className={compact.saveAndMode}>
+      {saveStatus}
+      <div className="workbook-mode-switch" role="group" aria-label={presentation.label}>
+        <button
+          type="button"
+          aria-pressed={!displaying}
+          disabled={readOnly || presentation.busy || appendingNote}
+          onClick={() => presentation.onModeChange("edit")}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          aria-pressed={displaying}
+          disabled={hasPending || presentation.busy}
+          onClick={() => {
+            if (
+              !noteOperation.current &&
+              !invalidDocumentRef.current &&
+              dirtyPagesRef.current.size === 0
+            ) {
+              presentation.onModeChange("display");
+            }
+          }}
+        >
+          Display
+        </button>
+      </div>
+      {hasPending && <span className={compact.modeHint}>Display is available after saving.</span>}
+    </div>
+  ) : (
+    saveStatus
   );
   const actionsMenu = (
     <div
@@ -1890,7 +2059,7 @@ export function WorkbookEditorPrototype({
       className={compactExplore ? `workbook-prototype ${compact.sheet}` : "workbook-prototype"}
       aria-labelledby={compactExplore ? "explore-editor-title" : "workbook-title"}
     >
-      {compactExplore ? (
+      {compactExplore || presentation ? (
         <header className={compact.header}>
           <div className={compact.meta}>
             <div className={compact.trail}>
@@ -1900,33 +2069,38 @@ export function WorkbookEditorPrototype({
                 <span>{workbookTitle}</span>
               </span>
             </div>
-            {saveStatus}
-            {actionsMenu}
+            {saveAndMode}
+            {compactExplore && !displaying && actionsMenu}
           </div>
           <h2
-            id="explore-editor-title"
+            id={compactExplore ? "explore-editor-title" : "workbook-title"}
             className={compact.title}
             aria-label={activePage.title || "Untitled page"}
           >
-            <label title="Edit page title">
-              <span className={compact.titleField}>
-                <span aria-hidden="true">{activePage.title || "Untitled page"} </span>
-                <textarea
-                  aria-label="Page title"
-                  rows={1}
-                  value={activePage.title}
-                  placeholder="Untitled page"
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      event.currentTarget.blur();
-                    }
-                  }}
-                  onChange={(event) => renamePage(event.target.value.replace(/[\r\n]+/g, " "))}
-                />
-              </span>
-              <ToolIcon name="pencil" />
-            </label>
+            {displaying ? (
+              activePage.title
+            ) : (
+              <label title="Edit page title">
+                <span className={compact.titleField}>
+                  <span aria-hidden="true">{activePage.title || "Untitled page"} </span>
+                  <textarea
+                    aria-label="Page title"
+                    rows={1}
+                    value={activePage.title}
+                    placeholder="Untitled page"
+                    disabled={appendingNote}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    onChange={(event) => renamePage(event.target.value.replace(/[\r\n]+/g, " "))}
+                  />
+                </span>
+                <ToolIcon name="pencil" />
+              </label>
+            )}
           </h2>
         </header>
       ) : (
@@ -1956,7 +2130,7 @@ export function WorkbookEditorPrototype({
           ) : null}
         </header>
       )}
-      {!compactExplore && saveStatus}
+      {!compactExplore && !presentation && saveStatus}
       <div
         className={singlePage ? "workbook-layout workbook-layout--single-page" : "workbook-layout"}
       >
@@ -1979,6 +2153,7 @@ export function WorkbookEditorPrototype({
                     className={page.id === activePageId ? "is-active" : ""}
                     aria-label={page.title}
                     aria-current={page.id === activePageId ? "page" : undefined}
+                    disabled={Boolean(presentation && hasPending && page.id !== activePageId)}
                     onClick={() => switchPage(page.id)}
                   >
                     <span className="workbook-page-number" aria-hidden="true">
@@ -1989,14 +2164,33 @@ export function WorkbookEditorPrototype({
                 </div>
               ))}
             </div>
-            <button className="workbook-new-page" type="button" onClick={() => void addPage()}>
-              + New page
-            </button>
-            {actionsMenu}
+            {!readOnly && (
+              <>
+                <button
+                  className="workbook-new-page"
+                  type="button"
+                  disabled={Boolean(presentation && hasPending)}
+                  onClick={() => void addPage()}
+                >
+                  + New page
+                </button>
+                {actionsMenu}
+              </>
+            )}
           </nav>
         )}
-        <div className="workbook-editor-area">
-          {!compactExplore && (
+        {displaying && (
+          <div className={compact.reading}>
+            <WorkbookDisplay document={activePage.document} pageId={activePage.id} />
+          </div>
+        )}
+        <div
+          className={`workbook-editor-area ${compact.editorBody}`}
+          ref={editorAreaRef}
+          hidden={displaying}
+          inert={appendingNote}
+        >
+          {!compactExplore && !presentation && (
             <label className="workbook-page-title">
               Page title
               <input

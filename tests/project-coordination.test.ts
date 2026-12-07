@@ -104,6 +104,7 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
           "SU-LP-004",
           "SU-INT-001",
           "SU-LP-005",
+          "SU-LP-006",
         ].includes(state.active_ticket.id),
     ).toBe(true);
     expect(read("docs/tickets/P5-GATE-001.md")).toContain("**Status:** COMPLETE / PASS");
@@ -280,6 +281,27 @@ describe("GuitaRPG Master Build Plan coordination state", () => {
           },
         });
         expect(read("docs/tickets/SU-BETA-READINESS-001.md")).toContain("G09");
+        return;
+      }
+      if (state.active_ticket.id === "SU-LP-006") {
+        const reviewed = "844b73b2fbe686764334e0e0c6cd891205437de0";
+        expect(state.active_ticket).toMatchObject({
+          status: "IN_PROGRESS",
+          branch: "codex/su-lp-006-adaptive-workspace",
+        });
+        expect(state.execution_status).toBe("SU_LP_006_IN_PROGRESS");
+        expect(state).toMatchObject({
+          integration_reviews: {
+            learning_workspace_baseline: { id: "SU-LP-005", owner_reviewed_commit: reviewed },
+            m2_staging_verification: { owner_acceptance: "ACCEPTED" },
+            m3_private_beta: {
+              staging_checks: { workbook_recovery: "ACCEPTED", tenant_isolation: "ACCEPTED" },
+              release_authorized: false,
+              tester_invitations_authorized: false,
+            },
+          },
+        });
+        expect(read("docs/tickets/SU-LP-006.md")).toContain(reviewed);
         return;
       }
       if (state.active_ticket.id === "SU-LP-005") {

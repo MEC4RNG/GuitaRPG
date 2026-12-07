@@ -10,6 +10,7 @@ import {
 } from "@/lib/evidence/repository";
 import { resolvePathQuest } from "@/lib/learning-paths/catalog";
 import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
+import { questCriterionLabel } from "@/lib/quest/criterion-presentation";
 import { parseQuest, type Quest } from "@/lib/quest/runtime";
 import type { CriterionState, ReflectionValue } from "@/lib/evidence/runtime";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -25,6 +26,9 @@ type CriterionRow = {
 type ResultCriterionRow = {
   quest_criterion_ordinal: number;
   metric: string;
+  operator: string;
+  target_value: string | number | boolean;
+  unit: string;
   criterion_state: CriterionState;
 };
 type EvidenceRow = {
@@ -129,7 +133,7 @@ export function ResultCompletionSurface({
           client
             .from("quest_result_criteria")
             .select(
-              "quest_criterion_ordinal,metric,criterion_state",
+              "quest_criterion_ordinal,metric,operator,target_value,unit,criterion_state",
             ) as unknown as Query<ResultCriterionRow>
         )
           .eq("result_id", result.data.id)
@@ -224,8 +228,17 @@ export function ResultCompletionSurface({
   const next = snapshot.result?.outcome === "CLEARED" ? guided?.step.guide?.next : undefined;
   const minimum = quest?.completion_contract.minimum_attempt_seconds;
   const belowMinimum = typeof minimum === "number" && snapshot.activeSeconds < minimum;
-  const criterionLabel = (metric: string) =>
-    guided?.step.criteria.find((item) => item.metric === metric)?.label ?? humanize(metric);
+  const criterionLabel = (criterion: Parameters<typeof questCriterionLabel>[0]) =>
+    questCriterionLabel(
+      criterion,
+      guided?.step.criteria.find(
+        (item) =>
+          item.metric === criterion.metric &&
+          item.operator === criterion.operator &&
+          item.value === criterion.value &&
+          item.unit === criterion.unit,
+      )?.label,
+    );
   const resultEvidence = (metric: string) =>
     snapshot.evidence.find((item) => item.criterion_metric === metric);
 
@@ -303,7 +316,7 @@ export function ResultCompletionSurface({
                   <span className="panel__label">
                     {evidence ? humanize(evidence.verification_mode) : "No observation"}
                   </span>
-                  <h2>{criterionLabel(criterion.metric)}</h2>
+                  <h2>{criterionLabel({ ...criterion, value: criterion.target_value })}</h2>
                   <p className="result-state">{stateLabel[criterion.criterion_state]}</p>
                   {evidence ? <p>{humanize(evidence.evidence_confidence)} confidence</p> : null}
                 </article>
@@ -326,18 +339,7 @@ export function ResultCompletionSurface({
               {snapshot.criteria.map((criterion) => (
                 <article className="panel" key={criterion.ordinal}>
                   <span className="panel__label">YOUR ASSESSMENT</span>
-                  <h2>{criterionLabel(criterion.metric)}</h2>
-                  {guided ? null : (
-                    <p>
-                      Target{" "}
-                      {criterion.operator === "GTE"
-                        ? "at least"
-                        : criterion.operator === "LTE"
-                          ? "at most"
-                          : "exactly"}{" "}
-                      {String(criterion.criterion_value)} {criterion.unit}
-                    </p>
-                  )}
+                  <h2>{criterionLabel({ ...criterion, value: criterion.criterion_value })}</h2>
                   <label htmlFor={`criterion-${criterion.ordinal}`}>
                     Self-reported observation
                   </label>

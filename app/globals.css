@@ -5805,11 +5805,10 @@ a {
   color: inherit;
   white-space: pre-wrap;
 }
-.workbook-display h2,
-.workbook-display h3,
-.workbook-display h4 {
+article.workbook-display :is(h2, h3, h4) {
   margin-top: 1.5rem;
   line-height: 1.3;
+  color: inherit;
 }
 .workbook-display figure {
   min-width: 0;

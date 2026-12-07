@@ -11,6 +11,152 @@ test.beforeEach(async ({ page }) => {
   ).toBeVisible();
 });
 
+test("Explore appends to the selected Workbook through autosave and preserves notes on retry", async ({
+  browser,
+  context,
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  await page.goto("/learn/paths/triad-navigator/objectives/build-two-triads");
+  const stages = page.getByRole("navigation", { name: "Objective stages" });
+  const explore = stages.getByRole("button", { name: "Explore", exact: true });
+  await explore.click();
+  await expect(explore).toHaveAttribute("aria-pressed", "true");
+  const notes = page.getByRole("region", { name: "Objective notes" });
+  const openNotes = page.getByRole("button", { name: "Show notes and references", exact: true });
+  if (await openNotes.isVisible()) await openNotes.click();
+  await expect(notes).toBeVisible();
+  const add = notes.getByRole("button", { name: "Add to Current Page" });
+  const quick = notes.getByRole("button", { name: "Save as Quick Note" });
+  const draft = notes.getByLabel("Practice note");
+  await draft.fill("Let the two outer notes ring.");
+  await expect(add).toBeDisabled();
+  await expect(quick).toBeEnabled();
+  await expect(
+    notes.getByText("Open a Workbook page in Edit mode to add a note to it."),
+  ).toBeVisible();
+
+  const rail = page.getByRole("region", { name: "Explore the Objective" });
+  await expect(rail).toBeVisible();
+  const showComponents = rail.getByRole("button", { name: "Show components", exact: true });
+  if (await showComponents.isVisible()) await showComponents.click();
+  const skill = rail.getByRole("button", { name: "String Set", exact: true });
+  if ((await skill.getAttribute("aria-expanded")) !== "true") await skill.click();
+  await rail.getByRole("button", { name: "Add page to String Set" }).click();
+  const create = page.getByRole("dialog", { name: "Add page to String Set" });
+  await create.getByLabel("Page title").fill("Practice observations");
+  await create.getByRole("button", { name: "Save page", exact: true }).click();
+  await create.getByRole("button", { name: "Done", exact: true }).click();
+  await rail.getByRole("button", { name: "Practice observations", exact: true }).click();
+
+  const editor = page.locator(".explore-editor");
+  const body = editor.getByRole("textbox", { name: "Workbook page document" });
+  const mode = editor.getByRole("group", { name: "Explore mode" });
+  const display = mode.getByRole("button", { name: "Display", exact: true });
+  const status = editor.locator(".workbook-status");
+  await expect(notes.getByText("Current page: Practice observations")).toBeVisible();
+  await expect(add).toBeEnabled();
+
+  const saveEndpoint = "**/rest/v1/rpc/save_player_workbook_page_v1";
+  let pageId = "";
+  let finishEdit = () => {};
+  const holdEdit = new Promise<void>((resolve) => (finishEdit = resolve));
+  await page.route(
+    saveEndpoint,
+    async (route) => {
+      pageId = route.request().postDataJSON().p_page_id;
+      await holdEdit;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await body.locator("p").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.insertText("My original workbook content.");
+    await expect(status).toHaveText("Saving");
+    await expect(add).toBeDisabled();
+    await expect(display).toBeDisabled();
+  } finally {
+    finishEdit();
+  }
+  await expect(status).toHaveText("Saved");
+  expect(pageId).toMatch(/^[0-9a-f-]{36}$/);
+
+  let appendRequest = "";
+  await page.route(
+    saveEndpoint,
+    async (route) => {
+      appendRequest = route.request().postDataJSON().p_request_id;
+      const accepted = await route.fetch();
+      expect(accepted.ok()).toBeTruthy();
+      expect((await accepted.json()).status).toBe("accepted");
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await add.click();
+  await expect(notes.getByRole("status")).toContainText("could not be confirmed");
+  await expect(draft).toHaveValue("Let the two outer notes ring.");
+  await expect(quick).toBeDisabled();
+  const retry = notes.getByRole("button", { name: "Retry Add to Current Page" });
+  const replay = page.waitForRequest((request) =>
+    request.url().endsWith("/save_player_workbook_page_v1"),
+  );
+  await retry.click();
+  expect((await replay).postDataJSON().p_request_id).toBe(appendRequest);
+  await expect(notes.getByRole("status")).toHaveText("Added to Practice observations.");
+  await expect(body.getByText("Let the two outer notes ring.", { exact: true })).toHaveCount(1);
+  await expect(body).toContainText("My original workbook content.");
+
+  const otherContext = await browser.newContext({ storageState: await context.storageState() });
+  try {
+    const other = await otherContext.newPage();
+    await other.goto(`/workbooks?page=${pageId}`);
+    await other.getByRole("button", { name: "Edit", exact: true }).click();
+    await other.getByLabel("Page title", { exact: true }).fill("Updated on another device");
+    await expect(other.locator(".workbook-status")).toHaveText("Unsaved changes");
+    await expect(other.locator(".workbook-status")).toHaveText("Saved");
+  } finally {
+    await otherContext.close();
+  }
+  await draft.fill("Compare the third at both frets.");
+  await add.click();
+  await expect(notes.getByRole("status")).toContainText("This page changed elsewhere.");
+  await expect(draft).toHaveValue("Compare the third at both frets.");
+  await expect(editor.getByLabel("Page title")).toHaveValue("Updated on another device");
+  await retry.click();
+  await expect(notes.getByRole("status")).toContainText("Added to");
+  await expect(body).toContainText("Compare the third at both frets.");
+
+  await display.click();
+  const readable = editor.getByRole("article", { name: "Workbook page display" });
+  await expect(readable).toContainText("My original workbook content.");
+  await expect(readable).toContainText("Compare the third at both frets.");
+  await expect(body).toBeHidden();
+  await expect(rail).toBeVisible();
+  const workbookHeader = editor.locator(".workbook-prototype > header").first();
+  await workbookHeader.screenshot({ path: testInfo.outputPath("explore-workbook-display.png") });
+  await draft.fill("A draft while reading the page.");
+  await expect(add).toBeDisabled();
+  await expect(quick).toBeEnabled();
+  await page.reload();
+  await expect(display).toHaveAttribute("aria-pressed", "true");
+  await expect(readable).toContainText("Compare the third at both frets.");
+  await mode.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(body).toContainText("My original workbook content.");
+  await expect(draft).toHaveValue("A draft while reading the page.");
+  await expect(add).toBeEnabled();
+  await quick.click();
+  await expect(notes.getByRole("status")).toHaveText("Saved in Quick Notes.");
+  await expect(notes.getByRole("link", { name: "A draft while reading the page." })).toBeVisible();
+  await expect(body).not.toContainText("A draft while reading the page.");
+  await expectNoHorizontalOverflow(page);
+  await workbookHeader.screenshot({ path: testInfo.outputPath("explore-workbook-edit.png") });
+  await notes.screenshot({ path: testInfo.outputPath("explore-quick-notes.png") });
+});
+
 test("a Workbook link opens the chosen book and a stale link leaves the shelf unselected", async ({
   page,
 }) => {

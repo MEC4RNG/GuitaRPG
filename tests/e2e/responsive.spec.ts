@@ -84,7 +84,10 @@ test("Get Ready to Play is a public and keyboard-accessible guitar reference", a
   );
   const comfort = guide.getByRole("region", { name: "Get Comfortable", exact: true });
   await expect(comfort.getByRole("heading", { name: "Develop good habits early" })).toBeVisible();
-  await expect(comfort.getByRole("listitem")).toHaveCount(5);
+  await expect(
+    comfort.locator("#seated-and-standing-with-a-strap").getByRole("listitem"),
+  ).toHaveCount(5);
+  await expect(comfort.locator("#seated-without-a-strap").getByRole("listitem")).toHaveCount(3);
   const metronomeTopic = topics.getByRole("link", { name: "Use a Metronome" });
   await metronomeTopic.focus();
   await page.keyboard.press("Enter");

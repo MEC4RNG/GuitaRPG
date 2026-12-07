@@ -28,7 +28,7 @@ test("an Objective bookmark preserves the Journey across setup and stays out of 
   const objectiveJourney = page.url();
   expect(savedObjectives).toBe(1);
 
-  const showPages = page.getByRole("button", { name: "Show linked pages" });
+  const showPages = page.getByRole("button", { name: "Show Learning Support" });
   if (await showPages.isVisible()) await showPages.click();
   await page.getByRole("link", { name: "Open or link a Workbook" }).click();
   await expect(page.getByRole("heading", { name: "Connect Your Notes" })).toBeVisible();

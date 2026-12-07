@@ -315,6 +315,11 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByRole("button", { name: "Notes", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await panel.getByRole("button", { name: "Reference", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -348,7 +353,7 @@ test("the guided reference panel makes room for the editor and keeps Quest notes
       }),
     { times: 1 },
   );
-  await panel.getByRole("button", { name: "Save to Quick Notes" }).click();
+  await panel.getByRole("button", { name: "Save as Quick Note" }).click();
   await expect(panel.getByText(/Objective link could not be confirmed/)).toBeVisible();
   await panel.getByRole("button", { name: "Check save and link" }).click();
   await expect(panel.getByText("Saved in Quick Notes.")).toBeVisible();
@@ -559,11 +564,11 @@ test("an introductory Objective records a real clear in Map and opens the next O
   await expect(
     page.getByRole("heading", { name: "Play your first note", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Prepare Your Hands" })).toHaveAttribute(
+  const workspace = page.getByRole("region", { name: "Objective workspace", exact: true });
+  await expect(workspace.getByRole("link", { name: "Prepare Your Hands" })).toHaveAttribute(
     "href",
     "/learn/get-ready-to-play#prepare-your-hands",
   );
-  const workspace = page.getByRole("region", { name: "Objective workspace", exact: true });
   await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath("objective-map.png"), animations: "disabled" });
   await workspace

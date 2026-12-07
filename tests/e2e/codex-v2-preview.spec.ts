@@ -1224,10 +1224,12 @@ test("F3 Map lesson opens exact activity, saves explicitly and continues the sam
   await page.reload();
   await expect(page.getByLabel("Page title")).toHaveValue("My tonal home study");
 
-  // F3C: the same-tab activity selection survives reload and reopens existing material.
+  // The saved Explore page and its selected activity both survive a Craft reload.
   await page.locator(".mec-stage", { hasText: "Explore" }).click();
   const picker = await exploreComponents(page);
   await expect(picker.getByLabel("Learning activity")).toHaveValue("sdr.aural.f1");
+  await expect(page.getByLabel("Page title")).toHaveValue("My tonal home study");
+  await page.getByRole("button", { name: "Return to activity" }).click();
   await expect(
     activity.getByRole("heading", { name: "Hear the tonal home", exact: true }),
   ).toBeVisible();

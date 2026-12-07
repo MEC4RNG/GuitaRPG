@@ -127,18 +127,59 @@
 
 .switcher {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.25rem;
   border: 1px solid var(--surface-border);
   border-radius: 0.6rem;
 }
 .switcher button {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 2.75rem;
   border-radius: 0.4rem;
   color: var(--surface-text);
   font: inherit;
   cursor: pointer;
+}
+
+.referenceSelector,
+.discoveryPrompt {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.referenceSelector select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.35rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  color: var(--surface-text);
+  background: var(--surface-raised);
+  font: inherit;
+}
+
+.referenceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.referenceActions button,
+.discoveryPrompt button {
+  min-height: 2.75rem;
+}
+
+.discoveryPrompt {
+  padding-block: 0.45rem;
+  justify-items: start;
+}
+
+.discoveryPrompt h3,
+.discoveryPrompt p {
+  margin: 0;
 }
 .switcher [aria-pressed="true"] {
   color: var(--surface-accent);

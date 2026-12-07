@@ -198,8 +198,18 @@ describe("HIST-001 attempt read model", () => {
         confidence_summary: "MIXED",
         reflection: "GOOD_CHALLENGE",
         criteria: [
-          { metric: "practice_duration", criterion_state: "MET" },
-          { metric: "target_tempo", criterion_state: "MET" },
+          {
+            metric: "practice_duration",
+            target_value: 600,
+            criterion_state: "MET",
+            label: "Practice for at least 10 minutes",
+          },
+          {
+            metric: "target_tempo",
+            target_value: 90,
+            criterion_state: "MET",
+            label: "Play at exactly 90 BPM",
+          },
         ],
         evidence: [
           { verification_mode: "SESSION" },

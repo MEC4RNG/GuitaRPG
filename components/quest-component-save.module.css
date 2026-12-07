@@ -71,3 +71,6 @@
 .modes [aria-pressed="true"] {
   box-shadow: inset 0 -2px var(--surface-accent);
 }
+.discoveryTrigger[hidden] {
+  display: none;
+}

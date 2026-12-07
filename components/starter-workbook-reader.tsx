@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { stopMusicalPlayback } from "@/lib/music/playback-owner";
 import {
   starterReaderHref,
   starterWorkbook,
@@ -8,15 +10,20 @@ import {
 } from "@/lib/workbook/frere-jacques";
 import { WorkbookCover } from "./workbook-cover";
 import { WorkbookDisplay } from "./workbook-display";
+import { WorkbookReferenceReader } from "./workbook-reference-reader";
 import { WorkbookSave } from "./workbook-save";
 import styles from "./starter-workbook.module.css";
 
 export function StarterWorkbookReader({
   slug,
+  initialExpanded = false,
 }: {
   slug: (typeof starterWorkbook.pages)[number]["slug"];
+  initialExpanded?: boolean;
 }) {
   const page = starterWorkbook.pages.find((item) => item.slug === slug)!;
+  const [expanded, setExpanded] = useState(initialExpanded);
+  const expandButton = useRef<HTMLButtonElement>(null);
   const stageName = { map: "Map", explore: "Explore", craft: "Craft" }[page.stage];
   return (
     <section className={`studio-atlas ${styles.reader}`} aria-labelledby="starter-title">
@@ -47,7 +54,28 @@ export function StarterWorkbookReader({
         </nav>
         <section className={styles.page} aria-labelledby="starter-page-title">
           <h2 id="starter-page-title">{page.title}</h2>
-          <WorkbookDisplay document={page.document} />
+          <button
+            ref={expandButton}
+            type="button"
+            className="text-link"
+            onClick={() => {
+              stopMusicalPlayback();
+              setExpanded(true);
+            }}
+          >
+            Expand reference
+          </button>
+          {expanded ? (
+            <WorkbookReferenceReader
+              document={page.document}
+              pageTitle={page.title}
+              workbookTitle={starterWorkbook.title}
+              returnFocus={expandButton}
+              onClose={() => setExpanded(false)}
+            />
+          ) : (
+            <WorkbookDisplay document={page.document} />
+          )}
           {page.stage === "explore" && (
             <Link className="text-link" href="/codex/skills/interval_recognition">
               Interval Recognition in the Codex

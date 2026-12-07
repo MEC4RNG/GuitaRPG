@@ -73,7 +73,7 @@ describe("F3B Quest discovery presentation", () => {
   it("describes actual criterion comparisons and units", () => {
     expect(
       questCriterionLabel({ metric: "target_tempo", operator: "GTE", value: 90, unit: "BPM" }),
-    ).toBe("Target Tempo: at least 90 BPM");
+    ).toBe("Reach 90 BPM or higher");
     expect(
       questCriterionLabel({
         metric: "constraint_compliance",
@@ -81,9 +81,9 @@ describe("F3B Quest discovery presentation", () => {
         value: true,
         unit: "",
       }),
-    ).toBe("Constraint Compliance: equals Yes");
+    ).toBe("Follow all specified constraints");
     expect(
       questCriterionLabel({ metric: "time_limit", operator: "LTE", value: 120, unit: "seconds" }),
-    ).toBe("Time Limit: at most 120 seconds");
+    ).toBe("Time Limit must be at most 2 minutes");
   });
 });

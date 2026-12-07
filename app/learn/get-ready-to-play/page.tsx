@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { InteractiveMusicalPlayer } from "@/components/interactive-musical-player";
+import { InstructionalFigure } from "@/components/instructional-figure";
 import { getFirstNotesLessonExample } from "@/lib/learning-paths/examples";
 import {
   getReadyInstructions,
   getReadyTopics,
+  type GetReadyInstruction,
   type GetReadyTopic,
 } from "@/lib/learning-paths/get-ready";
 import { learningPathHref } from "@/lib/learning-paths/href";
@@ -40,17 +42,26 @@ function Topic({ topic, children }: { topic: GetReadyTopic; children: React.Reac
 }
 
 function Instructions({ topic }: { topic: keyof typeof getReadyInstructions }) {
-  return getReadyInstructions[topic].map((instruction) => (
-    <div key={instruction.title} className="get-ready-instruction">
-      <h3>{instruction.title}</h3>
-      <p>{instruction.summary}</p>
-      {"steps" in instruction && (
-        <ol>
-          {instruction.steps.map((step) => (
-            <li key={step}>{step}</li>
+  return getReadyInstructions[topic].map((instruction: GetReadyInstruction) => (
+    <div key={instruction.title} className="get-ready-instruction" id={instruction.id}>
+      <div className="get-ready-instruction-copy">
+        <h3>{instruction.title}</h3>
+        <p>{instruction.summary}</p>
+        {instruction.steps?.length ? (
+          <ol>
+            {instruction.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      {instruction.illustrations?.length ? (
+        <div className="get-ready-figures">
+          {instruction.illustrations.map((image) => (
+            <InstructionalFigure key={image.src} image={image} />
           ))}
-        </ol>
-      )}
+        </div>
+      ) : null}
     </div>
   ));
 }

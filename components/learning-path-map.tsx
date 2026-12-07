@@ -1,24 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
+import { CODEX_ENTRIES } from "@/lib/codex/catalog-v1";
 import { FIRST_NOTES, LEARNING_PATHS, type LearningPath } from "@/lib/learning-paths/catalog";
 import { GET_READY_HREF } from "@/lib/learning-paths/get-ready";
 import { getLearningPreparation } from "@/lib/learning-paths/preparation";
 import { learningObjectiveHref, learningPathHref } from "@/lib/learning-paths/href";
 import { summarizeLearningPathProgress } from "@/lib/learning-paths/progress";
 import {
+  learningSupportLevel,
+  learningSupportLevelLabel,
+  type LearningSkillEvidence,
+} from "@/lib/learning-paths/support";
+import {
   canOpenLearningObjective,
   readLearningPathProgress,
   type LearningPathProgress,
 } from "@/lib/learning-paths/repository";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { useCodexPeek } from "./codex-peek";
 import { usePlayerProgression, type PlayerProgressionState } from "./use-player-progression";
-import { LearningPreparationContent } from "./learning-preparation";
+import { LearningSupportContent } from "./learning-support";
 
 type PathSkills = Record<string, { name: string; href: string }>;
-type PathMapProgress = { playerId: string; steps: LearningPathProgress };
+type PathMapProgress = {
+  playerId: string;
+  steps: LearningPathProgress;
+  counts: Record<string, number>;
+  evidence?: LearningSkillEvidence;
+};
+
+const skillIdSlugs = new Map(
+  CODEX_ENTRIES.filter(({ kind }) => kind === "SKILL").map(({ id, slug }) => [id, slug]),
+);
+
+function subscribeToObjectiveAnchor(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function objectiveAnchor() {
+  return window.location.hash.slice(1);
+}
+
+function overviewAnchor() {
+  return "";
+}
 
 function MapSteps({
   path,
@@ -117,11 +146,45 @@ function MapSteps({
 }
 
 export function LearningPathMap({ path, skills }: { path: LearningPath; skills: PathSkills }) {
+  const { activeReference, completePeek } = useCodexPeek();
   const readMap = useCallback(
-    async (client: ReturnType<typeof createBrowserSupabaseClient>, playerId: string) => ({
-      playerId,
-      steps: await readLearningPathProgress(client, playerId, path),
-    }),
+    async (client: ReturnType<typeof createBrowserSupabaseClient>, playerId: string) => {
+      const [steps, counts, evidence] = await Promise.all([
+        readLearningPathProgress(client, playerId, path),
+        Promise.allSettled(
+          LEARNING_PATHS.filter((item) => item.slug !== path.slug).map(async (item) => {
+            const progress = await readLearningPathProgress(client, playerId, item);
+            return [
+              item.slug,
+              summarizeLearningPathProgress(item, progress).completedStepSlugs.length,
+            ] as const;
+          }),
+        ),
+        client
+          .from("player_skill_states")
+          .select("skill_id,assessment_status")
+          .eq("player_id", playerId)
+          .overrideTypes<
+            { skill_id: string; assessment_status: "UNRATED" | "ESTIMATED" | "ESTABLISHED" }[],
+            { merge: false }
+          >(),
+      ]);
+      return {
+        playerId,
+        steps,
+        counts: Object.fromEntries(
+          counts.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
+        ),
+        evidence: evidence.error
+          ? undefined
+          : Object.fromEntries(
+              (evidence.data ?? []).flatMap(({ skill_id, assessment_status }) => {
+                const slug = skillIdSlugs.get(skill_id);
+                return slug ? [[slug, assessment_status]] : [];
+              }),
+            ),
+      } satisfies PathMapProgress;
+    },
     [path],
   );
   const { state, retry } = usePlayerProgression(readMap);
@@ -137,128 +200,170 @@ export function LearningPathMap({ path, skills }: { path: LearningPath; skills: 
   const nextStep = startedStep ?? path.steps.find((step) => step.slug === summary?.currentStepSlug);
   const suggestedStep =
     firstNotes && summary?.currentStepSlug === null ? undefined : (nextStep ?? path.steps[0]);
+  const openAnchor = useSyncExternalStore(
+    subscribeToObjectiveAnchor,
+    objectiveAnchor,
+    overviewAnchor,
+  );
+  const supportStep = path.steps.find((step) => step.slug === openAnchor) ?? suggestedStep;
   return (
     <div className="studio-atlas learning-path-map">
-      <nav className="learning-path-picker" aria-label="Choose a Learning Path">
-        {LEARNING_PATHS.map((item) => (
-          <Link
-            key={item.slug}
-            aria-current={item.slug === path.slug ? "page" : undefined}
-            href={learningPathHref(item.slug)}
-          >
-            <strong>{item.title}</strong>
-            <span>{item.steps.length} guided Objectives</span>
-          </Link>
-        ))}
-      </nav>
-      <header className="learning-path-hero" data-path={path.slug}>
-        <p className="sa-eyebrow">Learning Paths · Skill map</p>
-        <h1>{path.title}</h1>
-        <p>{path.description}</p>
-        <Link className="learning-path-jump" href={GET_READY_HREF}>
-          Get Ready to Play
-        </Link>
-        {preparation && (
-          <a className="learning-path-jump" href="#before-you-begin">
-            Before You Begin
-          </a>
-        )}
-      </header>
-      <section aria-labelledby="guided-route-title">
-        <div className="learning-path-heading">
-          <div>
-            <h2 id="guided-route-title">Your route</h2>
-            <p>
-              Work through these {path.steps.length} Objectives. A cleared Result marks that stop
-              complete.
-            </p>
-            {suggestedStep ? (
-              <a className="learning-path-jump" href={`#${suggestedStep.slug}`}>
-                {progress?.[suggestedStep.slug]?.cleared
-                  ? "Revisit"
-                  : progress?.[suggestedStep.slug]
-                    ? "Continue with"
-                    : "Try"}{" "}
-                “{suggestedStep.title}”
-              </a>
-            ) : (
-              <Link className="learning-path-jump" href="/training">
-                Continue in Training
-              </Link>
-            )}
-          </div>
-          {cleared !== undefined ? (
-            <div className="learning-path-progress" role="status">
-              <strong>{cleared === path.steps.length ? "Path complete" : "Path progress"}</strong>
-              <span>
-                {cleared} of {path.steps.length} Objectives cleared
-              </span>
-              <progress value={cleared} max={path.steps.length} aria-label="Objectives cleared" />
-            </div>
-          ) : null}
-        </div>
-        {state.kind === "loading" ? (
-          <p className="learning-path-notice" role="status">
-            Loading your path progress…
-          </p>
-        ) : null}
-        {state.kind === "visitor" || state.kind === "setup" ? (
-          <Link
-            className="learning-path-jump"
-            href={`/profile?account=signin&next=${encodeURIComponent(learningPathHref(path.slug))}`}
-          >
-            Sign in to an existing Player
-          </Link>
-        ) : null}
-        {state.kind === "error" ? (
-          <div className="learning-path-notice" role="alert">
-            <p>Your path progress could not load.</p>
-            <button type="button" onClick={retry} className="sa-button sa-button--secondary">
-              Retry
-            </button>
-          </div>
-        ) : null}
-        <div className="learning-path-columns">
-          <nav className="learning-path-index" aria-labelledby="path-skill-index-title">
-            <h3 id="path-skill-index-title">Skills on this path</h3>
-            <ul>
-              {Object.entries(skills).map(([slug, skill]) => (
-                <li key={slug}>
-                  <Link href={skill.href} aria-label={`${skill.name} reference`}>
-                    {skill.name}
+      <div className="learning-path-columns">
+        <nav className="learning-path-picker" aria-label="Choose a Learning Path">
+          <h2>Learning Paths</h2>
+          <ul role="list">
+            {LEARNING_PATHS.map((item) => {
+              const selected = item.slug === path.slug;
+              const count = selected
+                ? cleared
+                : state.kind === "player"
+                  ? state.value.counts[item.slug]
+                  : undefined;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    aria-current={selected ? "page" : undefined}
+                    href={learningPathHref(item.slug)}
+                    onClick={() => {
+                      if (activeReference?.role === "learning_support")
+                        completePeek(activeReference);
+                    }}
+                  >
+                    <strong>{item.title}</strong>
+                    <span>{learningSupportLevelLabel[learningSupportLevel(item)]}</span>
+                    <span>
+                      {count === undefined
+                        ? `${item.steps.length} guided Objectives`
+                        : `${count} / ${item.steps.length} cleared`}
+                    </span>
                   </Link>
-                  <span>
-                    {path.steps.map((step, index) =>
-                      step.primarySkill === slug ? (
-                        <a
-                          key={step.slug}
-                          href={`#${step.slug}`}
-                          aria-label={`Objective ${index + 1}, ${step.title}`}
-                        >
-                          Objective {index + 1}
-                        </a>
-                      ) : null,
-                    )}
-                  </span>
                 </li>
-              ))}
-            </ul>
-          </nav>
-          <MapSteps
-            path={path}
-            key={state.kind === "player" ? state.value.playerId : state.kind}
-            state={state}
-            skills={skills}
-            nextStep={nextStep?.slug}
-          />
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="learning-path-journey">
+          <header className="learning-path-hero" data-path={path.slug}>
+            <h1>{path.title}</h1>
+            <p>{path.description}</p>
+            <div className="learning-path-hero-links">
+              <Link className="learning-path-jump" href={GET_READY_HREF}>
+                Get Ready to Play
+              </Link>
+              {preparation && (
+                <a className="learning-path-jump" href="#before-you-begin">
+                  Before You Begin
+                </a>
+              )}
+            </div>
+          </header>
+          <section aria-labelledby="guided-route-title">
+            <div className="learning-path-heading">
+              <div>
+                <h2 id="guided-route-title">Your route</h2>
+                <p>
+                  Work through these {path.steps.length} Objectives. A cleared Result marks that
+                  stop complete.
+                </p>
+                {suggestedStep ? (
+                  <a className="learning-path-jump" href={`#${suggestedStep.slug}`}>
+                    {progress?.[suggestedStep.slug]?.cleared
+                      ? "Revisit"
+                      : progress?.[suggestedStep.slug]
+                        ? "Continue with"
+                        : "Try"}{" "}
+                    “{suggestedStep.title}”
+                  </a>
+                ) : (
+                  <Link className="learning-path-jump" href="/training">
+                    Continue in Training
+                  </Link>
+                )}
+              </div>
+              {cleared !== undefined ? (
+                <div className="learning-path-progress" role="status">
+                  <strong>
+                    {cleared === path.steps.length ? "Path complete" : "Path progress"}
+                  </strong>
+                  <span>
+                    {cleared} of {path.steps.length} Objectives cleared
+                  </span>
+                  <progress
+                    value={cleared}
+                    max={path.steps.length}
+                    aria-label="Objectives cleared"
+                  />
+                </div>
+              ) : null}
+            </div>
+            {state.kind === "loading" ? (
+              <p className="learning-path-notice" role="status">
+                Loading your path progress…
+              </p>
+            ) : null}
+            {state.kind === "visitor" || state.kind === "setup" ? (
+              <Link
+                className="learning-path-jump"
+                href={`/profile?account=signin&next=${encodeURIComponent(learningPathHref(path.slug))}`}
+              >
+                Sign in to an existing Player
+              </Link>
+            ) : null}
+            {state.kind === "error" ? (
+              <div className="learning-path-notice" role="alert">
+                <p>Your path progress could not load.</p>
+                <button type="button" onClick={retry} className="sa-button sa-button--secondary">
+                  Retry
+                </button>
+              </div>
+            ) : null}
+            <MapSteps
+              path={path}
+              key={state.kind === "player" ? state.value.playerId : state.kind}
+              state={state}
+              skills={skills}
+              nextStep={nextStep?.slug}
+            />
+            <nav className="learning-path-index" aria-label="Skills on this path">
+              <details open>
+                <summary>Skills on this path</summary>
+                <ul>
+                  {Object.entries(skills).map(([slug, skill]) => (
+                    <li key={slug}>
+                      <Link href={skill.href} aria-label={`${skill.name} reference`}>
+                        {skill.name}
+                      </Link>
+                      <span>
+                        {path.steps.map((step, index) =>
+                          step.primarySkill === slug ? (
+                            <a
+                              key={step.slug}
+                              href={`#${step.slug}`}
+                              aria-label={`Objective ${index + 1}, ${step.title}`}
+                            >
+                              Objective {index + 1}
+                            </a>
+                          ) : null,
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </nav>
+          </section>
         </div>
-      </section>
-      {preparation && (
-        <section className="sa-panel" id="before-you-begin" aria-labelledby="preparation-title">
-          <h2 id="preparation-title">Before You Begin</h2>
-          <LearningPreparationContent preparation={preparation} />
-        </section>
-      )}
+        <aside className="learning-path-support sa-panel" aria-labelledby="path-support-title">
+          <h2 id="path-support-title">Learning Support</h2>
+          {supportStep && <p>{supportStep.title}</p>}
+          <LearningSupportContent
+            path={path}
+            step={supportStep}
+            evidence={state.kind === "player" ? state.value.evidence : undefined}
+            preparationAnchor="before-you-begin"
+          />
+        </aside>
+      </div>
       <aside className="learning-path-elsewhere" aria-label="Other ways to practice">
         <div>
           <h2>Melody references</h2>

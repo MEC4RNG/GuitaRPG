@@ -128,7 +128,6 @@ const browseRoutes = new Set([
   "/",
   "/prototype/studio-atlas/home",
   "/quests",
-  "/learn/paths",
   "/skills",
   "/codex",
   "/history",

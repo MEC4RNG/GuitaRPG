@@ -4,6 +4,7 @@ const port = Number(process.env.E2E_PORT ?? 3000);
 const externalBaseURL = process.env.E2E_BASE_URL;
 const baseURL = externalBaseURL ?? `http://127.0.0.1:${port}`;
 const musicalPlayerSpec = "**/interactive-musical-player.spec.ts";
+const adaptiveWorkspaceSpec = "**/adaptive-workspace.spec.ts";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -24,6 +25,7 @@ export default defineConfig({
       name: "mobile-chromium",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/workshop-flow.spec.ts",
         "**/core-loop.spec.ts",
         "**/generate-player-bootstrap.spec.ts",
@@ -40,6 +42,7 @@ export default defineConfig({
       name: "firefox",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -52,6 +55,7 @@ export default defineConfig({
       name: "webkit",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/browser-compatibility.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -64,6 +68,7 @@ export default defineConfig({
       name: "small-phone",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/responsive.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -76,6 +81,7 @@ export default defineConfig({
       name: "tablet",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/responsive.spec.ts",
         "**/quest-journey.spec.ts",
         "**/quest-library.spec.ts",
@@ -86,6 +92,7 @@ export default defineConfig({
       name: "mobile-webkit",
       testMatch: [
         musicalPlayerSpec,
+        adaptiveWorkspaceSpec,
         "**/advanced-arpeggio-builder.spec.ts",
         "**/workshop-flow.spec.ts",
         "**/codex-workbook-activities.spec.ts",
@@ -100,8 +107,8 @@ export default defineConfig({
     },
     {
       name: "mobile-landscape",
-      testMatch: [musicalPlayerSpec, "**/workbook-prototype.spec.ts"],
-      grep: /uses mobile landscape/,
+      testMatch: [musicalPlayerSpec, adaptiveWorkspaceSpec, "**/workbook-prototype.spec.ts"],
+      grep: /uses mobile landscape|workspace keeps the selected Workbook reference/,
       use: { ...devices["Pixel 7 landscape"] },
     },
   ],

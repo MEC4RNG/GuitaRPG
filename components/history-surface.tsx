@@ -14,6 +14,7 @@ import {
   readHistoryPage,
   type HistoryReadClient,
 } from "@/lib/history/repository";
+import { questCriterionName } from "@/lib/quest/criterion-presentation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const client = () => createBrowserSupabaseClient() as unknown as HistoryReadClient;
@@ -172,10 +173,7 @@ function Detail({ attempt }: { attempt: HistoryAttempt }) {
                 {result.criteria.map((criterion) => (
                   <li key={`${criterion.metric}-${criterion.quest_criterion_ordinal}`}>
                     <strong>{criterionStateLabel[criterion.criterion_state]}</strong>
-                    <span>
-                      {criterion.metric} {criterion.operator} {String(criterion.target_value)}{" "}
-                      {criterion.unit}
-                    </span>
+                    <span>{criterion.label}</span>
                   </li>
                 ))}
               </ul>
@@ -194,7 +192,7 @@ function Detail({ attempt }: { attempt: HistoryAttempt }) {
                       {item.evidence_confidence}
                     </strong>
                     <span>
-                      {item.criterion_metric}
+                      {questCriterionName(item.criterion_metric)}
                       {item.rationale ? ` — ${item.rationale}` : ""}
                     </span>
                   </li>
