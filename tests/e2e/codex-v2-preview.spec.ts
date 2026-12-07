@@ -1096,6 +1096,12 @@ test("Quest Codex lesson opens in the same tab and links the exact Explore ingre
     page.getByRole("heading", { name: "Scale-Degree Recognition", exact: true }),
   ).toBeVisible();
   expect(page.context().pages()).toHaveLength(1);
+  await page.goBack();
+  await expect(page).toHaveURL(`/quest/${questId}`);
+  await expect(mapLink).toBeVisible();
+  await expect(peek).toBeHidden();
+  await page.goForward();
+  await expect(page).toHaveURL(new URL(fullHref, page.url()).href);
   await page.getByRole("button", { name: "Lessons", exact: true }).click();
   const lesson = page.locator(".cv2-modules .cv2-module").first();
   await lesson.locator("summary").click();

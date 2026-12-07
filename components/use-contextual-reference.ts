@@ -152,12 +152,20 @@ export function useContextualReference() {
 
   function navigateFull(destination: string | (() => void)) {
     if (navigationBlockers.size || afterBack.current || !visitRef.current) return;
+    const ownsHistoryEntry = window.history.state?.[historyKey] === visitRef.current.id;
+    if (typeof destination === "string") {
+      // Use the temporary reference entry for the destination so Back returns
+      // to the workspace without racing the App Router's popstate restoration.
+      clearVisit(false);
+      if (ownsHistoryEntry) router.replace(destination);
+      else router.push(destination);
+      return;
+    }
     const fullPage = () => {
       clearVisit(false);
-      if (typeof destination === "string") router.push(destination);
-      else destination();
+      destination();
     };
-    if (window.history.state?.[historyKey] === visitRef.current.id) {
+    if (ownsHistoryEntry) {
       afterBack.current = fullPage;
       window.history.back();
     } else fullPage();
