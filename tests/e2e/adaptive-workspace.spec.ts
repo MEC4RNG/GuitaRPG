@@ -110,12 +110,8 @@ test("workspace keeps the selected Workbook reference, stage views, and reader f
     .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - startScroll))
     .toBeLessThanOrEqual(2);
 
-  const selector = mapSupport.getByLabel("Workbook reference", { exact: true });
-  const secondValue = await selector
-    .getByRole("option", { name: new RegExp(second + "$") })
-    .getAttribute("value");
-  if (!secondValue) throw new Error("The second linked page must be selectable");
-  await selector.selectOption(secondValue);
+  const selector = mapSupport.getByRole("combobox", { name: "Workbook reference", exact: true });
+  await selector.selectOption({ label: `Your First Clean Notes · ${second}` });
   await expect(inline.getByRole("heading", { name: second, exact: true })).toBeVisible();
   await enterStage(page, "Explore");
   await expect(panel.getByRole("button", { name: "Notes", exact: true })).toHaveAttribute(

@@ -9,7 +9,11 @@ import { QuestComponentSave } from "./quest-component-save";
 import { useLearningObjectiveLocation } from "./learning-objective-location";
 import { componentExplorePages } from "@/lib/workbook/quest-component";
 import { WorkbookDisplay } from "./workbook-display";
-import { WorkbookReferenceReader } from "./workbook-reference-reader";
+import {
+  WorkbookReferenceReader,
+  referenceOpeningPosition,
+  type ReferenceOpeningPosition,
+} from "./workbook-reference-reader";
 import type { WorkbookNoteTarget } from "./workbook-editor-prototype";
 import { GuidedQuestReference } from "@/components/guided-quest-reference";
 import { GuidedQuestNotes } from "@/components/guided-quest-notes";
@@ -187,7 +191,10 @@ export function QuestJourneySurface({
     observer.observe(shell);
     return () => observer.disconnect();
   }, []);
-  const [expandedReferenceId, setExpandedReferenceId] = useState<string | null>(null);
+  const [expandedReference, setExpandedReference] = useState<{
+    id: string;
+    position: ReferenceOpeningPosition;
+  } | null>(null);
   const [selectedRecordingId, setSelectedRecordingId] = useState<string>();
   const preparationTrigger = useRef<HTMLButtonElement>(null);
   const preparationPanel = useRef<HTMLElement>(null);
@@ -1144,7 +1151,9 @@ export function QuestJourneySurface({
       ? "support"
       : (preferenceStage?.view ?? defaultWorkspaceView(journey.currentStage));
   const readerPage =
-    showingReferences && referenceView === "reference" && referencePage?.id === expandedReferenceId
+    showingReferences &&
+    referenceView === "reference" &&
+    referencePage?.id === expandedReference?.id
       ? referencePage
       : undefined;
   const railTopics = [
@@ -1156,7 +1165,7 @@ export function QuestJourneySurface({
   function selectWorkspaceView(view: WorkspaceView) {
     stopMusicalPlayback();
     setPreparationStage(null);
-    setExpandedReferenceId(null);
+    setExpandedReference(null);
     if (view === "reference" && preferences.referencePageId && !sharedReference)
       setPreferences((previous) => ({ ...previous, referencePageId: null }));
     rememberStage(journey.currentStage, { view });
@@ -1165,7 +1174,7 @@ export function QuestJourneySurface({
     stopMusicalPlayback();
     if (activeReference) completePeek(activeReference);
     setPreparationStage(null);
-    setExpandedReferenceId(null);
+    setExpandedReference(null);
     setPreferences((previous) => ({ ...previous, referencePageId: page.id }));
     rememberStage(journey.currentStage, { view: "reference", panelOpen: true });
     if (!focus) return;
@@ -1444,9 +1453,12 @@ export function QuestJourneySurface({
                   ref={expandReferenceTrigger}
                   type="button"
                   className="text-link"
-                  onClick={() => {
+                  onClick={(event) => {
                     stopMusicalPlayback();
-                    setExpandedReferenceId(referencePage.id);
+                    setExpandedReference({
+                      id: referencePage.id,
+                      position: referenceOpeningPosition(event.currentTarget.closest("aside")),
+                    });
                   }}
                 >
                   Expand reference
@@ -1484,7 +1496,8 @@ export function QuestJourneySurface({
               workbooks.find((book) => book.id === readerPage.workbook_id)?.title ?? "Workbook"
             }
             returnFocus={expandReferenceTrigger}
-            onClose={() => setExpandedReferenceId(null)}
+            openingPosition={expandedReference?.position}
+            onClose={() => setExpandedReference(null)}
           />
         )}
         {atlas &&

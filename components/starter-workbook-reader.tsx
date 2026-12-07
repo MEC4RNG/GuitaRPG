@@ -10,7 +10,11 @@ import {
 } from "@/lib/workbook/frere-jacques";
 import { WorkbookCover } from "./workbook-cover";
 import { WorkbookDisplay } from "./workbook-display";
-import { WorkbookReferenceReader } from "./workbook-reference-reader";
+import {
+  WorkbookReferenceReader,
+  referenceOpeningPosition,
+  type ReferenceOpeningPosition,
+} from "./workbook-reference-reader";
 import { WorkbookSave } from "./workbook-save";
 import styles from "./starter-workbook.module.css";
 
@@ -22,7 +26,9 @@ export function StarterWorkbookReader({
   initialExpanded?: boolean;
 }) {
   const page = starterWorkbook.pages.find((item) => item.slug === slug)!;
-  const [expanded, setExpanded] = useState(initialExpanded);
+  const [reader, setReader] = useState<ReferenceOpeningPosition | true | null>(
+    initialExpanded ? true : null,
+  );
   const expandButton = useRef<HTMLButtonElement>(null);
   const stageName = { map: "Map", explore: "Explore", craft: "Craft" }[page.stage];
   return (
@@ -60,18 +66,19 @@ export function StarterWorkbookReader({
             className="text-link"
             onClick={() => {
               stopMusicalPlayback();
-              setExpanded(true);
+              setReader(referenceOpeningPosition());
             }}
           >
             Expand reference
           </button>
-          {expanded ? (
+          {reader ? (
             <WorkbookReferenceReader
               document={page.document}
               pageTitle={page.title}
               workbookTitle={starterWorkbook.title}
               returnFocus={expandButton}
-              onClose={() => setExpanded(false)}
+              openingPosition={reader === true ? undefined : reader}
+              onClose={() => setReader(null)}
             />
           ) : (
             <WorkbookDisplay document={page.document} />

@@ -6,12 +6,30 @@ import type { WorkbookDocumentV1 } from "@/lib/workbook/document-v1";
 import { WorkbookDisplay } from "./workbook-display";
 import styles from "./workbook-reference-reader.module.css";
 
+export type ReferenceOpeningPosition = {
+  viewport: ScrollToOptions;
+  container?: { element: HTMLElement; position: ScrollToOptions };
+};
+
+export function referenceOpeningPosition(container?: HTMLElement | null): ReferenceOpeningPosition {
+  return {
+    viewport: { left: window.scrollX, top: window.scrollY, behavior: "instant" },
+    container: container
+      ? {
+          element: container,
+          position: { left: container.scrollLeft, top: container.scrollTop, behavior: "instant" },
+        }
+      : undefined,
+  };
+}
+
 export function WorkbookReferenceReader({
   document: workbookDocument,
   pageTitle,
   pageId,
   workbookTitle,
   returnFocus,
+  openingPosition,
   onClose,
 }: {
   document: WorkbookDocumentV1;
@@ -19,6 +37,7 @@ export function WorkbookReferenceReader({
   pageId?: string;
   workbookTitle: string;
   returnFocus?: RefObject<HTMLButtonElement | null>;
+  openingPosition?: ReferenceOpeningPosition;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,10 +50,20 @@ export function WorkbookReferenceReader({
     return () => {
       stopMusicalPlayback();
       if (element.open) element.close();
-      if (opener instanceof HTMLElement && opener.isConnected)
+      if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
+        if (openingPosition) {
+          // Wait for the inline document and page scrolling to be restored.
+          requestAnimationFrame(() => {
+            if (!opener.isConnected) return;
+            const container = openingPosition.container;
+            if (container?.element.isConnected) container.element.scrollTo(container.position);
+            window.scrollTo(openingPosition.viewport);
+          });
+        }
+      }
     };
-  }, [returnFocus]);
+  }, [openingPosition, returnFocus]);
 
   return (
     <dialog
