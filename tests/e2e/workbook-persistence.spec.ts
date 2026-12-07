@@ -80,10 +80,11 @@ test("Explore appends to the selected Workbook through autosave and preserves no
     await expect(display).toBeDisabled();
     const information = page.getByRole("complementary", { name: "Workspace information" });
     const reference = information.getByRole("button", {
-      name: "Open Codex Peek for Finger Placement",
+      name: "Open Codex Peek for Triad Construction",
+      exact: true,
     });
-    await reference.click();
-    const peek = page.getByRole("dialog", { name: "Finger Placement", exact: true });
+    await reference.click({ timeout: 8000 });
+    const peek = page.getByRole("dialog", { name: "Triad Construction", exact: true });
     await expect(peek.getByRole("status")).toHaveText(
       "Finish your current save or practice to open the full page.",
     );

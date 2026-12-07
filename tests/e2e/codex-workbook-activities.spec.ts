@@ -71,7 +71,7 @@ test("MUS-003 saves and reopens the three compact musical references", async ({
   await expect(tempo).toHaveValue("180");
   await saveAndReopen(page, "rhythm grid", { pageText: "4/4 triplet grid · 180 BPM" });
   await expect(tempo).toHaveValue("180");
-  await expect(page.getByRole("button", { name: "Triplet" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Triplet", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

@@ -710,7 +710,7 @@ test("CODEX-V2-A-R1 restores the subdivided metronome and readable beat grids", 
 
   await expect(page.getByRole("heading", { name: "Subdivision Control" })).toBeVisible();
   await expect(page.locator(".cv2-beat-parts span")).toHaveCount(8);
-  await page.getByRole("button", { name: "Triplet" }).click();
+  await page.getByRole("button", { name: "Triplet", exact: true }).click();
   await expect(page.locator(".cv2-beat-parts span")).toHaveCount(12);
   await page.getByRole("button", { name: "Sixteenth" }).click();
   await expect(page.locator(".cv2-beat-parts span")).toHaveCount(16);
